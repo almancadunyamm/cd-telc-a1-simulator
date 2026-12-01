@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import HoerenPractice from "./HoerenPractice";
 import { EXAMS_BY_LEVEL, type Level } from "./exams-config";
 
@@ -9,6 +9,19 @@ export default function PublicHoeren({ level, examKey }: { level: Level; examKey
   const sets = exam.hoeren || [];
   const [idx, setIdx] = useState(0);
   const [done, setDone] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const gateRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    try {
+      setLoggedIn(!!window.localStorage.getItem("mock_logged_user"));
+    } catch {
+      /* misafir */
+    }
+  }, []);
+  const openGate = () => {
+    setDone(true);
+    setTimeout(() => gateRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  };
   return (
     <div>
       {sets.length > 1 && (
@@ -25,11 +38,14 @@ export default function PublicHoeren({ level, examKey }: { level: Level; examKey
           ))}
         </div>
       )}
-      <HoerenPractice key={sets[idx].id} set={sets[idx]} onBack={() => window.scrollTo({ top: 0, behavior: "smooth" })} onScore={() => setDone(true)} />
+      <HoerenPractice key={sets[idx].id} set={sets[idx]} onBack={() => window.scrollTo({ top: 0, behavior: "smooth" })} onScore={() => setDone(true)}
+        freeTeile={loggedIn ? undefined : 1}
+        onLocked={openGate}
+      />
       {done && (
-        <div className="mt-6 rounded-3xl border-2 border-blue-300 bg-gradient-to-br from-blue-50 to-indigo-50 p-6">
+        <div ref={gateRef} className="mt-6 rounded-3xl border-2 border-blue-300 bg-gradient-to-br from-blue-50 to-indigo-50 p-6">
           <p className="text-xs font-black uppercase tracking-widest text-blue-700">🎁 Ücretsiz üyelikle devam et</p>
-          <h3 className="mt-1 text-lg font-black text-slate-900">Tüm {level} Lesen ve Hören alıştırmaları panelinde</h3>
+          <h3 className="mt-1 text-lg font-black text-slate-900">Hören Teil 2–4 ve tüm {level} alıştırmaları ücretsiz üyelikte</h3>
           <p className="mt-2 text-sm leading-6 text-slate-700">
             Ücretsiz {level} Başlangıç üyeliğiyle telc, Goethe ve ÖSD formatındaki bütün alıştırmaları çöz ve ilerlemeni kaydet. Kredi kartı gerekmez.
           </p>

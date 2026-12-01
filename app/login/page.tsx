@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { DIGITAL_SIMULATOR_VISIBLE } from "@/lib/site-flags";
+import GoogleContinue from "../components/GoogleContinue";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -145,6 +146,36 @@ if (foundStudent.role === "teacher") {
 document.cookie = `mock_logged_user_email=${encodeURIComponent(foundStudent.email || normalizedEmail)}; path=/; max-age=86400`;
 router.push("/dashboard");
   }
+  // "Google ile giriş": yalnızca kayıtlı öğrenci hesapları; hesap yoksa kayıt sayfasına yönlendirilir.
+  async function handleGoogle(credential: string) {
+    let result: any = null;
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential, loginOnly: true }),
+      });
+      result = await res.json().catch(() => null);
+    } catch {
+      result = null;
+    }
+    if (result?.status === "notfound") {
+      alert("Bu Google hesabıyla kayıt bulunamadı. Ücretsiz kayıt sayfasına yönlendiriliyorsunuz.");
+      window.location.href = "/register?adim=secim";
+      return;
+    }
+    if (result?.status !== "success" || !result.user) {
+      alert(result?.reason || "Google ile giriş yapılamadı. Lütfen e-posta ve şifreyle deneyin.");
+      return;
+    }
+    localStorage.setItem(
+      "mock_logged_user",
+      JSON.stringify({ username: result.user.email, role: "student", label: result.user.name || result.user.email, name: result.user.name })
+    );
+    document.cookie = `mock_logged_user_email=${encodeURIComponent(result.user.email)}; path=/; max-age=86400`;
+    router.push("/dashboard");
+  }
+
 return (
   <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-amber-50 px-4 py-8">
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center">
@@ -295,7 +326,17 @@ return (
               </p>
             </div>
 
-            <div className="mt-8 space-y-4">
+            <div className="mt-8">
+              <GoogleContinue onCredential={handleGoogle} text="signin_with" />
+            </div>
+
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleLogin();
+              }}
+            >
               <div>
                 <label className="mb-2 block text-sm font-bold text-slate-600">
                   Email
@@ -305,6 +346,10 @@ return (
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="ornek@mail.com"
+                  type="email"
+                  name="email"
+                  autoComplete="username"
+                  inputMode="email"
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
                 />
               </div>
@@ -319,17 +364,19 @@ return (
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Şifrenizi girin"
                   type="password"
+                  name="password"
+                  autoComplete="current-password"
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
                 />
               </div>
 
               <button
-                onClick={handleLogin}
+                type="submit"
                 className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-blue-700"
               >
                 Giriş Yap
               </button>
-            </div>
+            </form>
 
             {!DIGITAL_SIMULATOR_VISIBLE && (
             <a

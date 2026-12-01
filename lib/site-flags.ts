@@ -21,3 +21,9 @@ export const LIVE_ACADEMY_VISIBLE = false;
 // kartı görünür; öğrenci ücretli paketleri ve fiyatlarını panel içinde görür.
 // /packages sayfası ve panel içindeki paket seçimi etkilenmez.
 export const PUBLIC_PAID_PRICES_VISIBLE = false;
+
+// Ana sayfa giriş alanı. false (01.12.2026'dan beri): iki kart (Sınav Hazırlık +
+// Dijital Simülatör) yerine sade akış: seviye seç → sınav seç → Teil 1 kayıtsız,
+// devamı için ücretsiz kayıt (app/components/LevelStart.tsx). Eski kartlara dönmek
+// için true yapmanız yeterli.
+export const HOMEPAGE_CLASSIC_CARDS = false;

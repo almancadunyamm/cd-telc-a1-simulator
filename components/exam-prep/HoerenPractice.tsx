@@ -8,14 +8,20 @@ type Props = {
   set: HoerenSet;
   onBack: () => void;
   onScore: (setId: string, score: number) => void;
+  freeTeile?: number; // herkese açık sayfa: yalnızca ilk N bölüm çözülebilir
+  onLocked?: () => void; // kilitli bölümde işaretleme → kayıt daveti
 };
 
-export default function HoerenPractice({ set, onBack, onScore }: Props) {
+export default function HoerenPractice({ set, onBack, onScore, freeTeile, onLocked }: Props) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
   const [audioError, setAudioError] = useState(false);
 
-  const scored = useMemo(() => set.teile.flatMap((t) => t.questions.filter((q) => !q.example)), [set]);
+  const isLocked = (i: number) => freeTeile !== undefined && i >= freeTeile;
+  const scored = useMemo(
+    () => set.teile.filter((_, i) => !(freeTeile !== undefined && i >= freeTeile)).flatMap((t) => t.questions.filter((q) => !q.example)),
+    [set, freeTeile]
+  );
   const total = scored.length;
   const correct = scored.filter((q) => answers[String(q.id)] === q.answer).length;
   const answered = scored.filter((q) => answers[String(q.id)] !== undefined).length;
@@ -85,8 +91,17 @@ export default function HoerenPractice({ set, onBack, onScore }: Props) {
         Bitince &quot;Cevapları Kontrol Et&quot;e bas. Sınavda kayıt geri sarılamaz!
       </div>
 
-      {set.teile.map((t) => (
-        <section key={t.no} className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+      {set.teile.map((t, ti) => (
+        <section key={t.no} className={`mt-6 rounded-3xl border bg-white p-5 shadow-sm ${isLocked(ti) ? "border-amber-200" : "border-slate-200"}`}>
+          {isLocked(ti) && (
+            <button
+              type="button"
+              onClick={onLocked}
+              className="mb-3 w-full rounded-2xl bg-amber-50 px-4 py-2 text-left text-sm font-bold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+            >
+              🔒 Bu bölüm üyelere açık: soruları görebilirsin, çözmek için ücretsiz üye ol →
+            </button>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 lang="de" className="text-lg font-black text-slate-900">{t.title}</h3>
             <span className={`rounded-full px-3 py-1 text-xs font-black ${t.plays === 1 ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700"}`}>
@@ -114,7 +129,13 @@ export default function HoerenPractice({ set, onBack, onScore }: Props) {
                 {t.textLabels?.[String(q.id)] && (
                   <p lang="de" className="pt-2 text-xs font-black uppercase tracking-widest text-emerald-700">{t.textLabels[String(q.id)]}</p>
                 )}
-                <QuestionRow q={q} value={q.example ? q.answer : answers[String(q.id)]} checked={checked} onChoose={(v) => choose(q, v)} speakers={t.speakers} />
+                <QuestionRow
+                  q={q}
+                  value={q.example ? q.answer : answers[String(q.id)]}
+                  checked={checked && !isLocked(ti)}
+                  onChoose={(v) => (isLocked(ti) ? onLocked?.() : choose(q, v))}
+                  speakers={t.speakers}
+                />
               </React.Fragment>
             ))}
           </div>

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Footer from "./components/Footer";
-import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
+import { DIGITAL_SIMULATOR_VISIBLE, HOMEPAGE_CLASSIC_CARDS, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
+import LevelStart from "./components/LevelStart";
 
 type LevelSlug = "a1" | "a2" | "b1";
 
@@ -189,6 +190,7 @@ export default function HomePage() {
 </h1>
     </div>
 
+    {HOMEPAGE_CLASSIC_CARDS ? (
     <div className="relative mt-4 grid gap-6 lg:grid-cols-2 lg:items-stretch">
   {LIVE_ACADEMY_VISIBLE ? (
   <div className="group relative overflow-hidden rounded-[40px] border border-orange-200/70 bg-white/80 p-4 shadow-[0_30px_90px_-28px_rgba(249,115,22,0.5)] backdrop-blur-2xl transition-all duration-500 hover:-translate-y-2 hover:border-orange-300 hover:shadow-[0_45px_120px_-32px_rgba(249,115,22,0.7)] order-first">
@@ -376,6 +378,9 @@ export default function HomePage() {
   </div>
   )}
 </div>
+    ) : (
+      <LevelStart />
+    )}
 
     <div className="mt-8 grid grid-cols-1 gap-0 overflow-hidden rounded-3xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur md:grid-cols-2 xl:grid-cols-4">
   {[

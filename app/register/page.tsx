@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
+import GoogleContinue from "../components/GoogleContinue";
 
 type UserItem = {
   id: string;
@@ -189,6 +190,11 @@ const isFreeStarter =
       }
     }
 
+    await finishRegistration(normalizedEmail, name.trim());
+  }
+
+  // Kayıt sonrası ortak adımlar (e-posta veya Google ile kayıt): oturum, paket siparişi, yönlendirme.
+  async function finishRegistration(normalizedEmail: string, displayName: string) {
     const selectedSlug = isFreeStarter
   ? `${freeStarterLevel.toLowerCase()}-starter`
   : getFreshSelectedSlug();
@@ -198,8 +204,8 @@ const isFreeStarter =
       JSON.stringify({
         username: normalizedEmail,
         role: "student",
-        label: name.trim(),
-        name: name.trim(),
+        label: displayName,
+        name: displayName,
       })
     );
 if (selectedSlug) {
@@ -236,6 +242,41 @@ await supabase.from("orders").insert({
 
 router.push("/payment/pending");
   }
+
+  // "Google ile devam et": hesap yoksa oluşturulur, varsa giriş yapılır.
+  async function handleGoogle(credential: string) {
+    if (!selectedProduct) {
+      alert("Lütfen önce bir paket ve seviye seçin.");
+      window.location.href = "/register?adim=secim";
+      return;
+    }
+    let result: any = null;
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential, activate: isFreeStarter }),
+      });
+      result = await res.json().catch(() => null);
+    } catch {
+      result = null;
+    }
+    if (result?.status !== "success" || !result.user) {
+      alert(result?.reason || "Google ile kayıt yapılamadı. Lütfen e-postayla kayıt olun.");
+      return;
+    }
+    if (result.created) {
+      await finishRegistration(result.user.email, result.user.name || result.user.email);
+      return;
+    }
+    // Zaten kayıtlı: giriş yap
+    localStorage.setItem(
+      "mock_logged_user",
+      JSON.stringify({ username: result.user.email, role: "student", label: result.user.name || result.user.email, name: result.user.name })
+    );
+    router.push("/dashboard");
+  }
+
   if (step === "select") {
     return (
       <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-amber-50 px-4 py-12">
@@ -452,7 +493,17 @@ return (
               </div>
             )}
 
-            <div className="mt-7 space-y-4">
+            <div className="mt-7">
+              <GoogleContinue onCredential={handleGoogle} text="signup_with" />
+            </div>
+
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleRegister();
+              }}
+            >
               <div>
                 <label className="mb-2 block text-sm font-bold text-slate-700">
                   Ad Soyad
@@ -461,6 +512,8 @@ return (
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Adınız ve soyadınız"
+                  name="name"
+                  autoComplete="name"
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
                 />
               </div>
@@ -474,6 +527,9 @@ return (
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="ornek@mail.com"
                   type="email"
+                  name="email"
+                  autoComplete="email"
+                  inputMode="email"
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
                 />
               </div>
@@ -487,13 +543,15 @@ return (
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="En az 6 karakter"
                   type="password"
+                  name="new-password"
+                  autoComplete="new-password"
+                  minLength={6}
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
                 />
               </div>
 
               <button
-                type="button"
-                onClick={handleRegister}
+                type="submit"
                 className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-blue-700"
               >
                 Kayıt Ol
@@ -506,7 +564,7 @@ return (
               >
                 Zaten hesabım var
               </button>
-            </div>
+            </form>
           </div>
         </section>
       </div>

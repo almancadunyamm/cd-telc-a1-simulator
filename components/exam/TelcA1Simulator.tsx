@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import DemoGate from "./DemoGate";
 
 type Section = "intro" | "hoeren" | "lesen" | "schreiben" | "results";
 type HoerenTeil = 1 | 2 | 3;
@@ -156,8 +157,9 @@ const HOEREN_TIMESTAMPS: Record<string, number> = {
   t3_start: 680,
 };
 
-export default function TelcA1Simulator() {
+export default function TelcA1Simulator({ demo = false }: { demo?: boolean } = {}) {
   const [section, setSection] = useState<Section>("intro");
+  const [demoDone, setDemoDone] = useState(false); // ücretsiz deneme: Hören Teil 1 bitti
   const [reviewMode, setReviewMode] = useState(false);
 
   const [hT1Answers, setHT1Answers] = useState<Record<number, string>>({});
@@ -199,12 +201,17 @@ export default function TelcA1Simulator() {
   // Otomatik Teil geçişi — ses zamanına göre
   useEffect(() => {
     if (reviewMode || section !== "hoeren") return;
+    if (demo && audioTime >= HOEREN_TIMESTAMPS.t2_start) {
+      audioRef.current?.pause();
+      setDemoDone(true);
+      return;
+    }
     if (audioTime >= HOEREN_TIMESTAMPS.t3_start && currentHoerenTeil === 2) {
       setCurrentHoerenTeil(3);
     } else if (audioTime >= HOEREN_TIMESTAMPS.t2_start && currentHoerenTeil === 1) {
       setCurrentHoerenTeil(2);
     }
-  }, [audioTime, reviewMode, section, currentHoerenTeil]);
+  }, [audioTime, reviewMode, section, currentHoerenTeil, demo]);
 
   const playAudio = () => { audioRef.current?.play(); };
   const formatAudioTime = (s: number) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`;
@@ -262,6 +269,15 @@ export default function TelcA1Simulator() {
   };
 
   // ─── INTRO ───
+  if (demo && demoDone) {
+    return (
+      <DemoGate
+        examName="telc Deutsch A1 · Hören"
+        rows={hoerenTeil1.filter((q) => !q.isBeispiel).map((q) => ({ no: q.id, question: q.question, given: hT1Answers[q.id], correct: q.correct }))}
+      />
+    );
+  }
+
   if (section === "intro") {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 flex items-center justify-center p-4">
@@ -316,6 +332,14 @@ export default function TelcA1Simulator() {
                   <div className="text-xs text-gray-500">ca. 20 Minuten</div>
                 </div>
               </div>
+              {demo && !reviewMode && (
+                <button
+                  onClick={() => { audioRef.current?.pause(); setDemoDone(true); }}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  Teil 1&apos;i bitir · sonucu gör →
+                </button>
+              )}
               {/* Teil butonları sadece inceleme modunda */}
               {reviewMode && (
                 <div className="flex gap-2">

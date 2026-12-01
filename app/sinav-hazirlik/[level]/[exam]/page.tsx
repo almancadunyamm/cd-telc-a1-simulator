@@ -40,7 +40,7 @@ export default async function ExamPage({ params }: { params: Params }) {
       </section>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {exam.teile.map((t) => (
+        {exam.teile.map((t, i) => (
           <a
             key={t.no}
             href={`${base}/${teilSlug(t)}`}
@@ -55,7 +55,9 @@ export default async function ExamPage({ params }: { params: Params }) {
                 <li key={tip}>💡 {tip}</li>
               ))}
             </ul>
-            <span className="mt-auto pt-4 text-sm font-black text-blue-600">Ücretsiz alıştırmayı çöz →</span>
+            <span className={`mt-auto pt-4 text-sm font-black ${i === 0 ? "text-emerald-600" : "text-blue-600"}`}>
+              {i === 0 ? "▶ Kayıt olmadan ücretsiz çöz →" : "🔒 Soruları incele · çözmek için ücretsiz üye ol →"}
+            </span>
           </a>
         ))}
       </div>
@@ -66,7 +68,7 @@ export default async function ExamPage({ params }: { params: Params }) {
         >
           <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Yeni · Hören</p>
           <h2 className="mt-1 text-xl font-black text-slate-900">🎧 {exam.name} {level} Hören – resmî sınav kaydıyla</h2>
-          <p className="mt-1 text-sm text-slate-600">Kaydı burada dinle, Teil 1–4 sorularını çöz, puanını ve Türkçe açıklamaları anında gör.</p>
+          <p className="mt-1 text-sm text-slate-600">Kaydı burada dinle, Teil 1 sorularını kayıt olmadan çöz; Teil 2–4 ücretsiz üyelikte.</p>
           <span className="mt-3 inline-block rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-black text-white">▶ Dinle ve çöz</span>
         </a>
       )}

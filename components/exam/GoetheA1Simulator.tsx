@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import DemoGate from "./DemoGate";
 
 // ─── Audio Timestamps (saniye cinsinden) ─────────────────────────────────────
 const AUDIO_SRC = "/audio/goethe-a1-hoeren.mp4";
@@ -270,8 +271,9 @@ function ProgressBar({ current }: { current: Phase }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function GoetheA1Simulator() {
+export default function GoetheA1Simulator({ demo = false }: { demo?: boolean } = {}) {
   const [phase, setPhase] = useState<Phase>("intro");
+  const [demoDone, setDemoDone] = useState(false); // ücretsiz deneme: Hören Teil 1 bitti
   const [answers, setAnswers] = useState<Answers>({});
   const [schreibenText, setSchreibenText] = useState("");
   const [wordCount, setWordCount] = useState(0);
@@ -290,6 +292,11 @@ export default function GoetheA1Simulator() {
     }
 
     const handleTimeUpdate = () => {
+      if (demo && !reviewMode && audio.currentTime >= TIMESTAMPS.teil2) {
+        audio.pause();
+        setDemoDone(true);
+        return;
+      }
       if (audio.currentTime >= TIMESTAMPS.end) {
         audio.pause();
         setPhase("lesen-intro");
@@ -298,7 +305,7 @@ export default function GoetheA1Simulator() {
 
     audio.addEventListener("timeupdate", handleTimeUpdate);
     return () => audio.removeEventListener("timeupdate", handleTimeUpdate);
-  }, [phase]);
+  }, [phase, demo, reviewMode]);
 
   const setAnswer = useCallback((id: string, val: string) => {
     setAnswers((prev) => ({ ...prev, [id]: val }));
@@ -664,9 +671,20 @@ export default function GoetheA1Simulator() {
           </div>
         )}
 
-        {!reviewMode && (
+        {!reviewMode && !demo && (
           <div className="mb-4 rounded-xl bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-600 font-semibold">
             🎧 Ses çalıyor — Hören bölümü bitince Lesen otomatik başlar.
+          </div>
+        )}
+        {!reviewMode && demo && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+            <span>🎧 Ücretsiz deneme: Hören Teil 1. Teil 1 bitince sonucun gösterilir.</span>
+            <button
+              onClick={() => { audioRef.current?.pause(); setDemoDone(true); }}
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              Teil 1&apos;i bitir · sonucu gör →
+            </button>
           </div>
         )}
 
@@ -1311,6 +1329,17 @@ export default function GoetheA1Simulator() {
     { id: "h3-14", number: 14, question: "An welchem Tag will die Frau kommen?", options: [{ id: "a", label: "Am Montag." }, { id: "b", label: "Am Sonntag." }, { id: "c", label: "Am Samstag." }], audioTranscript: "Guten Tag, hier Rogalla. Wir können am Samstag leider nicht kommen. Am Sonntag haben wir aber Zeit. Rufen Sie uns zurück." },
     { id: "h3-15", number: 15, question: "Was ist kaputt?", options: [{ id: "a", label: "Der Fernseher." }, { id: "b", label: "Der Computer." }, { id: "c", label: "Das Handy." }], audioTranscript: "Hallo Alex. Kannst du kurz rüber kommen? Mein Computer hat einen Fehler. Ich kann nichts drucken." },
   ];
+
+  const HOEREN_TEIL1_KEY: Record<string, string> = { "h1-1": "c", "h1-2": "b", "h1-3": "a", "h1-4": "b", "h1-5": "a", "h1-6": "c" };
+
+  if (demo && demoDone) {
+    return (
+      <DemoGate
+        examName="Goethe-Zertifikat A1 · Hören"
+        rows={HOEREN_TEIL1_QUESTIONS.map((q) => ({ no: q.number, question: q.question, given: answers[q.id], correct: HOEREN_TEIL1_KEY[q.id] }))}
+      />
+    );
+  }
 
   return (
     <>

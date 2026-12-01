@@ -473,9 +473,11 @@ type ShellProps = {
   onScore: (setId: string, score: number) => void;
   afterCheck?: React.ReactNode; // herkese açık sayfa: kontrol sonrası kayıt daveti
   backLabel?: string;
+  nextLabel?: string;
+  onLocked?: () => void; // herkese açık kilitli bölüm: sorular görünür, işaretlemek kayıt daveti açar
 };
 
-export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, afterCheck, backLabel = "← Alıştırmalar" }: ShellProps) {
+export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, afterCheck, backLabel = "← Alıştırmalar", nextLabel = "Sonraki Alıştırma →", onLocked }: ShellProps) {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
   const [showTr, setShowTr] = useState(false);
@@ -488,6 +490,10 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
   const score = useMemo(() => tasks.filter((t) => answers[t.id] === t.answer).length, [answers, tasks]);
 
   const setAnswer = (id: number, value: string) => {
+    if (onLocked) {
+      onLocked();
+      return;
+    }
     if (checked) return;
     setAnswers((prev) => ({ ...prev, [id]: value }));
   };
@@ -571,7 +577,11 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
         <button type="button" onClick={onBack} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-700 hover:bg-slate-50">
           {backLabel}
         </button>
-        {!checked ? (
+        {onLocked ? (
+          <button type="button" onClick={onLocked} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-black text-white shadow hover:bg-blue-700">
+            🔒 Çözmek için ücretsiz üye ol
+          </button>
+        ) : !checked ? (
           <button
             type="button"
             onClick={handleCheck}
@@ -588,7 +598,7 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
               ↺ Tekrar Çöz
             </button>
             <button type="button" onClick={onNext} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-black text-white shadow hover:bg-blue-700">
-              Sonraki Alıştırma →
+              {nextLabel}
             </button>
           </>
         )}
