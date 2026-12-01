@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceSupabase, isDocumentSystemConfigured } from "@/lib/documents/server";
 import { hashPassword } from "@/lib/auth/password";
+import { GOOGLE_CLIENT_ID } from "@/lib/auth/google-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 const STAFF_EMAILS = new Set(["admin@test.com", "almancadunyamm@gmail.com"]);
 
 export async function POST(req: NextRequest) {
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const clientId = GOOGLE_CLIENT_ID;
   if (!clientId || !isDocumentSystemConfigured()) {
     return NextResponse.json({ status: "error", reason: "Google ile giriş şu an kullanılamıyor." }, { status: 503 });
   }

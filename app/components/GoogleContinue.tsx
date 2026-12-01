@@ -1,9 +1,10 @@
 "use client";
 
 // "Google ile devam et" butonu + tarayıcıdaki Google hesabını gösteren tek dokunuş penceresi (One Tap).
-// NEXT_PUBLIC_GOOGLE_CLIENT_ID tanımlı değilse hiçbir şey göstermez.
+// İstemci kimliği: lib/auth/google-config.ts.
 
 import { useEffect, useRef, useState } from "react";
+import { GOOGLE_CLIENT_ID } from "@/lib/auth/google-config";
 
 declare global {
   interface Window {
@@ -11,7 +12,7 @@ declare global {
   }
 }
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+const CLIENT_ID = GOOGLE_CLIENT_ID;
 
 type Props = {
   onCredential: (credential: string) => void;
