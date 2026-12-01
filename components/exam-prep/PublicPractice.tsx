@@ -18,6 +18,7 @@ export default function PublicPractice({ level, examKey, teilIndex }: Props) {
   const sets = teil.sets as { id: string; title: string }[];
   const [loggedIn, setLoggedIn] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
+  const [solved, setSolved] = useState(false); // 1. alıştırma kontrol edildi mi
   const gateRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -99,7 +100,7 @@ export default function PublicPractice({ level, examKey, teilIndex }: Props) {
         backLabel="↓ Diğer alıştırmalar"
         nextLabel={!loggedIn && nextTeil ? `${nextTeil.title} →` : "Sonraki Alıştırma →"}
         onNext={openGate}
-        onScore={() => {}}
+        onScore={() => setSolved(true)}
         afterCheck={<Gate compact />}
         onLocked={free ? undefined : openGate}
       />
@@ -112,19 +113,31 @@ export default function PublicPractice({ level, examKey, teilIndex }: Props) {
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {sets.map((s, i) => {
               const open = free && i === 0;
+              const done = open && solved;
+              const next = free && solved && i === 1; // çözdükten sonra sıradaki alıştırma öne çıkar
               return (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => (open ? window.scrollTo({ top: 0, behavior: "smooth" }) : openGate())}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md"
+                  className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-left shadow-sm transition hover:shadow-md ${
+                    next
+                      ? "order-first border-blue-400 bg-blue-50 ring-2 ring-blue-200"
+                      : done
+                      ? "border-emerald-200 bg-emerald-50/60 hover:border-emerald-300"
+                      : "border-slate-200 bg-white hover:border-blue-300"
+                  }`}
                 >
                   <div>
                     <p className="text-xs font-black uppercase tracking-widest text-slate-400">Alıştırma {i + 1}</p>
                     <p lang="de" className="mt-1 font-black text-slate-900">{s.title}</p>
                   </div>
-                  {open ? (
+                  {done ? (
+                    <span className="shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-black text-white">✓ Çözüldü</span>
+                  ) : open ? (
                     <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">▶ Hemen Çöz</span>
+                  ) : next ? (
+                    <span className="shrink-0 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">▶ Sıradaki alıştırma</span>
                   ) : (
                     <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-blue-700">🎁 Ücretsiz Üye Ol</span>
                   )}

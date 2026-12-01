@@ -11,10 +11,7 @@ type Choice = { key: string; name: string; full: string; part: string; href: str
 
 // Bağlantılar exams-config'teki ilk bölümlerin adresleriyle aynı olmalı (teilSlug).
 const CHOICES: Record<Lvl, Choice[]> = {
-  A1: [
-    { key: "telc", name: "telc", full: "telc Deutsch A1 · Start Deutsch 1", part: "Hören, Teil 1", href: "/deneme-sinavi/a1/telc", note: "Dijital simülatör · gerçek sınav sesi" },
-    { key: "goethe", name: "Goethe", full: "Goethe-Zertifikat A1 · Start Deutsch 1", part: "Hören, Teil 1", href: "/deneme-sinavi/a1/goethe", note: "Dijital simülatör · gerçek sınav sesi" },
-  ],
+  A1: [], // A1 Sınav Hazırlık içeriği hazırlanıyor; hazır olunca A2/B1 gibi buraya eklenecek
   A2: [
     { key: "telc", name: "telc", full: "telc Deutsch A2", part: "Lesen, Teil 1", href: "/sinav-hazirlik/a2/telc/lesen-teil-1", note: "Türkçe açıklamalı çözüm" },
     { key: "goethe", name: "Goethe", full: "Goethe-Zertifikat A2", part: "Lesen, Teil 1", href: "/sinav-hazirlik/a2/goethe/lesen-teil-1", note: "Türkçe açıklamalı çözüm" },
@@ -85,6 +82,23 @@ export default function LevelStart() {
             <span className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 align-middle text-base text-white">2</span>
             Sınavını seç
           </h2>
+          {CHOICES[level].length === 0 ? (
+            <div className="mx-auto mt-5 max-w-xl rounded-3xl border-2 border-dashed border-yellow-300 bg-yellow-50 p-6 text-center">
+              <p className="text-4xl">🛠️</p>
+              <p className="mt-2 text-lg font-black text-slate-900">{level} Sınav Hazırlık bölümü hazırlanıyor</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                telc, Goethe ve ÖSD {level} alıştırmaları çok yakında burada. Şimdilik ücretsiz üye olup {level}{" "}video derslerine, çalışma sayfalarına ve Kelime
+                Arenası&apos;na hemen başlayabilirsin.
+              </p>
+              <a
+                href={`/register?level=${level}&package=starter&free=true`}
+                className="mt-4 inline-flex rounded-full bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-700"
+              >
+                🎁 Ücretsiz {level} üyeliğiyle başla
+              </a>
+            </div>
+          ) : (
+            <>
           <p className="mt-1 text-center text-sm text-slate-600">
             İlk bölümü (Teil 1) hemen çöz. Devamı için ücretsiz kayıt yeterli.
           </p>
@@ -110,6 +124,8 @@ export default function LevelStart() {
               </a>
             ))}
           </div>
+            </>
+          )}
           <p className="mt-5 text-center text-xs text-slate-500">
             Zaten üye misin?{" "}
             <a href="/login" className="font-black text-slate-700 hover:underline">Giriş yap</a>
