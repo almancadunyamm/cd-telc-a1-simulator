@@ -159,7 +159,7 @@ export default function HomePage() {
 
  <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
   <div className="flex items-center gap-3">
-    <img src="/images/logo.png" alt="Almanca Okulum" className="h-26 w-auto object-contain" />
+    <img src="/images/logo.png" alt="Almanca Okulum" className="h-16 w-auto shrink-0 object-contain sm:h-26" />
   </div>
   <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-700 md:flex">
     {DIGITAL_SIMULATOR_VISIBLE ? (
@@ -168,15 +168,15 @@ export default function HomePage() {
       <a href="/deneme-dersi" className="hover:text-orange-600 transition">Ücretsiz Deneme Dersi</a>
     )}
     <a href="/sinav-hazirlik" className="hover:text-blue-600 transition">Sınav Hazırlık</a>
-    <a href="/fiyatlar" className="hover:text-blue-600 transition">Fiyatlar</a>
     {LIVE_ACADEMY_VISIBLE && (
       <a href="/academy-live" className="hover:text-blue-600 transition">{"Canlı Akademi"}</a>
     )}
     <a href="/register" className="hover:text-blue-600 transition">Kayıt Ol</a>
   </nav>
-  <div className="flex items-center gap-2">
-    <a href="/register" className="inline-flex rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:px-4 sm:text-sm">Kayıt Ol</a>
-    <a href="/login" className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-slate-800">Giriş Yap</a>
+  <div className="flex items-center gap-1.5 sm:gap-2">
+    <a href="/fiyatlar" className="inline-flex whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:px-4 sm:text-sm">Fiyatlar</a>
+    <a href="/register" className="inline-flex whitespace-nowrap rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:px-4 sm:text-sm">Kayıt Ol</a>
+    <a href="/login" className="whitespace-nowrap rounded-xl bg-slate-950 px-3 py-2 text-xs font-bold sm:px-4 sm:text-sm text-white shadow-sm hover:bg-slate-800">Giriş Yap</a>
   </div>
 </header>
 

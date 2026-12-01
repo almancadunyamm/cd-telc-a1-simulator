@@ -4,7 +4,6 @@
 // Teil 2'ye geçerken ücretsiz kayıt daveti çıkar.
 
 import { useState } from "react";
-import { PLAN_PRICES } from "./PricingPlans";
 
 type Lvl = "A1" | "A2" | "B1";
 
@@ -68,19 +67,6 @@ export default function LevelStart() {
         })}
       </div>
 
-      <a
-        href="/fiyatlar"
-        className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200 transition hover:bg-blue-50 hover:ring-blue-200"
-      >
-        <span className="font-black text-slate-900">💳 Fiyatlar:</span>
-        <span>Dijital Başlangıç <b className="text-emerald-600">ücretsiz</b></span>
-        <span className="text-slate-300">·</span>
-        <span>Gelişim <b>{PLAN_PRICES.practice}</b></span>
-        <span className="text-slate-300">·</span>
-        <span>Zirve <b>{PLAN_PRICES.master}</b></span>
-        <span className="font-black text-blue-600">Tüm paketleri gör →</span>
-      </a>
-
       {!level && (
         <p className="mt-4 text-center text-sm text-slate-500">
           Seviyeni bilmiyor musun?{" "}
@@ -141,8 +127,7 @@ export default function LevelStart() {
             </>
           )}
           <p className="mt-5 text-center text-xs text-slate-500">
-            <a href="/fiyatlar" className="font-black text-blue-600 hover:underline">Fiyatlar</a>
-            {" · "}Zaten üye misin?{" "}
+            Zaten üye misin?{" "}
             <a href="/login" className="font-black text-slate-700 hover:underline">Giriş yap</a>
           </p>
         </div>
