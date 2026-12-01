@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import { findPublicExam, teilSlug } from "@/components/exam-prep/exams-config";
-import LockedTeilLink from "@/components/exam-prep/LockedTeilLink";
 
 type Params = Promise<{ level: string; exam: string }>;
 
@@ -53,10 +52,10 @@ export default async function ExamPage({ params }: { params: Params }) {
                 <li key={tip}>💡 {tip}</li>
               ))}
             </ul>
-              <span className="mt-auto pt-4 text-sm font-black text-emerald-600">▶ Kayıt olmadan ücretsiz çöz →</span>
+              <span className="mt-auto pt-4 text-sm font-black text-blue-600">📄 PDF indir · ▶ ilk 2 soruyu dene →</span>
             </a>
           ) : (
-            <LockedTeilLink key={t.no} level={level} className="flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg">
+            <a key={t.no} href={`${base}/${teilSlug(t)}`} className="flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg">
             <p className="text-xs font-black uppercase tracking-widest text-blue-600">{exam.name} {level}</p>
             <h2 lang="de" className="mt-1 break-words text-lg font-black text-slate-900 [hyphens:auto]">{t.title}</h2>
             <p className="mt-2 text-sm text-slate-600">{t.desc}</p>
@@ -66,8 +65,8 @@ export default async function ExamPage({ params }: { params: Params }) {
                 <li key={tip}>💡 {tip}</li>
               ))}
             </ul>
-              <span className="mt-auto pt-4 text-sm font-black text-blue-600">🔒 Ücretsiz üye ol ve çöz →</span>
-            </LockedTeilLink>
+              <span className="mt-auto pt-4 text-sm font-black text-blue-600">📄 PDF indir · ▶ ilk 2 soruyu dene →</span>
+            </a>
           )
         )}
       </div>

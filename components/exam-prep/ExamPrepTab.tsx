@@ -475,22 +475,36 @@ type ShellProps = {
   backLabel?: string;
   nextLabel?: string;
   onLocked?: () => void; // herkese açık kilitli bölüm: sorular görünür, işaretlemek kayıt daveti açar
+  freeCount?: number; // herkese açık deneme: yalnızca ilk N görev çözülür, diğerleri onLocked'ı açar
 };
 
-export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, afterCheck, backLabel = "← Alıştırmalar", nextLabel = "Sonraki Alıştırma →", onLocked }: ShellProps) {
+export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, afterCheck, backLabel = "← Alıştırmalar", nextLabel = "Sonraki Alıştırma →", onLocked, freeCount }: ShellProps) {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
   const [showTr, setShowTr] = useState(false);
 
-  const data = teil.sets[setIndex] as { id: string; title: string; tasks?: { id: number; answer: string }[]; gaps?: { id: number; answer: string }[] };
+  const data = teil.sets[setIndex] as {
+    id: string;
+    title: string;
+    tasks?: { id: number; answer: string; explanation?: string }[];
+    gaps?: { id: number; answer: string; explanation?: string }[];
+  };
   const tasks = data.tasks || data.gaps || [];
+  const partial = freeCount !== undefined;
+  const freeTasks = partial ? tasks.slice(0, freeCount) : [];
+  const freeIds = new Set(freeTasks.map((t) => t.id));
+  const freeAnswered = freeTasks.filter((t) => answers[t.id]).length;
   const max = tasks.length;
   const total = teil.sets.length;
   const allAnswered = tasks.every((t) => answers[t.id]);
   const score = useMemo(() => tasks.filter((t) => answers[t.id] === t.answer).length, [answers, tasks]);
 
   const setAnswer = (id: number, value: string) => {
-    if (onLocked) {
+    if (partial && !freeIds.has(id)) {
+      onLocked?.();
+      return;
+    }
+    if (!partial && onLocked) {
       onLocked();
       return;
     }
@@ -540,7 +554,7 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
         💻 Telefondasın: {sourceWord} soruların altında. Gerçek sınav deneyimi için bilgisayardan çalışmanı tavsiye ederiz.
       </p>
 
-      {checked && (
+      {checked && !partial && (
         <div
           className={`mt-4 rounded-3xl border p-5 ${
             score === max ? "border-emerald-200 bg-emerald-50" : score >= max * 0.6 ? "border-amber-200 bg-amber-50" : "border-rose-200 bg-rose-50"
@@ -561,23 +575,70 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
         </div>
       )}
 
+      {partial && !checked && (
+        <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">
+          🎁 <b>Ücretsiz deneme:</b> {freeTasks.map((t) => t.id).join(" ve ")}{" "}numaralı görevleri çöz, &quot;Kontrol Et&quot;e bas;
+          doğru cevabı ve Türkçe açıklamayı hemen gör. Diğer görevler ücretsiz üyelikte.
+        </div>
+      )}
+
+      {partial && checked && (
+        <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xl font-black text-slate-900">
+            {freeTasks.filter((t) => answers[t.id] === t.answer).length}/{freeTasks.length} doğru
+          </p>
+          <ul className="mt-3 space-y-2">
+            {freeTasks.map((t) => {
+              const ok = answers[t.id] === t.answer;
+              const label = (v?: string) => (v ? (teil.upperKeys ? v.toUpperCase() : v) : "–");
+              return (
+                <li key={t.id} className={`rounded-2xl px-3 py-2 text-sm leading-6 ${ok ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900"}`}>
+                  <b>
+                    {t.id}. görev: {ok ? "✓ Doğru" : `✗ Senin cevabın ${label(answers[t.id])}, doğru cevap ${label(t.answer)}`}.
+                  </b>{" "}
+                  {t.explanation}
+                </li>
+              );
+            })}
+          </ul>
+          {afterCheck}
+        </div>
+      )}
+
       <div className="mt-4">
-        {teil.kind === "board" && <BoardView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} />}
-        {teil.kind === "rf" && <RfView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} />}
-        {teil.kind === "match" && <MatchView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} noneLabel={teil.noneLabel} reuse={teil.reuseAds} />}
-        {teil.kind === "mc" && <McView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} upper={teil.upperKeys} />}
-        {teil.kind === "headlines" && <HeadlinesView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} />}
-        {teil.kind === "clozeMc" && <ClozeMcView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} upper={teil.upperKeys} />}
-        {teil.kind === "clozeBank" && <ClozeBankView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} />}
-        {teil.kind === "double" && <DoubleView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} />}
-        {teil.kind === "yesno" && <YesNoView set={teil.sets[setIndex]} answers={answers} checked={checked} onAnswer={setAnswer} />}
+        {teil.kind === "board" && <BoardView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "rf" && <RfView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "match" && <MatchView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} noneLabel={teil.noneLabel} reuse={teil.reuseAds} />}
+        {teil.kind === "mc" && <McView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} upper={teil.upperKeys} />}
+        {teil.kind === "headlines" && <HeadlinesView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "clozeMc" && <ClozeMcView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} upper={teil.upperKeys} />}
+        {teil.kind === "clozeBank" && <ClozeBankView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "double" && <DoubleView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "yesno" && <YesNoView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" onClick={onBack} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-700 hover:bg-slate-50">
           {backLabel}
         </button>
-        {onLocked ? (
+        {partial ? (
+          !checked ? (
+            <button
+              type="button"
+              onClick={handleCheck}
+              disabled={freeAnswered < freeTasks.length}
+              className={`rounded-2xl px-6 py-3 text-sm font-black text-white shadow ${
+                freeAnswered >= freeTasks.length ? "bg-blue-600 hover:bg-blue-700" : "cursor-not-allowed bg-slate-300"
+              }`}
+            >
+              Kontrol Et ({freeAnswered}/{freeTasks.length})
+            </button>
+          ) : (
+            <button type="button" onClick={onLocked} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-black text-white shadow hover:bg-blue-700">
+              Devamını çöz → ücretsiz üye ol
+            </button>
+          )
+        ) : onLocked ? (
           <button type="button" onClick={onLocked} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-black text-white shadow hover:bg-blue-700">
             🔒 Çözmek için ücretsiz üye ol
           </button>

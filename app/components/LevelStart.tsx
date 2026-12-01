@@ -100,7 +100,7 @@ export default function LevelStart() {
           ) : (
             <>
           <p className="mt-1 text-center text-sm text-slate-600">
-            İlk bölümü (Teil 1) hemen çöz. Devamı için ücretsiz kayıt yeterli.
+            Teil 1 çalışma sayfasını indir, ilk 2 soruyu hemen dene. Devamı için ücretsiz kayıt yeterli.
           </p>
           <div className={`mt-5 grid gap-3 ${CHOICES[level].length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
             {CHOICES[level].map((c) => (
@@ -118,7 +118,7 @@ export default function LevelStart() {
                   <p lang="de" className="font-black text-slate-900">{c.part}</p>
                   <p className="mt-0.5 text-xs text-slate-500">{c.note}</p>
                   <span className="mt-4 inline-flex items-center justify-center rounded-full bg-blue-600 px-4 py-2.5 text-sm font-black text-white transition group-hover:bg-blue-700">
-                    ▶ Teil 1&apos;i ücretsiz çöz
+                    ▶ Teil 1&apos;i ücretsiz dene
                   </span>
                 </div>
               </a>

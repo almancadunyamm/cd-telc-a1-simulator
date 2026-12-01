@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import { EXAMS_BY_LEVEL, teilSlug, type Level } from "@/components/exam-prep/exams-config";
-import LockedTeilLink from "@/components/exam-prep/LockedTeilLink";
 
 export const metadata: Metadata = {
   title: "telc, Goethe ve ÖSD Lesen Alıştırmaları (A2 · B1) – Ücretsiz Online | Almanca Okulum",
@@ -22,14 +21,14 @@ export default function SinavHazirlikHub() {
   return (
     <PublicShell crumbs={[{ label: "Ana Sayfa", href: "/" }, { label: "Sınav Hazırlık" }]}>
       <section className="rounded-[2rem] bg-white p-6 shadow-lg sm:p-10">
-        <p className="text-sm font-black uppercase tracking-widest text-blue-600">Teil 1 ücretsiz · Kayıt gerekmez</p>
+        <p className="text-sm font-black uppercase tracking-widest text-blue-600">Ücretsiz PDF · Kayıt gerekmez</p>
         <h1 className="mt-2 text-3xl font-black leading-tight md:text-5xl">
           telc, Goethe ve ÖSD <span className="text-blue-700">Lesen alıştırmaları</span>
         </h1>
         <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600">
           Gireceğin sınavı ve bölümü seç, gerçek sınavdaki görevlerle birebir aynı formatta hazırlanmış alıştırmayı hemen
-          çöz. Her sorunun altında Türkçe açıklama, her bölümde strateji ipuçları var. Her sınavın 1. bölümü kayıt olmadan
-          denenebilir; diğer bölümler ve tüm alıştırmalar için ücretsiz üye olman yeterli.
+          çöz. Her sorunun altında Türkçe açıklama, her bölümde strateji ipuçları var. Her bölümün çalışma sayfasını
+          ücretsiz PDF olarak indir, ilk 2 soruyu hemen dene; bütün alıştırmaları dijital çözmek için ücretsiz üye olman yeterli.
         </p>
         <div className="mt-5 flex flex-wrap gap-2 text-xs font-black">
           {["✓ Gerçek sınav formatı", "✓ Türkçe açıklamalı çözümler", "✓ Anında puan", "✓ Bilgisayar ve telefonda"].map((t) => (
@@ -52,19 +51,12 @@ export default function SinavHazirlikHub() {
                     <p className="text-sm font-semibold opacity-90">{exam.full}</p>
                   </a>
                   <ul className="divide-y divide-slate-100">
-                    {exam.teile.map((t, i) => (
+                    {exam.teile.map((t) => (
                       <li key={t.no}>
-                        {i === 0 ? (
-                          <a href={`${href}/${teilSlug(t)}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-blue-50">
-                            <span lang="de" className="font-bold text-slate-800">{t.title}</span>
-                            <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-700">▶ Ücretsiz dene</span>
-                          </a>
-                        ) : (
-                          <LockedTeilLink level={level} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-blue-50">
-                            <span lang="de" className="font-bold text-slate-800">{t.title}</span>
-                            <span className="shrink-0 text-xs font-black text-blue-600">🔒 Ücretsiz üye ol</span>
-                          </LockedTeilLink>
-                        )}
+                        <a href={`${href}/${teilSlug(t)}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-blue-50">
+                          <span lang="de" className="font-bold text-slate-800">{t.title}</span>
+                          <span className="shrink-0 text-xs font-black text-blue-600">PDF · Dene →</span>
+                        </a>
                       </li>
                     ))}
                     {exam.hoeren && exam.hoeren.length > 0 && (

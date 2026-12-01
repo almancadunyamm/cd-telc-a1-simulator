@@ -380,7 +380,26 @@ export default function HomePage() {
   )}
 </div>
     ) : (
-      <LevelStart />
+      <>
+        <LevelStart />
+        <div className="mx-auto mt-6 max-w-4xl">
+          <p className="text-center text-xs font-black uppercase tracking-[0.2em] text-slate-500">Ücretsiz üyelikte seni neler bekliyor</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+            {[
+              { icon: "🎬", title: "Video dersler", desc: "Seviyenin bütün konuları" },
+              { icon: "📄", title: "Çalışma sayfaları", desc: "Cevap anahtarlı PDF'ler" },
+              { icon: "💻", title: "Sınav alıştırmaları", desc: "telc · Goethe · ÖSD" },
+              { icon: "🎮", title: "Kelime Arenası", desc: "Oyunla kelime öğren" },
+            ].map((x) => (
+              <div key={x.title} className="rounded-2xl border border-slate-200 bg-white/80 p-3 text-center shadow-sm">
+                <p className="text-2xl">{x.icon}</p>
+                <p className="mt-1 text-sm font-black text-slate-900">{x.title}</p>
+                <p className="text-xs text-slate-500">{x.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>
     )}
 
     <div className="mt-8 grid grid-cols-1 gap-0 overflow-hidden rounded-3xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur md:grid-cols-2 xl:grid-cols-4">
