@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages = [
     { path: "", priority: 1 },
     { path: "/sinav-hazirlik", priority: 0.9 },
+    { path: "/fiyatlar", priority: 0.8 },
     { path: "/digital-simulation", priority: 0.8 },
     { path: "/almanca-seviye-tespit-sinavi", priority: 0.8 },
     { path: "/konusma-kulubu", priority: 0.6 },

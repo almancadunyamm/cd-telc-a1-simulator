@@ -168,6 +168,7 @@ export default function HomePage() {
       <a href="/deneme-dersi" className="hover:text-orange-600 transition">Ücretsiz Deneme Dersi</a>
     )}
     <a href="/sinav-hazirlik" className="hover:text-blue-600 transition">Sınav Hazırlık</a>
+    <a href="/fiyatlar" className="hover:text-blue-600 transition">Fiyatlar</a>
     {LIVE_ACADEMY_VISIBLE && (
       <a href="/academy-live" className="hover:text-blue-600 transition">{"Canlı Akademi"}</a>
     )}

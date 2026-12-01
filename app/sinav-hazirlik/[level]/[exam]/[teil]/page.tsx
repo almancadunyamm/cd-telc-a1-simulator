@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import PublicPractice from "@/components/exam-prep/PublicPractice";
+import LockedTeilLink from "@/components/exam-prep/LockedTeilLink";
 import { findPublicExam, teilSlug } from "@/components/exam-prep/exams-config";
 
 type Params = Promise<{ level: string; exam: string; teil: string }>;
@@ -34,7 +35,6 @@ export default async function TeilPage({ params }: { params: Params }) {
   if (!r) notFound();
   const { level, exam, teil, teilIndex } = r;
   const examHref = `/sinav-hazirlik/${level.toLowerCase()}/${exam.key}`;
-  const others = exam.teile.filter((_, i) => i !== teilIndex);
 
   return (
     <PublicShell
@@ -68,16 +68,26 @@ export default async function TeilPage({ params }: { params: Params }) {
       <section className="mt-10">
         <h2 className="text-lg font-black text-slate-900">{exam.full}: diğer bölümler</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          {others.map((t) => (
-            <a
-              key={t.no}
-              lang="de"
-              href={`${examHref}/${teilSlug(t)}`}
-              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700"
-            >
-              {t.title}
-            </a>
-          ))}
+          {exam.teile.map((t, i) =>
+            i === teilIndex ? null : i === 0 ? (
+              <a
+                key={t.no}
+                lang="de"
+                href={`${examHref}/${teilSlug(t)}`}
+                className="rounded-full border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-100"
+              >
+                ▶ {t.title} · ücretsiz
+              </a>
+            ) : (
+              <LockedTeilLink
+                key={t.no}
+                level={level}
+                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700"
+              >
+                <span lang="de">{t.title}</span> · 🔒 ücretsiz üye ol
+              </LockedTeilLink>
+            )
+          )}
         </div>
       </section>
     </PublicShell>

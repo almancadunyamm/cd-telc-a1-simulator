@@ -39,7 +39,7 @@ export default function PublicHoeren({ level, examKey }: { level: Level; examKey
         </div>
       )}
       <HoerenPractice key={sets[idx].id} set={sets[idx]} onBack={() => window.scrollTo({ top: 0, behavior: "smooth" })} onScore={() => setDone(true)}
-        freeTeile={loggedIn ? undefined : 1}
+        freeTeile={1}
         onLocked={openGate}
       />
       {done && (

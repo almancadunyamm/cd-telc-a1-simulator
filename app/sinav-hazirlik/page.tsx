@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import { EXAMS_BY_LEVEL, teilSlug, type Level } from "@/components/exam-prep/exams-config";
+import LockedTeilLink from "@/components/exam-prep/LockedTeilLink";
 
 export const metadata: Metadata = {
   title: "telc, Goethe ve ÖSD Lesen Alıştırmaları (A2 · B1) – Ücretsiz Online | Almanca Okulum",
@@ -53,14 +54,17 @@ export default function SinavHazirlikHub() {
                   <ul className="divide-y divide-slate-100">
                     {exam.teile.map((t, i) => (
                       <li key={t.no}>
-                        <a href={`${href}/${teilSlug(t)}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-blue-50">
-                          <span lang="de" className="font-bold text-slate-800">{t.title}</span>
-                          {i === 0 ? (
+                        {i === 0 ? (
+                          <a href={`${href}/${teilSlug(t)}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-blue-50">
+                            <span lang="de" className="font-bold text-slate-800">{t.title}</span>
                             <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-700">▶ Ücretsiz dene</span>
-                          ) : (
-                            <span className="shrink-0 text-xs font-black text-blue-600">🔒 Üyelere açık</span>
-                          )}
-                        </a>
+                          </a>
+                        ) : (
+                          <LockedTeilLink level={level} className="flex items-center justify-between gap-2 px-5 py-3 text-sm hover:bg-blue-50">
+                            <span lang="de" className="font-bold text-slate-800">{t.title}</span>
+                            <span className="shrink-0 text-xs font-black text-blue-600">🔒 Ücretsiz üye ol</span>
+                          </LockedTeilLink>
+                        )}
                       </li>
                     ))}
                     {exam.hoeren && exam.hoeren.length > 0 && (

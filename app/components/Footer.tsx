@@ -47,6 +47,7 @@ const footerColumns = [
     title: "Öğrenci Merkezi",
     links: [
       "Sınav Hazırlık",
+      "Fiyatlar",
       "Dijital Kurs",
       ...(LIVE_ACADEMY_VISIBLE ? ["Canlı Akademi"] : []),
       "Öğrenci Paneli",
@@ -189,6 +190,7 @@ export default function Footer() {
           "Destek": "/destek",
           "Kaynaklar": "/kaynaklar",
           "Sınav Hazırlık": "/sinav-hazirlik",
+          "Fiyatlar": "/fiyatlar",
           "Dijital Kurs": "/digital-simulation",
           "Canlı Akademi": "/academy-live",
           "Öğrenci Paneli": "/login",
