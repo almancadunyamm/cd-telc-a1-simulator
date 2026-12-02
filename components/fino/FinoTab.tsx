@@ -178,7 +178,14 @@ export default function FinoTab({
           @media (prefers-reduced-motion: reduce) { .fino-tab-fox, .fino-lock-fox, .fino-lock-bubble { animation: none; } }
         `}</style>
         <div className="flex items-end gap-2">
-          <img src={MASKOT.foxImage} alt={MASKOT.name} draggable={false} className="fino-tab-fox h-14 w-auto shrink-0 select-none" />
+          {/* Kilitli durakta Fino aşağıda konuşurken üstteki gizlenir (ekranda tek Fino); yeri korunur ki sayfa kaymasın */}
+          <img
+            src={MASKOT.foxImage}
+            alt={lockedAt ? "" : MASKOT.name}
+            aria-hidden={!!lockedAt}
+            draggable={false}
+            className={`fino-tab-fox h-14 w-auto shrink-0 select-none transition duration-300 ${lockedAt ? "invisible opacity-0" : "opacity-100"}`}
+          />
           <div className="relative mb-1 min-w-0 flex-1 rounded-2xl border border-orange-200 bg-white px-3 py-2 shadow-sm">
             <span aria-hidden className="absolute -left-1.5 bottom-3 h-3 w-3 rotate-45 border-b border-l border-orange-200 bg-white" />
             {greeting && <p className="text-[11px] font-black text-orange-600">{greeting}</p>}
