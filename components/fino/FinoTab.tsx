@@ -145,30 +145,29 @@ export default function FinoTab({
         />
       )}
 
-      {/* Seviye seçimi */}
-      <div className="mb-3 flex gap-2" role="tablist" aria-label="Seviye">
-        {FINO_LEVELS.map((lv) => (
-          <button
-            key={lv}
-            type="button"
-            role="tab"
-            aria-selected={level === lv}
-            onClick={() => {
-              setLockedAt(null);
-              onLevelChange(lv);
-            }}
-            className={`rounded-full px-5 py-2 text-sm font-black transition ${
-              level === lv ? "bg-orange-500 text-white shadow" : "border border-slate-200 bg-white text-slate-600 hover:bg-orange-50"
-            }`}
-          >
-            {levelAccess[lv] ? "" : "🔒 "}
-            {lv}
-          </button>
-        ))}
-      </div>
-
-      {/* Üstte sabit: Fino'nun balonu + ilerleme kartı */}
+      {/* Üstte sabit: seviye sekmeleri + Fino'nun balonu + ilerleme kartı */}
       <div ref={stickyRef} className="sticky top-0 z-20 -mx-1 bg-slate-100/95 px-1 pb-2 pt-1 backdrop-blur">
+        {/* Seviye seçimi */}
+        <div className="mb-2 flex gap-2" role="tablist" aria-label="Seviye">
+          {FINO_LEVELS.map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              role="tab"
+              aria-selected={level === lv}
+              onClick={() => {
+                setLockedAt(null);
+                onLevelChange(lv);
+              }}
+              className={`rounded-full px-4 py-1.5 text-sm font-black transition ${
+                level === lv ? "bg-orange-500 text-white shadow" : "border border-slate-200 bg-white text-slate-600 hover:bg-orange-50"
+              }`}
+            >
+              {levelAccess[lv] ? "" : "🔒 "}
+              {lv}
+            </button>
+          ))}
+        </div>
         <style>{`
           @keyframes fino-tab-wave { 0%{transform:rotate(0)} 20%{transform:rotate(-8deg) translateY(-4px)} 40%{transform:rotate(7deg)} 60%{transform:rotate(-5deg) translateY(-3px)} 100%{transform:rotate(0)} }
           .fino-tab-fox { animation: fino-tab-wave 1.2s ease-in-out .15s 1 both; transform-origin: 50% 90%; }
