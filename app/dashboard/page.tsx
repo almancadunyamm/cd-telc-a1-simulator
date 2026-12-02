@@ -3023,6 +3023,7 @@ const upsellBadgeText = selectedLevelHasAccess
 const lessonsForList = selectedLevelHasAccess
   ? visibleLessons
   : selectedLevelLessons;
+  const hideEmptyWatchArea = !selectedLesson && lessonsForList.length > 0;
   const sortedLessonsForList = [...lessonsForList].sort((a, b) => {
   const aNum = Number(String(a.title).match(/^\s*(?:ders\s*)?(\d+)/i)?.[1] || 999);
   const bNum = Number(String(b.title).match(/^\s*(?:ders\s*)?(\d+)/i)?.[1] || 999);
@@ -4665,15 +4666,20 @@ if (!currentUser) {
   <MaskotTip
     key={activeDashboardTab}
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
-    message={SECTION_TIPS[activeDashboardTab]}
+    message={
+      activeDashboardTab === "lessons" && !selectedLesson
+        ? "Aşağıdaki ders listesinden bir derse dokunarak dersi izleyebilirsin."
+        : SECTION_TIPS[activeDashboardTab]
+    }
   />
 )}
 <section
-  className={`grid gap-6 lg:grid-cols-[1.6fr_0.9fr] ${
+  className={`grid gap-6 ${hideEmptyWatchArea ? "" : "lg:grid-cols-[1.6fr_0.9fr]"} ${
     activeDashboardTab === "lessons" ? "block" : "hidden"
   }`}
 >
-  <div className="rounded-3xl bg-white p-6 text-slate-900 shadow-lg transition hover:scale-[1.02] hover:shadow-xl">
+  {/* Ders seçilmediyse boş "izleme alanı" gösterilmez; doğrudan ders listesi görünür. */}
+  <div className={`rounded-3xl bg-white p-6 text-slate-900 shadow-lg transition hover:scale-[1.02] hover:shadow-xl ${hideEmptyWatchArea ? "hidden" : ""}`}>
     <h2 className="mb-4 text-xl font-bold text-slate-900">
       {selectedLevel} Ders İzleme Alanı
     </h2>
