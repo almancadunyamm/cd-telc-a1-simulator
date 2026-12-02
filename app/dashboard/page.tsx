@@ -2,6 +2,7 @@
 import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
+import FinoTour from "@/components/FinoTour";
 import PackageFeatureList from "@/components/PackageFeatureList";
 import PackagePickerModal from "@/components/PackagePickerModal";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -2643,6 +2644,28 @@ useEffect(() => {
       ? `Hallo${welcomeFirstName ? `, ${welcomeFirstName}` : ""}! Bugün bir görevin kaldı.`
       : `Hallo${welcomeFirstName ? `, ${welcomeFirstName}` : ""}! Bugün seni ${remainingDailyTasks} görev bekliyor. Hadi birinden başlayalım!`;
 
+  // ── Fino ile panel tanıtımı: ilk girişte bir kez, sonra "Paneli tanı" ile ──
+  const [showFinoTour, setShowFinoTour] = useState(false);
+  const finoTourKey = currentUser?.username ? `fino_tour_done:${String(currentUser.username).toLowerCase()}` : "";
+  useEffect(() => {
+    if (!finoTourKey || activeDashboardTab !== "home") return;
+    let seen = false;
+    try {
+      seen = !!localStorage.getItem(finoTourKey);
+    } catch {}
+    if (seen) return;
+    const t = window.setTimeout(() => setShowFinoTour(true), 1200);
+    return () => window.clearTimeout(t);
+    // yalnızca kullanıcı belli olunca bir kez dene
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finoTourKey]);
+  function closeFinoTour() {
+    setShowFinoTour(false);
+    try {
+      if (finoTourKey) localStorage.setItem(finoTourKey, new Date().toISOString());
+    } catch {}
+  }
+
   function scrollToDailyTasks() {
     const el = document.getElementById("bugunku-gorevler");
     if (!el) return;
@@ -5197,7 +5220,7 @@ const isOpen =
           src={MASKOT.foxImage}
           alt={MASKOT.foxAlt}
           draggable={false}
-          className="welcome-fox h-24 w-auto shrink-0 select-none drop-shadow-lg sm:h-32"
+          className={`welcome-fox h-24 w-auto shrink-0 select-none drop-shadow-lg transition-opacity sm:h-32 ${showFinoTour ? "opacity-0" : ""}`}
         />
         <div className="relative mb-4 min-w-0 flex-1 rounded-3xl bg-white p-4 text-slate-800 shadow-lg">
           <span aria-hidden className="absolute -left-2 bottom-5 h-4 w-4 rotate-45 bg-white" />
@@ -5222,6 +5245,13 @@ const isOpen =
             className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-black text-white hover:bg-blue-700 active:scale-95"
           >
             Görevlerime git ↓
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowFinoTour(true)}
+            className="ml-2 mt-3 inline-flex min-h-11 items-center rounded-2xl border-2 border-orange-200 bg-orange-50 px-4 py-2 text-sm font-black text-orange-700 hover:bg-orange-100 active:scale-95"
+          >
+            Paneli tanı 🔊
           </button>
         </div>
       </div>
@@ -8790,6 +8820,16 @@ if (!isPreviousThemeCompleted) {
     }}
   />
 )}
+<FinoTour
+  open={showFinoTour}
+  name={welcomeFirstName}
+  variant={hasAnyLiveCourseOrder ? "live" : isDigitalStarterStudent ? "starter" : "paid"}
+  onClose={closeFinoTour}
+  onGoTab={(tab) => {
+    setActiveDashboardTab(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }}
+/>
 {showWhatsAppButton && <WhatsAppLink />}
 </main>
   );
