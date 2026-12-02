@@ -4569,7 +4569,8 @@ if (!currentUser) {
 <div className="pointer-events-none absolute right-0 top-0 h-full w-20 rounded-r-2xl bg-gradient-to-l from-white via-white/80 to-transparent" />
 </div>
 <div className={`relative w-full min-w-0 overflow-x-clip ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
-{activeDashboardTab !== "home" && (
+{/* Fino ile Öğren'de gösterilmez (kullanıcı isteği) */}
+{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && (
   <button
     type="button"
     onClick={() => {
