@@ -79,6 +79,7 @@ import {
 } from "@/app/data/speaking_patterns";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import { MASKOT } from "@/lib/maskot";
+import MaskotTip from "@/components/MaskotTip";
 import { WhatsAppLink } from "@/app/components/WhatsAppButton";
 
 // Sınıf Ligi (ClassLeagueTab) gereksiz yere çok sık veri çektiği için
@@ -263,6 +264,20 @@ function getLevelsFromSlug(slug?: string): Level[] {
 function isLiveCourseSlug(slug?: string) {
   return String(slug || "").startsWith("live-");
 }
+
+// Bölüme girince tilkinin söylediği kısa yönlendirme
+const SECTION_TIPS: Record<string, string> = {
+  lessons: "Bugünkü dersini aç ve videoyu sonuna kadar izle. Sonra dersin çalışma sayfasını çözmeyi unutma!",
+  materials: "Bugünkü dersin çalışma sayfasını indir, çöz ve cevaplarını kontrol et.",
+  vocabulary: "Sıradaki temayı seç ve Ustalık Testini çöz. Temayı geçince bir sonraki açılır.",
+  wordgame: "Bir tema seç ve bir tur oyna. Her doğru kelime seni bir sonraki rozete yaklaştırır!",
+  speaking: "Bugünkü konuşma görevini aç, Almanca cevabını sesli kaydet ve gönder.",
+  examprep: "Bir sınav ve bölüm seç, alıştırmayı çöz. Takıldığın yerde video derse göz at.",
+  classleague: "Sınıfındaki yerini gör. Ustalık testlerini çözdükçe yukarı çıkarsın!",
+  exams: "Deneme sınavını gerçek sınav gibi çöz: süreyi başlat ve ara verme.",
+  progress: "Burada ne kadar ilerlediğini görürsün. Eksik kalan bölüme dokunup devam et.",
+  settings: "Profil bilgilerini ve şifreni buradan güncelleyebilirsin.",
+};
 
 const speakingTasksA1 = [
   "Kendini tanıt: adın, yaşın, nerede yaşadığın ve nereden geldiğin.",
@@ -4645,6 +4660,13 @@ if (!currentUser) {
     </svg>
     Ana Sayfa
   </button>
+)}
+{activeDashboardTab !== "home" && SECTION_TIPS[activeDashboardTab] && (
+  <MaskotTip
+    key={activeDashboardTab}
+    greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
+    message={SECTION_TIPS[activeDashboardTab]}
+  />
 )}
 <section
   className={`grid gap-6 lg:grid-cols-[1.6fr_0.9fr] ${
