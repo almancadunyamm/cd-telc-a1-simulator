@@ -171,7 +171,11 @@ export default function FinoTab({
         <style>{`
           @keyframes fino-tab-wave { 0%{transform:rotate(0)} 20%{transform:rotate(-8deg) translateY(-4px)} 40%{transform:rotate(7deg)} 60%{transform:rotate(-5deg) translateY(-3px)} 100%{transform:rotate(0)} }
           .fino-tab-fox { animation: fino-tab-wave 1.2s ease-in-out .15s 1 both; transform-origin: 50% 90%; }
-          @media (prefers-reduced-motion: reduce) { .fino-tab-fox { animation: none; } }
+          @keyframes fino-lock-pop { 0%{transform:translateY(14px) scale(.6);opacity:0} 55%{transform:translateY(-6px) scale(1.06);opacity:1} 75%{transform:translateY(0) rotate(-6deg)} 90%{transform:rotate(4deg)} 100%{transform:none} }
+          @keyframes fino-lock-in { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:none} }
+          .fino-lock-fox { animation: fino-lock-pop .7s ease-out both; transform-origin: 50% 90%; }
+          .fino-lock-bubble { animation: fino-lock-in .35s ease-out .15s both; }
+          @media (prefers-reduced-motion: reduce) { .fino-tab-fox, .fino-lock-fox, .fino-lock-bubble { animation: none; } }
         `}</style>
         <div className="flex items-end gap-2">
           <img src={MASKOT.foxImage} alt={MASKOT.name} draggable={false} className="fino-tab-fox h-14 w-auto shrink-0 select-none" />
@@ -330,21 +334,21 @@ export default function FinoTab({
                         if (lockedByLevel)
                           return setLockedAt({
                             id: s.id,
-                            msg: `🔒 ${level} seviyesi için paketin yok. ${unitNeedsPremium(unit) ? `Bu ünite ${level} Gelişim paketiyle açılır.` : `Bu ünite ${level} Başlangıç paketiyle açılır.`}`,
+                            msg: `${level} seviyesi için henüz paketin yok. ${unitNeedsPremium(unit) ? `Bu ünite ${level} Gelişim paketiyle açılır.` : `Bu ünite ${level} Başlangıç paketiyle açılır.`}`,
                             action: onLevelLocked ? "level" : undefined,
                           });
                         if (needsPremium)
-                          return setLockedAt({ id: s.id, msg: `💎 Ünite ${unit.no}, Gelişim paketiyle açılır.`, action: onUpsell ? "upsell" : undefined });
+                          return setLockedAt({ id: s.id, msg: `Ünite ${unit.no} Gelişim paketiyle açılıyor. Paketini yükseltirsen burada devam ederiz!`, action: onUpsell ? "upsell" : undefined });
                         if (!unitOpen)
                           return setLockedAt({
                             id: s.id,
-                            msg: `🔒 Ünite ${unit.no} henüz açılmadı. Önceki ünitenin sınavını geç${canJump ? " ya da atlama sınavıyla hemen buradan başla" : ""}.`,
+                            msg: `Ünite ${unit.no} henüz kapalı. Önceki ünitenin sınavını geç${canJump ? " ya da atlama sınavıyla hemen buradan başla" : ""}.`,
                             action: canJump ? "jump" : undefined,
                           });
                         const prevStep = steps[i - 1];
                         const prevTitle =
                           prevStep?.kind === "exam" ? unit.exam.title : unit.stations.find((x) => x.id === prevStep?.id)?.title;
-                        setLockedAt({ id: s.id, msg: `🔒 Önce „${prevTitle}“ durağını bitir, sonra bu durak açılır.` });
+                        setLockedAt({ id: s.id, msg: `Önce „${prevTitle}“ durağını bitirelim, sonra burası açılır.` });
                       }}
                       aria-label={`${title}${done ? " (tamamlandı)" : unlocked ? "" : " (kilitli)"}`}
                       className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md transition active:scale-95 ${
@@ -375,9 +379,18 @@ export default function FinoTab({
                       </p>
                     )}
                     {lockedAt?.id === s.id && (
-                      <div role="status" data-locked-bubble className="relative z-20 mt-3 w-64 max-w-[80vw] rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-center shadow-lg">
-                        <span aria-hidden className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l-2 border-t-2 border-amber-200 bg-amber-50" />
-                        <p className="text-sm font-bold text-amber-900">{lockedAt.msg}</p>
+                      <div role="status" data-locked-bubble className="relative z-20 mt-3 flex w-80 max-w-[90vw] items-end gap-1.5">
+                        <img
+                          key={lockedAt.id + lockedAt.msg}
+                          src={MASKOT.foxImage}
+                          alt={MASKOT.name}
+                          draggable={false}
+                          className="fino-lock-fox h-16 w-auto shrink-0 select-none drop-shadow"
+                        />
+                        <div className="fino-lock-bubble relative min-w-0 flex-1 rounded-2xl border-2 border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left shadow-lg">
+                          <span aria-hidden className="absolute -left-2 bottom-4 h-3.5 w-3.5 rotate-45 border-b-2 border-l-2 border-amber-200 bg-amber-50" />
+                          <p className="text-[11px] font-black text-orange-600">{MASKOT.name}</p>
+                          <p className="text-sm font-bold leading-snug text-amber-900">{lockedAt.msg}</p>
                         {lockedAt.action === "jump" && (
                           <button
                             type="button"
@@ -405,6 +418,7 @@ export default function FinoTab({
                             💎 Gelişim paketini incele
                           </button>
                         )}
+                        </div>
                       </div>
                     )}
                   </li>
