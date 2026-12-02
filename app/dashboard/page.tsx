@@ -2655,12 +2655,12 @@ useEffect(() => {
     .toLowerCase();
   const { progress: finoProgress, complete: completeFino } = useFinoProgress(finoUsername);
   // Fino seviyesi: panelde seçili seviye A2 ise A2 yolu, değilse A1 yolu (sekmede değiştirilebilir)
-  const [finoLevel, setFinoLevel] = useState<"A1" | "A2">("A1");
+  const [finoLevel, setFinoLevel] = useState<"A1" | "A2" | "B1">("A1");
   useEffect(() => {
-    setFinoLevel(selectedLevel === "A2" ? "A2" : "A1");
+    setFinoLevel(selectedLevel === "A2" || selectedLevel === "B1" ? selectedLevel : "A1");
   }, [selectedLevel]);
   const [finoAutoStart, setFinoAutoStart] = useState(false);
-  function openFinoLesson(lessonNo: number, lessonLevel: "A1" | "A2" = "A1") {
+  function openFinoLesson(lessonNo: number, lessonLevel: "A1" | "A2" | "B1" = "A1") {
     const lesson = lessons.find(
       (l) =>
         l.level === lessonLevel &&

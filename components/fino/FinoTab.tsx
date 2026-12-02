@@ -54,6 +54,7 @@ export default function FinoTab({
     return () => window.clearTimeout(t);
   }, [lockedAt]);
   const info = finoNextStep(progress, level, premium);
+  const hasFreeUnits = unitsOf(level).some((u) => !unitNeedsPremium(u));
   const isUnlocked = (id: string) => isStepUnlocked(progress, level, id, premium);
   // Üstte sabit duran Fino + ilerleme kartının yüksekliği: ünite başlıkları hemen altına yapışır
   const stickyRef = useRef<HTMLDivElement>(null);
@@ -175,7 +176,11 @@ export default function FinoTab({
                   ? "Benimle adım adım öğren! Her durakta yeni kelimeler, bazen de bir kural var."
                   : `Sıradaki durağın: „${info.title}“. Hadi devam edelim!`
                 : info.blocked
-                ? "Başlangıç ünitelerini bitirdin, tebrikler! 🎉 Devamı Gelişim paketinde."
+                ? hasFreeUnits
+                  ? "Başlangıç ünitelerini bitirdin, tebrikler! 🎉 Devamı Gelişim paketinde."
+                  : `${level} ünitelerim Gelişim paketiyle açılıyor. Paketini yükseltince birlikte devam ederiz! 💎`
+                : level === "B1"
+                ? "Şimdilik bütün B1 duraklarını bitirdin! 🏆 Yeni duraklar derslerle birlikte gelecek."
                 : `${level} yolunu tamamladın! 🏆`}
             </p>
           </div>
@@ -376,10 +381,10 @@ export default function FinoTab({
         );
       })}
 
-      {level === "A2" && (
+      {level === "B1" && (
         <div className="mx-auto mt-8 max-w-sm rounded-3xl border-2 border-dashed border-slate-200 bg-white/60 p-4 text-center">
-          <p className="text-sm font-black text-slate-400">🔒 B1 yolu</p>
-          <p className="text-xs text-slate-400">Çok yakında</p>
+          <p className="text-sm font-black text-slate-400">🛠️ B1 yolu büyümeye devam ediyor</p>
+          <p className="text-xs text-slate-400">Kurs ilerledikçe yeni duraklar ve üniteler eklenecek.</p>
         </div>
       )}
     </section>

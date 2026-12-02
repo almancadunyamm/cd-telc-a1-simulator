@@ -5,10 +5,11 @@ import { a1Unit9, a1Unit10, a1Unit11, a1Unit12 } from "./a1-units-9-12";
 import { a2Unit1, a2Unit2, a2Unit3, a2Unit4 } from "./a2-units-1-4";
 import { a2Unit5, a2Unit6, a2Unit7, a2Unit8 } from "./a2-units-5-8";
 import { a2Unit9, a2Unit10, a2Unit11, a2Unit12 } from "./a2-units-9-12";
+import { b1Unit7, b1Unit8, b1Unit9, b1Unit10, b1Unit11, b1Unit12 } from "./b1-units-7-12";
 import type { FinoUnit } from "./types";
 
-export type FinoLevel = "A1" | "A2";
-export const FINO_LEVELS: FinoLevel[] = ["A1", "A2"];
+export type FinoLevel = "A1" | "A2" | "B1";
+export const FINO_LEVELS: FinoLevel[] = ["A1", "A2", "B1"];
 
 // Fino ile Öğren üniteleri (sırayla). A1 üniteleri Ustalık temalarıyla ve
 // A1 video derslerinin sırasıyla aynıdır (Ünite 1 → ders 1–3, Ünite 2 → ders 4–6 …).
@@ -38,6 +39,13 @@ export const FINO_UNITS: FinoUnit[] = [
   a2Unit10,
   a2Unit11,
   a2Unit12,
+  // B1: kurs devam ediyor; Ünite 1–6 (dersler 1–18) eklenecek, Ünite 12 derslerle büyüyecek
+  b1Unit7,
+  b1Unit8,
+  b1Unit9,
+  b1Unit10,
+  b1Unit11,
+  b1Unit12,
 ];
 
 /** Bir seviyenin üniteleri (sırayla) */
