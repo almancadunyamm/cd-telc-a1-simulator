@@ -6,7 +6,7 @@
 // - Video dersler: Başlangıç 1–18 · Gelişim/Zirve hepsi. Çalışma sayfaları videonun paketine göre.
 // - Fino ile Öğren, Ustalık Testleri, Kelime Arenası: Başlangıç ilk 6 · Gelişim/Zirve 12.
 // - Deneme sınavları: Başlangıç yok · Gelişim 2 · Zirve 10.
-// - Sınav Hazırlık (telc / Goethe / ÖSD okuma alıştırmaları): seviyesi açık herkes.
+// - Sınav Hazırlık (telc / Goethe / ÖSD dijital sınav simülatörü): seviyesi açık herkes.
 // - Öğrenci Belgesi (ücretli, karekodlu): Gelişim / Zirve.
 // - Erişim: 3 / 6 / 12 ay.
 // Konuşma Kulübü dijital paketlere dâhil değil (ayrı üyelik), bu yüzden listede yok.
@@ -23,8 +23,9 @@ export type PackageFeature = {
 
 // Ustalık testi tema sayısı (B1 henüz hazırlanıyor)
 const MASTERY_THEMES: Record<PackageLevel, number | null> = { A1: 12, A2: 12, B1: null };
-// Sınav Hazırlık alıştırmaları hazır olan seviyeler
-const EXAM_PREP_READY: Record<PackageLevel, boolean> = { A1: false, A2: true, B1: true };
+// Sınav Hazırlık: bölüm başına dijital sınav seti (components/exam-prep/exams-config.ts)
+// A2: telc / Goethe / ÖSD her bölümde 5 set · B1: bölüm başına 3–4 set · A1 hazırlanıyor
+const EXAM_PREP_SETS: Record<PackageLevel, string | null> = { A1: null, A2: "5'er", B1: "3–4" };
 
 function lessonsText(level: PackageLevel, full: boolean) {
   if (!full) return "İlk 18 video ders ve çalışma sayfaları";
@@ -68,9 +69,9 @@ export function getDigitalPackageFeatures(tier: DigitalTier, level: PackageLevel
 
   list.push({
     icon: "🎯",
-    text: EXAM_PREP_READY[level]
-      ? "Sınav Hazırlık: telc, Goethe ve ÖSD formatında okuma alıştırmaları"
-      : "Sınav Hazırlık alanı (A1 alıştırmaları yakında)",
+    text: EXAM_PREP_SETS[level]
+      ? `Sınav Hazırlık: orijinal sınavla birebir aynı dijital sınav simülatörü — telc, Goethe ve ÖSD'nin her bölümü için ${EXAM_PREP_SETS[level]} dijital sınav`
+      : "Sınav Hazırlık: orijinal sınavla birebir aynı dijital sınav simülatörü (A1 yakında)",
   });
   if (full) list.push({ icon: "📄", text: "Karekodlu Öğrenci Belgesi alma hakkı (ücretli)", plus: true });
   list.push({ icon: "📈", text: "Günlük görevler, seri ve ilerleme takibi" });

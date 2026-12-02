@@ -38,7 +38,7 @@ export default function PackageFeatureList({
       </ul>
       {rest.length > 0 && (
         <p className="mt-3 text-xs leading-5 text-slate-500">
-          Devam edenler: {rest.map((f) => f.text.replace(/\s*\(.*?\)/g, "")).join(" · ")}
+          Devam edenler: {rest.map((f) => f.text.replace(/\s*\(.*?\)/g, "").split(" — ")[0]).join(" · ")}
         </p>
       )}
     </div>
