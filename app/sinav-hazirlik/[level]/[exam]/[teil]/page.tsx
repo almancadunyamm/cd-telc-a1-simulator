@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import PanelLink from "@/components/exam-prep/PanelLink";
-import { TipsBox } from "@/components/exam-prep/ExamPrepTab";
 import LibraryShowcase from "@/components/exam-prep/LibraryShowcase";
 import { findPublicExam, teilSlug } from "@/components/exam-prep/exams-config";
 
@@ -90,10 +89,6 @@ export default async function TeilPage({ params }: { params: Params }) {
           <span className="mt-auto pt-3 text-sm font-black text-violet-700">🎁 Ücretsiz üyelikle</span>
         </a>
       </div>
-
-      <section className="mb-2">
-        <TipsBox teil={teil} />
-      </section>
 
       <LibraryShowcase level={level} />
 
