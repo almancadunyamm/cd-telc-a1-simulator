@@ -120,6 +120,36 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
     setHoerenIndex(null);
   }, [level]);
 
+  // Tarayıcı geçmişi: sınav / bölüm / alıştırma seçimleri ayrı geçmiş kayıtlarıdır; telefonun veya
+  // tarayıcının geri tuşu bir önceki ekrana döner (panel sekmesinden çıkmaz).
+  // Kayıt: history.state.ep = { e, t, s, h } (dashboardTab gibi diğer alanlar korunur).
+  const navStarted = useRef(false);
+  useEffect(() => {
+    const onPop = (ev: PopStateEvent) => {
+      const ep = ev.state?.ep as { e: ExamKey | null; t: number | null; s: number | null; h: number | null } | undefined;
+      setExamKey(ep?.e ?? null);
+      setTeilIndex(ep?.t ?? null);
+      setSetIndex(ep?.s ?? null);
+      setHoerenIndex(ep?.h ?? null);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const cur = { e: examKey, t: teilIndex, s: setIndex, h: hoerenIndex };
+    const st = window.history.state || {};
+    const prev = st.ep;
+    const same = prev && prev.e === cur.e && prev.t === cur.t && prev.s === cur.s && prev.h === cur.h;
+    if (!navStarted.current) {
+      navStarted.current = true;
+      if (!same) window.history.replaceState({ ...st, ep: cur }, "");
+      return;
+    }
+    if (same) return;
+    window.history.pushState({ ...st, ep: cur }, "");
+  }, [examKey, teilIndex, setIndex, hoerenIndex]);
+
   // Derin bağlantı (bir kez): ilgili sınavın bölümünü ve 1. alıştırmasını aç
   const appliedInitial = useRef(false);
   useEffect(() => {

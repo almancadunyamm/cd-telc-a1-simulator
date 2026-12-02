@@ -1163,7 +1163,8 @@ const getWeekIndex = () => {
     const currentState = window.history.state || {};
     if (activeDashboardTab === "home") return;
     if (currentState.dashboardTab === activeDashboardTab) return;
-    window.history.pushState({ ...currentState, dashboardTab: activeDashboardTab }, "");
+    // Yeni sekme kaydı: önceki sekmenin açık dersi / sınav hazırlık ekranı taşınmaz
+    window.history.pushState({ ...currentState, dashboardTab: activeDashboardTab, lessonId: null, ep: undefined }, "");
   }, [activeDashboardTab]);
 
   useEffect(() => {
@@ -2073,6 +2074,30 @@ const currentB1Task =
   const [selectedLesson, setSelectedLesson] = useState<TeacherLesson | null>(
     null
   );
+  // Tarayıcı geçmişi: açılan ders ayrı bir geçmiş kaydıdır; geri tuşu dersi kapatıp listeye döner.
+  // Kayıt: history.state.lessonId (dashboardTab gibi diğer alanlar korunur).
+  const lessonsRef = useRef<TeacherLesson[]>([]);
+  lessonsRef.current = lessons;
+  const lessonNavStarted = useRef(false);
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const lid = event.state?.lessonId ?? null;
+      setSelectedLesson(lid ? lessonsRef.current.find((l) => l.id === lid) ?? null : null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const st = window.history.state || {};
+    const id = selectedLesson?.id ?? null;
+    if ((st.lessonId ?? null) === id) return;
+    if (!lessonNavStarted.current) {
+      lessonNavStarted.current = true;
+      window.history.replaceState({ ...st, lessonId: id }, "");
+      return;
+    }
+    window.history.pushState({ ...st, lessonId: id }, "");
+  }, [selectedLesson?.id]);
   useEffect(() => {
   if (!selectedLesson) return;
 

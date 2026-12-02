@@ -3,7 +3,7 @@
 // Ana sayfa giriş alanı: Seviye → Sınav → (sınavın Teil 1 bölüm sayfası).
 // Sınav satırı doğrudan bölüm sayfasına gider (PDF indir / dijital çöz / video dersler).
 // Masaüstünde sağda "Öğrenci panelinden bir örnek" (gerçek içerikten tek örnek soru).
-// Seviye adres satırında (?seviye=) tutulur; bölüm sayfasından geri dönüldüğünde korunur.
+// Her adım ayrı bir tarayıcı geçmişi kaydıdır (geri tuşu bir önceki adıma döner); seviye adres satırında (?seviye=).
 
 import { useEffect, useRef, useState } from "react";
 import SampleQuestion from "./SampleQuestion";
@@ -30,27 +30,39 @@ export default function HomeHero() {
   const choices = level ? EXAM_CHOICES[level] : [];
   const effectiveStep = !level || showLevels ? 1 : 2;
 
-  // Adres satırından seviyeyi geri yükle
+  // Tarayıcı geçmişi: her adım ayrı bir geçmiş kaydıdır, telefonun / tarayıcının geri tuşu
+  // bir önceki adıma döner. Kayıt: history.state.hh = { lvl, s } (s: 1 seviye, 2 sınav).
+  type HH = { lvl: Lvl | null; s: 1 | 2; fromStep1?: boolean };
+  const apply = (hh: HH | null) => {
+    setLevel(hh?.lvl ?? null);
+    setShowLevels(!!hh && hh.s === 1 && !!hh.lvl);
+  };
+  const urlFor = (hh: HH) => (hh.s === 2 && hh.lvl ? `${window.location.pathname}?seviye=${hh.lvl}` : window.location.pathname);
+
+  // İlk açılış: varsa geçmiş kaydından, yoksa adres satırından (?seviye=)
   useEffect(() => {
-    try {
+    const saved = window.history.state?.hh as HH | undefined;
+    if (saved) {
+      apply(saved);
+    } else {
       const lv = (new URLSearchParams(window.location.search).get("seviye") || "").toUpperCase() as Lvl;
-      if (LEVELS.includes(lv)) setLevel(lv);
-    } catch {
-      /* yok say */
+      const hh: HH = LEVELS.includes(lv) ? { lvl: lv, s: 2 } : { lvl: null, s: 1 };
+      apply(hh);
+      window.history.replaceState({ ...window.history.state, hh }, "", urlFor(hh));
     }
+    const onPop = (e: PopStateEvent) => {
+      const hh = (e.state?.hh as HH | undefined) ?? null;
+      focusTarget.current = hh && hh.s === 1 && hh.lvl ? "level" : "heading";
+      apply(hh);
+    };
+    window.addEventListener("popstate", onPop);
     setReady(true);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  // Seviyeyi adres satırına yaz (geri tuşuyla dönüşte korunur)
-  useEffect(() => {
-    if (!ready) return;
-    const q = new URLSearchParams(window.location.search);
-    if (level) q.set("seviye", level);
-    else q.delete("seviye");
-    q.delete("sinav");
-    const qs = q.toString();
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-  }, [level, ready]);
+  const pushStep = (hh: HH) => {
+    window.history.pushState({ ...window.history.state, hh }, "", urlFor(hh));
+  };
 
   // Adım değişince odak: ileri → yeni başlık, geri → son seçilen seviye
   useEffect(() => {
@@ -63,10 +75,19 @@ export default function HomeHero() {
   const pickLevel = (lv: Lvl) => {
     focusTarget.current = "heading";
     setLevel(lv);
+    setShowLevels(false);
+    if (ready) pushStep({ lvl: lv, s: 2, fromStep1: true });
   };
   const backToLevels = () => {
+    const cur = window.history.state?.hh as HH | undefined;
+    if (cur?.s === 2 && cur.fromStep1) {
+      // Bu adıma 1. adımdan gelindiyse tarayıcının geri adımıyla aynı şey
+      window.history.back();
+      return;
+    }
     focusTarget.current = "level";
     setShowLevels(true);
+    pushStep({ lvl: level, s: 1 });
   };
 
   const preview = level && EXAM_CHOICES[level][0]?.sample ? EXAM_CHOICES[level][0] : DEFAULT_PREVIEW;
@@ -128,10 +149,7 @@ export default function HomeHero() {
                       }}
                       type="button"
                       aria-pressed={level === lv}
-                      onClick={() => {
-                        setShowLevels(false);
-                        pickLevel(lv);
-                      }}
+                      onClick={() => pickLevel(lv)}
                       className={`rounded-2xl border px-1 py-4 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#224DE2] sm:py-5 ${
                         level === lv ? "border-[#224DE2] bg-[#EAF0FE]" : "border-[#DCE4F5] bg-[#F5F8FD] hover:border-[#224DE2]"
                       }`}
