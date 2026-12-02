@@ -3,6 +3,44 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+type Level = "A1" | "A2" | "B1";
+type Pkg = "starter" | "practice" | "master";
+const PKG_VALUE: Record<Pkg, number> = { starter: 1, practice: 2, master: 3 };
+const PKG_LABEL: Record<Pkg, string> = { starter: "Başlangıç", practice: "Gelişim", master: "Zirve" };
+const ADMIN_SECRET_KEY = "admin_document_secret";
+
+function levelsFromSlug(slug: string): Level[] {
+  const v = slug.toLowerCase();
+  if (v.includes("a1-a2-b1") || v.includes("a1a2b1")) return ["A1", "A2", "B1"];
+  if (v.includes("a1-a2") || v.includes("a1a2")) return ["A1", "A2"];
+  if (v.includes("a2-b1") || v.includes("a2b1")) return ["A2", "B1"];
+  const out: Level[] = [];
+  if (v.includes("a1")) out.push("A1");
+  if (v.includes("a2")) out.push("A2");
+  if (v.includes("b1")) out.push("B1");
+  return out;
+}
+
+function pkgFromSlug(slug: string): Pkg | null {
+  const v = slug.toLowerCase();
+  if (v.includes("master") || v.includes("zirve")) return "master";
+  if (v.includes("practice") || v.includes("gelisim")) return "practice";
+  if (v.includes("starter") || v.includes("baslangic")) return "starter";
+  return null;
+}
+
+function lessonNumber(title: unknown) {
+  return Number(String(title || "").match(/^\s*(?:ders\s*)?(\d+)/i)?.[1] || 999);
+}
+
+type LevelAccess = { level: Level; label: string; lessonCount: number };
+type AccessSummary = {
+  classes: { id: string; name: string; level: string; type: string }[];
+  levels: LevelAccess[];
+  extras: string[];
+  pending: string[];
+};
+
 type User = {
   id?: string;
   username?: string;
@@ -25,6 +63,9 @@ const [newStudentEmail, setNewStudentEmail] = useState("");
 const [classes, setClasses] = useState<any[]>([]);
 const [selectedClassId, setSelectedClassId] = useState("");
 const [newStudentLevels, setNewStudentLevels] = useState<("A1" | "A2" | "B1")[]>(["A1"]);
+const [lessons, setLessons] = useState<any[]>([]);
+const [classAccess, setClassAccess] = useState<any[]>([]);
+const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
   async function loadData() {
@@ -54,6 +95,16 @@ const [newStudentLevels, setNewStudentLevels] = useState<("A1" | "A2" | "B1")[]>
       .order("level");
 
     setClasses(classData || []);
+
+    const { data: lessonData } = await supabase
+      .from("teacher_lessons")
+      .select("id, title, level, content_type, package_type, class_id");
+    setLessons(lessonData || []);
+
+    const { data: accessData } = await supabase
+      .from("student_class_access")
+      .select("username, main_class_id, extra_class_access");
+    setClassAccess(accessData || []);
   }
 
   loadData();
@@ -86,6 +137,142 @@ const getStudentType = (student: User) => {
   return "Belirsiz";
 };
 
+// Öğrencinin panelde neleri gördüğünü özetler (öğrenci panelindeki ders
+// erişim kurallarının sadeleştirilmiş hâli): sınıfları, seviye başına paket
+// ve açık ders sayısı.
+const getAccessSummary = (student: User): AccessSummary => {
+  const email = String(student.email || student.username || "").trim().toLowerCase();
+  const studentOrders = getStudentOrders(student);
+  const completed = studentOrders.filter((o) => o.status === "completed");
+  const pending = studentOrders
+    .filter((o) => ["pending_payment", "paid_waiting_activation"].includes(String(o.status)))
+    .map((o) => {
+      const slug = String(o.product_slug || "");
+      const pkg = pkgFromSlug(slug);
+      const lv = levelsFromSlug(slug).join("+");
+      const what = pkg ? `${lv} ${PKG_LABEL[pkg]}` : slug;
+      return `${what} (${o.status === "pending_payment" ? "ödeme bekliyor" : "onay bekliyor"})`;
+    });
+
+  const classIds = new Set<string>();
+  classAccess
+    .filter((a) => String(a.username || "").trim().toLowerCase() === email)
+    .forEach((a) => {
+      if (a.main_class_id) classIds.add(a.main_class_id);
+      (Array.isArray(a.extra_class_access) ? a.extra_class_access : []).forEach((id: string) => id && classIds.add(id));
+    });
+  const myClasses = classes
+    .filter((c) => classIds.has(c.id))
+    .map((c) => ({ id: c.id, name: c.name, level: c.level, type: c.class_type || "live" }));
+
+  const trialIds = new Set(classes.filter((c) => c.class_type === "trial").map((c) => c.id));
+  const defaultLiveIds = new Set(
+    classes.filter((c) => c.is_default_sales_class && (c.class_type || "live") === "live").map((c) => c.id)
+  );
+
+  const liveLevels = new Set<Level>();
+  myClasses.filter((c) => c.type === "live").forEach((c) => liveLevels.add(c.level as Level));
+  completed
+    .filter((o) => String(o.product_slug || "").startsWith("live-"))
+    .forEach((o) => levelsFromSlug(String(o.product_slug)).forEach((l) => liveLevels.add(l)));
+
+  const digitalPkg: Partial<Record<Level, Pkg>> = {};
+  const extras: string[] = [];
+  completed.forEach((o) => {
+    const slug = String(o.product_slug || "").toLowerCase();
+    if (slug.startsWith("live-")) return;
+    if (slug.startsWith("konusma-")) {
+      extras.push(`Konuşma Kulübü ${levelsFromSlug(slug).join("+")}`);
+      return;
+    }
+    if (slug.startsWith("ozel-test")) {
+      extras.push("Özel test");
+      return;
+    }
+    const pkg = pkgFromSlug(slug);
+    if (!pkg) return;
+    levelsFromSlug(slug).forEach((l) => {
+      const cur = digitalPkg[l];
+      if (!cur || PKG_VALUE[pkg] > PKG_VALUE[cur]) digitalPkg[l] = pkg;
+    });
+  });
+  myClasses
+    .filter((c) => c.type === "digital")
+    .forEach((c) => {
+      const l = c.level as Level;
+      if (!digitalPkg[l] && !liveLevels.has(l)) digitalPkg[l] = "starter";
+    });
+
+  const levels: LevelAccess[] = (["A1", "A2", "B1"] as Level[])
+    .filter((l) => liveLevels.has(l) || digitalPkg[l])
+    .map((l) => {
+      const pool = lessons.filter((x) => x.level === l && !trialIds.has(x.class_id));
+      const isDigital = (x: any) => x.content_type === "digitalPackage";
+      const pkgOf = (x: any) => (x.package_type || "starter") as Pkg;
+      let open: any[];
+      let label: string;
+      if (liveLevels.has(l)) {
+        label = "Canlı kurs";
+        open = pool.filter(
+          (x) =>
+            (isDigital(x) && pkgOf(x) === "starter") ||
+            (x.content_type === "liveClass" && classIds.has(x.class_id) && pkgOf(x) !== "master") ||
+            (x.content_type === "liveClass" && pkgOf(x) === "starter" && defaultLiveIds.has(x.class_id))
+        );
+      } else {
+        const pkg = digitalPkg[l] as Pkg;
+        label = `Dijital ${PKG_LABEL[pkg]}`;
+        open = pool.filter((x) => {
+          if (!isDigital(x)) return false;
+          if (pkg === "starter") return pkgOf(x) === "starter" && lessonNumber(x.title) <= 18;
+          return PKG_VALUE[pkgOf(x)] <= PKG_VALUE[pkg];
+        });
+      }
+      return { level: l, label, lessonCount: new Set(open.map((x) => x.id)).size };
+    });
+
+  return { classes: myClasses, levels, extras, pending };
+};
+
+function AccessInfo({ student }: { student: User }) {
+  const a = getAccessSummary(student);
+  return (
+    <div className="space-y-1.5 text-xs">
+      <p className="text-slate-700">
+        <span className="font-black text-slate-500">Sınıf: </span>
+        {a.classes.length > 0
+          ? a.classes.map((c) => `${c.name}${c.type === "digital" ? " (dijital)" : ""}`).join(", ")
+          : <span className="text-slate-400">Sınıf ataması yok</span>}
+      </p>
+      {a.levels.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {a.levels.map((lv) => (
+            <span
+              key={lv.level}
+              className={`rounded-full px-2.5 py-1 font-black ${
+                lv.label === "Canlı kurs" ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"
+              }`}
+            >
+              {lv.level} · {lv.label} · {lv.lessonCount} ders açık
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="font-bold text-slate-400">Aktif paket yok, ders erişimi yok</p>
+      )}
+      {a.extras.length > 0 && (
+        <p className="text-slate-600">
+          <span className="font-black text-slate-500">Ek: </span>
+          {a.extras.join(", ")}
+        </p>
+      )}
+      {a.pending.length > 0 && (
+        <p className="font-bold text-amber-700">⏳ {a.pending.join(", ")}</p>
+      )}
+    </div>
+  );
+}
+
 const filteredStudents = students.filter((student) => {
   if (studentFilter === "all") return true;
   if (studentFilter === "passive") return !student.is_active;
@@ -108,42 +295,57 @@ async function deleteStudent(student: User) {
   }
 
   const confirmed = window.confirm(
-    `${studentEmail || student.name} hesabını kalıcı olarak silmek istediğinizden emin misiniz?`
+    `${studentEmail || student.name} hesabını kalıcı olarak silmek istediğinizden emin misiniz?\n\nHesap, siparişleri ve sınıf erişimi silinir. Bu işlem geri alınamaz.`
   );
-
   if (!confirmed) return;
 
-  await supabase
-    .from("orders")
-    .delete()
-    .eq("username", studentEmail);
-
-  await supabase
-  .from("users")
-  .update({ is_active: true })
-  .eq("id", student.id);
-    const { data: deletedUsers, error: userError } = await supabase
-    .from("users")
-    .delete()
-    .eq("id", student.id)
-    .select();
-
-  if (userError) {
-    alert(JSON.stringify(userError, null, 2));
-    return;
+  // Silme sunucuda yapılır; admin şifresi (Belgeler sayfasındakiyle aynı) gerekir.
+  let secret = "";
+  try {
+    secret = sessionStorage.getItem(ADMIN_SECRET_KEY) || "";
+  } catch {}
+  if (!secret) {
+    secret = window.prompt("Silmek için admin şifresini girin (Belgeler sayfasındaki şifre):") || "";
+    if (!secret) return;
   }
-  setStudents((prev) =>
-    prev.filter((item) => item.id !== student.id)
-  );
 
-  setOrders((prev) =>
-    prev.filter(
-      (order) =>
-        String(order.username || "").trim().toLowerCase() !== studentEmail
-    )
-  );
+  setDeletingId(student.id);
+  try {
+    const res = await fetch("/api/admin/students/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adminSecret: secret, id: student.id }),
+    });
+    const data = await res.json().catch(() => ({}));
 
-  alert("Öğrenci kalıcı olarak silindi.");
+    if (res.status === 401) {
+      try {
+        sessionStorage.removeItem(ADMIN_SECRET_KEY);
+      } catch {}
+      alert("Admin şifresi hatalı. Tekrar deneyin.");
+      return;
+    }
+    if (data.status !== "success") {
+      alert("Silinemedi: " + (data.reason || "Bilinmeyen hata"));
+      return;
+    }
+
+    try {
+      sessionStorage.setItem(ADMIN_SECRET_KEY, secret);
+    } catch {}
+
+    setStudents((prev) => prev.filter((item) => item.id !== student.id));
+    setOrders((prev) =>
+      prev.filter((order) => String(order.username || "").trim().toLowerCase() !== studentEmail)
+    );
+    setClassAccess((prev) =>
+      prev.filter((item) => String(item.username || "").trim().toLowerCase() !== studentEmail)
+    );
+  } catch {
+    alert("Bağlantı hatası. Öğrenci silinemedi.");
+  } finally {
+    setDeletingId(null);
+  }
 }
 
 async function handleAddLiveStudent() {
@@ -415,6 +617,9 @@ return (
             <li key={student.id || student.email || student.username} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="break-all font-bold text-slate-900">{student.email || student.username || "-"}</p>
               <p className="mt-0.5 text-sm text-slate-600">{student.name || student.full_name || "-"}</p>
+              <div className="mt-3 rounded-xl bg-slate-50 p-3">
+                <AccessInfo student={student} />
+              </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-black">
                 <span className={student.is_active ? "rounded-full bg-emerald-50 px-3 py-1 text-emerald-700" : "rounded-full bg-red-50 px-3 py-1 text-red-700"}>
                   {student.is_active ? "Aktif" : "Pasif"}
@@ -426,9 +631,10 @@ return (
                 <button
                   type="button"
                   onClick={() => deleteStudent(student)}
-                  className="ml-auto rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100"
+                  disabled={deletingId === student.id}
+                  className="ml-auto rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100 disabled:opacity-50"
                 >
-                  Sil
+                  {deletingId === student.id ? "Siliniyor…" : "Sil"}
                 </button>
               </div>
             </li>
@@ -444,6 +650,7 @@ return (
                 <th className="p-4 text-left text-slate-900">Ad Soyad</th>
                 <th className="p-4 text-left text-slate-900">Durum</th>
                 <th className="p-4 text-left text-slate-900">Tip</th>
+                <th className="p-4 text-left text-slate-900">Sınıf ve erişim</th>
                 <th className="p-4 text-left text-slate-900">Kayıt</th>
                 <th className="p-4 text-left text-slate-900">İşlem</th>
               </tr>
@@ -459,6 +666,9 @@ return (
                   <td className="p-4">
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{getStudentType(student)}</span>
                   </td>
+                  <td className="min-w-[260px] p-4">
+                    <AccessInfo student={student} />
+                  </td>
                   <td className="whitespace-nowrap p-4 text-sm text-slate-500">
                     {student.created_at ? new Date(student.created_at).toLocaleDateString("tr-TR") : "-"}
                   </td>
@@ -466,9 +676,10 @@ return (
                     <button
                       type="button"
                       onClick={() => deleteStudent(student)}
-                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100"
+                      disabled={deletingId === student.id}
+                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100 disabled:opacity-50"
                     >
-                      Sil
+                      {deletingId === student.id ? "Siliniyor…" : "Sil"}
                     </button>
                   </td>
                 </tr>
