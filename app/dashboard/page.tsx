@@ -80,6 +80,8 @@ import {
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
+import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
+import { useFinoProgress } from "@/lib/fino/progress";
 import { WhatsAppLink } from "@/app/components/WhatsAppButton";
 
 // Sınıf Ligi (ClassLeagueTab) gereksiz yere çok sık veri çektiği için
@@ -267,6 +269,7 @@ function isLiveCourseSlug(slug?: string) {
 
 // Bölüme girince tilkinin söylediği kısa yönlendirme
 const SECTION_TIPS: Record<string, string> = {
+  fino: "Benimle adım adım öğren! Her durakta 3–5 yeni kelime, bazen de kısa bir kural var. Sıradaki durağa dokun, ünite sonunda seni sınav yapacağım.",
   lessons: "Bugünkü dersini aç ve videoyu sonuna kadar izle. Sonra dersin çalışma sayfasını çözmeyi unutma!",
   materials: "Ders PDF'leri ve çalışma sayfaları burada. Bugünkü dersin sayfasını indir, çöz ve cevaplarını kontrol et.",
   vocabulary: "Sıradaki temayı seç ve Ustalık Testini çöz: 15 soru, 3 can. En az 11 doğru yaparsan sonraki tema açılır.",
@@ -2646,6 +2649,29 @@ useEffect(() => {
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
+  // ── Fino ile Öğren ──────────────────────────────────────────────────
+  const finoUsername = String(currentUser?.username || (currentUsername !== "guest" ? currentUsername : "") || "")
+    .trim()
+    .toLowerCase();
+  const { progress: finoProgress, complete: completeFino } = useFinoProgress(finoUsername, "A1");
+  const finoInfo = finoNextStep(finoProgress);
+  const [finoAutoStart, setFinoAutoStart] = useState(false);
+  function openFinoLesson(lessonNo: number) {
+    const lesson = lessons.find(
+      (l) =>
+        l.level === "A1" &&
+        l.contentType === "digitalPackage" &&
+        (l.packageType || "starter") === "starter" &&
+        Number(String(l.title).match(/^\s*(\d+)/)?.[1]) === lessonNo
+    );
+    setSelectedLevel("A1");
+    if (lesson) {
+      setSelectedLesson(lesson);
+      setShowUpsell(false);
+    }
+    setActiveDashboardTab("lessons");
+  }
+
   const welcomeAudioRef = useRef<HTMLAudioElement | null>(null);
   function playWelcomeAudio() {
     if (!MASKOT.greetingAudio) return;
@@ -4458,6 +4484,7 @@ if (!currentUser) {
   <nav className="space-y-2 text-sm font-semibold">
   {[
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
+  { key: "fino", label: "Fino ile Öğren", icon: "🦊" },
   { key: "lessons", label: "Dersler", icon: "🎬" },
   { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
@@ -4520,6 +4547,7 @@ if (!currentUser) {
     <div className="flex max-w-full gap-2 overflow-x-auto pr-20">
       {[
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
+  { key: "fino", label: "Fino ile Öğren", icon: "🦊" },
   { key: "lessons", label: "Dersler", icon: "🎬" },
    { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
@@ -5417,6 +5445,48 @@ const isOpen =
         <p className="mt-0.5 text-xs text-slate-500">{item.desc}</p>
       </button>
     ))}
+  </div>
+</section>
+<section className="mb-5 overflow-hidden rounded-3xl bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 p-4 text-white shadow-lg sm:p-5">
+  <div className="flex items-center gap-3 sm:gap-4">
+    <img src={MASKOT.foxImage} alt="" className="h-16 w-16 shrink-0 drop-shadow sm:h-20 sm:w-20" />
+    <div className="min-w-0 flex-1">
+      <p className="text-[11px] font-black uppercase tracking-widest text-white/80">🦊 Fino ile Öğren · {finoInfo.unit.level}</p>
+      <p className="text-lg font-black leading-tight sm:text-xl">
+        {finoInfo.next
+          ? finoInfo.doneCount === 0
+            ? "Benimle adım adım Almanca öğren!"
+            : `Sıradaki durağın: ${finoInfo.title}`
+          : `Ünite ${finoInfo.unit.no} tamam! Yeni ünite yakında 🏆`}
+      </p>
+      <div className="mt-2 flex items-center gap-2">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/30">
+          <div className="h-full rounded-full bg-white" style={{ width: `${(finoInfo.doneCount / finoInfo.total) * 100}%` }} />
+        </div>
+        <span className="text-xs font-black">
+          {finoInfo.doneCount}/{finoInfo.total} durak
+        </span>
+      </div>
+    </div>
+  </div>
+  <div className="mt-3 flex flex-wrap gap-2">
+    <button
+      type="button"
+      onClick={() => {
+        setFinoAutoStart(!!finoInfo.next);
+        setActiveDashboardTab("fino");
+      }}
+      className="inline-flex min-h-11 items-center rounded-2xl bg-white px-4 py-2.5 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50 active:scale-95"
+    >
+      {finoInfo.next ? (finoInfo.doneCount === 0 ? "▶ Başla" : "▶ Devam et") : "Yolu gör"}
+    </button>
+    <button
+      type="button"
+      onClick={() => setActiveDashboardTab("lessons")}
+      className="inline-flex min-h-11 items-center rounded-2xl bg-white/20 px-4 py-2.5 text-sm font-black text-white hover:bg-white/30"
+    >
+      🎬 Video derslerle öğren
+    </button>
   </div>
 </section>
 {(selectedLevel === "A1" || activeAccessLevels.includes("A1")) && (
@@ -7050,6 +7120,15 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     mainClassId={studentAccess?.mainClassId || ""}
     classes={classes}
     hasAnyLiveCourseOrder={!!hasAnyLiveCourseOrder}
+  />
+)}
+{activeDashboardTab === "fino" && (
+  <FinoTab
+    progress={finoProgress}
+    onComplete={(id, stars, score) => completeFino(id, stars, score)}
+    onOpenLesson={openFinoLesson}
+    autoStart={finoAutoStart}
+    onAutoStartHandled={() => setFinoAutoStart(false)}
   />
 )}
 {activeDashboardTab === "wordgame" && (

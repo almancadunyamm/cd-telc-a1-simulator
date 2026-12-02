@@ -4,7 +4,8 @@
 // `greetingAudio` doluysa karşılama balonunun yanında küçük hoparlör simgesi çıkar
 // ve öğrenci dokununca bu MP3 çalar (örn. "/maskot/hallo.mp3"). Boşsa simge görünmez.
 export const MASKOT = {
+  name: "Fino",
   foxImage: "/gorevler/kafede-siparis/tilki.svg",
-  foxAlt: "Almanca Okulum tilkisi",
+  foxAlt: "Fino, Almanca Okulum tilkisi",
   greetingAudio: "",
 };
