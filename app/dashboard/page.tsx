@@ -2676,6 +2676,12 @@ useEffect(() => {
       isLiveCourseSlug(order.product_slug || order.productSlug)
   );
 
+  // Günlük görevler: Konuşma Kulübü yalnızca canlı kurs öğrencilerine açık olduğu için
+  // dijital öğrencilerin günlük görevlerinde konuşma görevi yer almaz (kilitli görev gösterilmez).
+  const visibleDailyTasks = hasAnyLiveCourseOrder ? dailyTasks : dailyTasks.filter((t) => t.key !== "speaking");
+  const visibleDoneCount = visibleDailyTasks.filter((t) => completedTasks[t.key]).length;
+  const dailyProgressPercent = Math.round((visibleDoneCount / visibleDailyTasks.length) * 100);
+
   const baseEffectivePackageType: PackageType | undefined =
   activeDigitalOrder?.productSlug?.includes("master")
     ? "master"
@@ -5151,20 +5157,41 @@ const isOpen =
         Almanca Okulum
       </p>
       <h2 className="mt-1 text-xl font-black text-slate-900">
-        {Object.values(completedTasks).filter(Boolean).length === 0
+        {visibleDoneCount === 0
           ? "Bugün seni bekleyen görevler var 👇"
-          : Object.values(completedTasks).filter(Boolean).length === dailyTasks.length
+          : visibleDoneCount === visibleDailyTasks.length
           ? "Bugün tüm görevleri tamamladın 🎉"
-          : `${Object.values(completedTasks).filter(Boolean).length}/${dailyTasks.length} görev tamamlandı`}
+          : `${visibleDoneCount}/${visibleDailyTasks.length} görev tamamlandı`}
       </h2>
     </div>
     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white font-black text-sm">
-      {Object.values(completedTasks).filter(Boolean).length === dailyTasks.length ? "🏆" : `${Object.values(completedTasks).filter(Boolean).length}/${dailyTasks.length}`}
+      {visibleDoneCount === visibleDailyTasks.length ? "🏆" : `${visibleDoneCount}/${visibleDailyTasks.length}`}
     </div>
   </div>
 
   <div className="mt-4 grid gap-2 md:grid-cols-3">
     {[
+      ...(hasAnyLiveCourseOrder
+        ? []
+        : [
+            {
+              icon: "🎬",
+              title: "Ders İzle",
+              desc: todayLesson?.title || "Bugünkü dersine devam et",
+              color: "bg-blue-50 border-blue-200",
+              iconBg: "bg-blue-100",
+              action: () => {
+                if (todayLesson) {
+                  setSelectedLesson(todayLesson);
+                  setShowUpsell(false);
+                  localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
+                }
+                setActiveDashboardTab("lessons");
+              },
+              badge: "bg-blue-100 text-blue-700",
+              badgeText: "İzle",
+            },
+          ]),
       {
         icon: "🏆",
         title: "Ustalık Testi Çöz",
@@ -5187,18 +5214,22 @@ const isOpen =
         badge: "bg-purple-100 text-purple-700",
         badgeText: "Oyna",
       },
-      {
-        icon: "🎙️",
-        title: "Konuşma Kulübü",
-        desc: speakingProgress
-          ? `Tema ${getSpeakingStepLabel(speakingProgress.level || "A1", speakingProgress.current_tema)} — Görev ${speakingProgress.current_gorev}`
-          : speakingMasteryCompletedCount >= 3 ? "Başlat" : `${speakingMasteryCompletedCount}/3 tema gerek`,
-        color: "bg-emerald-50 border-emerald-200",
-        iconBg: "bg-emerald-100",
-        action: () => setActiveDashboardTab("speaking"),
-        badge: speakingProgress ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500",
-        badgeText: speakingProgress ? "Aktif" : "Kilitli",
-      },
+      ...(hasAnyLiveCourseOrder
+        ? [
+            {
+              icon: "🎙️",
+              title: "Konuşma Kulübü",
+              desc: speakingProgress
+                ? `Tema ${getSpeakingStepLabel(speakingProgress.level || "A1", speakingProgress.current_tema)} — Görev ${speakingProgress.current_gorev}`
+                : speakingMasteryCompletedCount >= 3 ? "Başlat" : `${speakingMasteryCompletedCount}/3 tema gerek`,
+              color: "bg-emerald-50 border-emerald-200",
+              iconBg: "bg-emerald-100",
+              action: () => setActiveDashboardTab("speaking"),
+              badge: speakingProgress ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500",
+              badgeText: speakingProgress ? "Aktif" : "Kilitli",
+            },
+          ]
+        : []),
     ].map((item) => (
       <button
         key={item.title}
@@ -5293,12 +5324,12 @@ const isOpen =
       <div className="mt-4 h-2 rounded-full bg-white/20">
         <div
           className="h-2 rounded-full bg-white transition-all duration-700"
-          style={{ width: `${progressPercent}%` }}
+          style={{ width: `${dailyProgressPercent}%` }}
         />
       </div>
 
       <p className="mt-2 text-xs opacity-80">
-        Günlük ilerleme: %{progressPercent}
+        Günlük ilerleme: %{dailyProgressPercent}
       </p>
       {(() => {
         const homeLevel: Level = progressLevel || selectedLevel;
@@ -5403,7 +5434,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
             {isDigitalStarterStudent ? "🔒 Günlük Koçluk Görevleri" : "Günlük Görevler"}
           </p>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-            {isDigitalStarterStudent ? "Premium" : `${completedCount}/${dailyTasks.length}`}
+            {isDigitalStarterStudent ? "Premium" : `${visibleDoneCount}/${visibleDailyTasks.length}`}
           </span>
         </div>
 
@@ -5435,7 +5466,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
   </div>
 ) : (
   <div className="space-y-3">
-    {dailyTasks.map((task) => (
+    {visibleDailyTasks.map((task) => (
       <div
         key={task.key}
         className="flex items-center justify-between rounded-2xl bg-slate-50 p-3 transition hover:bg-slate-100"
@@ -8190,7 +8221,7 @@ if (!isPreviousThemeCompleted) {
     speakingCounted && !speakingMember && otherStepsDone;
   const maxMinutes = Math.max(30, ...progressStats.activityDays.map((day) => day.minutes));
   const weekTotalMinutes = progressStats.activityDays.reduce((sum, day) => sum + day.minutes, 0);
-  const todayTasksDone = Object.values(completedTasks).filter(Boolean).length;
+  const todayTasksDone = visibleDoneCount;
 
   return (
   <>
@@ -8317,7 +8348,7 @@ if (!isPreviousThemeCompleted) {
     <div className="rounded-3xl bg-white p-6 shadow-lg">
       <p className="text-sm text-slate-500">Bugünkü Görevler</p>
       <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
-        {todayTasksDone}/{dailyTasks.length}
+        {todayTasksDone}/{visibleDailyTasks.length}
       </h2>
       <p className="mt-1 text-xs text-slate-400">Her gün yenilenir</p>
     </div>
