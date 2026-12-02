@@ -42,6 +42,9 @@ export type FinoExam = {
   intro: string;
   questions: FinoExercise[];
   passScore: number;
+  /** Sonuç ekranındaki metinler (atlama sınavı gibi özel sınavlar için) */
+  passText?: string;
+  failText?: string;
 };
 
 export type FinoUnit = {

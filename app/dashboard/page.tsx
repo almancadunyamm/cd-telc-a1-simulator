@@ -2659,7 +2659,6 @@ useEffect(() => {
   useEffect(() => {
     setFinoLevel(selectedLevel === "A2" ? "A2" : "A1");
   }, [selectedLevel]);
-  const finoInfo = finoNextStep(finoProgress, finoLevel);
   const [finoAutoStart, setFinoAutoStart] = useState(false);
   function openFinoLesson(lessonNo: number, lessonLevel: "A1" | "A2" = "A1") {
     const lesson = lessons.find(
@@ -3994,6 +3993,10 @@ const levelPackages = (() => {
 
   return result;
 })();
+// Fino: her seviyede ilk 6 ünite herkese açık; 7–12 Gelişim / Zirve / canlı kurs ile
+const finoPremium =
+  hasAnyLiveCourseOrder || canAccessLessonPackage(levelPackages[finoLevel] ?? undefined, "practice");
+const finoInfo = finoNextStep(finoProgress, finoLevel, finoPremium);
 
 // Paketi olmayan seviyede ücretsiz Başlangıç'ı açar (kayıt sayfasındaki
 // ücretsiz başlangıçla aynı kayıt: 0 TL, tamamlanmış sipariş → 3 ay erişim).
@@ -4303,7 +4306,7 @@ if (!currentUser) {
 
   return (
     <main
-      className="min-h-screen w-full overflow-x-hidden bg-slate-100 text-slate-900"
+      className="min-h-screen w-full overflow-x-clip bg-slate-100 text-slate-900"
       style={activeDashboardTab === "speaking" ? { background: SPEAKING_LEVEL_THEMES[speakingViewLevel].pageBg } : undefined}
     >
       {pwaGoster && (
@@ -4590,7 +4593,7 @@ if (!currentUser) {
 
 <div className="pointer-events-none absolute right-0 top-0 h-full w-20 rounded-r-2xl bg-gradient-to-l from-white via-white/80 to-transparent" />
 </div>
-<div className={`relative w-full min-w-0 overflow-hidden ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
+<div className={`relative w-full min-w-0 overflow-x-clip ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
 {activeDashboardTab !== "home" && (
   <button
     type="button"
@@ -7140,6 +7143,11 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     onAutoStartHandled={() => setFinoAutoStart(false)}
     level={finoLevel}
     onLevelChange={setFinoLevel}
+    premium={finoPremium}
+    onUpsell={() => {
+      setUpsellPackage("practice");
+      setShowUpsell(true);
+    }}
   />
 )}
 {activeDashboardTab === "wordgame" && (

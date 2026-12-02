@@ -232,8 +232,8 @@ export default function FinoRunner({
   else if (step?.kind === "examIntro" && exam) bubble = exam.intro;
   else if (step?.kind === "examResult" && exam)
     bubble = passed
-      ? `Tebrikler! ${exam.questions.length} sorudan ${correct} doğru. Bu üniteyi bitirdin! 🏆`
-      : `${exam.questions.length} sorudan ${correct} doğru. Geçmek için ${exam.passScore} doğru lazım. Durakları tekrar edip yeniden dene, yapabilirsin! 💪`;
+      ? exam.passText || `Tebrikler! ${exam.questions.length} sorudan ${correct} doğru. Bu üniteyi bitirdin! 🏆`
+      : exam.failText || `${exam.questions.length} sorudan ${correct} doğru. Geçmek için ${exam.passScore} doğru lazım. Durakları tekrar edip yeniden dene, yapabilirsin! 💪`;
   else if (ex) {
     if (answered && !lastWrong) bubble = praise || "Bu soruyu çözmüştün. Devam edebilirsin.";
     else if (lastWrong) {

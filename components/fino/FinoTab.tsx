@@ -2,27 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
-import { FINO_LEVELS, FINO_UNITS, allSteps, unitSteps, unitsOf, type FinoLevel } from "@/lib/fino/units";
+import { FINO_LEVELS, FINO_UNITS, unitSteps, unitsOf, type FinoLevel } from "@/lib/fino/units";
 import type { FinoProgressMap } from "@/lib/fino/progress";
+import { buildJumpExam, finoNextStep, isStepUnlocked, jumpId, unitNeedsPremium } from "@/lib/fino/access";
+import type { FinoExam } from "@/lib/fino/types";
 import FinoRunner from "./FinoRunner";
 
-// Fino ile Öğren: duraklardan oluşan yol + durak oynatıcı.
-// Bir durak, öncekiler bitince açılır; ünite sonunda sınav vardır.
+export { finoNextStep };
 
-export function finoNextStep(progress: FinoProgressMap, level: FinoLevel = "A1") {
-  const units = unitsOf(level);
-  for (const unit of units) {
-    const steps = unitSteps(unit);
-    const doneCount = steps.filter((s) => progress[s.id]).length;
-    const next = steps.find((s) => !progress[s.id]);
-    if (next) {
-      const title = next.kind === "exam" ? unit.exam.title : unit.stations.find((st) => st.id === next.id)?.title || "";
-      return { unit, next, title, doneCount, total: steps.length };
-    }
-  }
-  const last = units[units.length - 1];
-  return { unit: last, next: null, title: "", doneCount: unitSteps(last).length, total: unitSteps(last).length };
-}
+// Fino ile Öğren: duraklardan oluşan yol + durak oynatıcı.
+// Tüm ünitelerin durakları görünür (kilitliler soluk). Ünite başlıkları kaydırırken
+// üstte sabit kalır. Henüz açılmamış ünitelerde "Buraya atla" sınavı vardır.
 
 const OFFSETS = ["translate-x-0", "translate-x-10", "translate-x-0", "-translate-x-10"];
 
@@ -34,6 +24,8 @@ export default function FinoTab({
   onAutoStartHandled,
   level,
   onLevelChange,
+  premium,
+  onUpsell,
 }: {
   progress: FinoProgressMap;
   onComplete: (stepId: string, stars: number, score?: number) => void;
@@ -42,18 +34,25 @@ export default function FinoTab({
   onAutoStartHandled?: () => void;
   level: FinoLevel;
   onLevelChange: (level: FinoLevel) => void;
+  /** Bu seviyede 7–12. üniteler açık mı (Gelişim / Zirve / canlı kurs) */
+  premium: boolean;
+  onUpsell?: () => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [lockedMsg, setLockedMsg] = useState("");
-  const info = finoNextStep(progress, level);
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const isExpanded = (unitId: string) => unitId === info.unit.id || expanded.includes(unitId);
-  // Kilit sırası tüm ünitelerde tek: bir adım, kendinden önceki adım bitince açılır
-  const sequence = allSteps(level);
-  const isUnlocked = (id: string) => {
-    const i = sequence.findIndex((s) => s.id === id);
-    return i <= 0 || !!progress[sequence[i - 1].id];
-  };
+  const info = finoNextStep(progress, level, premium);
+  const isUnlocked = (id: string) => isStepUnlocked(progress, level, id, premium);
+  const [jumpExam, setJumpExam] = useState<FinoExam | null>(null);
+
+  // Sekme açılınca / seviye değişince yol, sıradaki ünitenin başına kayar
+  useEffect(() => {
+    if (info.unit.no <= 1) return;
+    const t = window.setTimeout(() => {
+      document.getElementById(`fino-${info.unit.id}`)?.scrollIntoView({ block: "start" });
+    }, 150);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, info.unit.id]);
 
   // Tarayıcının geri tuşu açık durağı kapatır
   useEffect(() => {
@@ -64,8 +63,9 @@ export default function FinoTab({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const open = (id: string) => {
+  const open = (id: string, jump?: FinoExam) => {
     setLockedMsg("");
+    setJumpExam(jump || null);
     setOpenId(id);
     window.history.pushState({ ...(window.history.state || {}), finoStep: id }, "");
   };
@@ -85,9 +85,9 @@ export default function FinoTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
 
-  const openUnit = FINO_UNITS.find((u) => unitSteps(u).some((s) => s.id === openId));
-  const openStation = openUnit?.stations.find((s) => s.id === openId);
-  const openExam = openUnit && openUnit.exam.id === openId ? openUnit.exam : undefined;
+  const openUnit = FINO_UNITS.find((u) => unitSteps(u).some((s) => s.id === openId) || jumpId(u) === openId);
+  const openStation = jumpExam ? undefined : openUnit?.stations.find((s) => s.id === openId);
+  const openExam = jumpExam ? jumpExam : openUnit && openUnit.exam.id === openId ? openUnit.exam : undefined;
 
   return (
     <section className="mb-8">
@@ -154,6 +154,19 @@ export default function FinoTab({
           >
             {info.doneCount === 0 ? "▶ Başla" : `▶ Devam et: ${info.title}`}
           </button>
+        ) : info.blocked ? (
+          <div className="mt-4">
+            <p className="text-sm font-black">🎉 Başlangıç ünitelerini bitirdin! Ünite 7–12 Gelişim paketiyle açılır.</p>
+            {onUpsell && (
+              <button
+                type="button"
+                onClick={onUpsell}
+                className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-white px-5 py-3 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50"
+              >
+                🚀 Gelişim paketini incele
+              </button>
+            )}
+          </div>
         ) : (
           <p className="mt-4 text-sm font-black">
             🏆 {level} yolunu tamamladın! {level === "A1" ? "Sıradaki durak: A2 yolu." : "B1 yolu çok yakında."}
@@ -165,92 +178,128 @@ export default function FinoTab({
         <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800">{lockedMsg}</p>
       )}
 
-      {/* Yol: üniteler */}
+      {/* Yol: üniteler (tümü görünür; başlık kaydırırken üstte sabit kalır) */}
       {unitsOf(level).map((unit) => {
         const steps = unitSteps(unit);
         const doneN = steps.filter((x) => progress[x.id]).length;
         const unitDone = doneN === steps.length;
         const unitOpen = isUnlocked(steps[0].id);
-        const exp = isExpanded(unit.id);
+        const needsPremium = unitNeedsPremium(unit) && !premium;
+        const canJump = !unitOpen && !needsPremium && unit.no > 1;
         return (
-          <div key={unit.id} className="mt-6">
-            <button
-              type="button"
-              onClick={() =>
-                unitOpen
-                  ? setExpanded((e) => (e.includes(unit.id) ? e.filter((x) => x !== unit.id) : [...e, unit.id]))
-                  : setLockedMsg(`🔒 Ünite ${unit.no}, önceki ünitenin sınavını geçince açılır.`)
-              }
-              className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left ${
+          <div key={unit.id} id={`fino-${unit.id}`} className="mt-6 scroll-mt-2">
+            <div
+              className={`sticky top-0 z-10 flex items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-sm ${
                 unitDone
-                  ? "border-emerald-200 bg-emerald-50"
+                  ? "border-emerald-300 bg-emerald-500 text-white"
                   : unitOpen
-                  ? "border-orange-200 bg-white"
-                  : "border-slate-200 bg-slate-50"
+                  ? "border-orange-300 bg-orange-500 text-white"
+                  : "border-slate-200 bg-slate-100 text-slate-500"
               }`}
-              aria-expanded={exp}
             >
               <span className="text-xl" aria-hidden>
-                {unitDone ? "✅" : unitOpen ? unit.stations[0].emoji : "🔒"}
+                {unitDone ? "✅" : unitOpen ? unit.stations[0].emoji : needsPremium ? "💎" : "🔒"}
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`block text-[11px] font-black uppercase tracking-widest ${unitOpen ? "text-orange-600" : "text-slate-400"}`}>
+                <span className="block text-[11px] font-black uppercase tracking-widest opacity-80">
                   {unit.level} · Ünite {unit.no}
+                  {needsPremium ? " · Gelişim paketi" : ""}
                 </span>
-                <span className={`block font-black ${unitOpen ? "text-slate-900" : "text-slate-400"}`}>{unit.title}</span>
+                <span className="block font-black">{unit.title}</span>
               </span>
-              <span className={`shrink-0 text-xs font-black ${unitOpen ? "text-slate-500" : "text-slate-300"}`}>
-                {doneN}/{steps.length} {unitOpen && (exp ? "▲" : "▼")}
+              <span className="shrink-0 text-xs font-black opacity-80">
+                {doneN}/{steps.length}
               </span>
-            </button>
+            </div>
 
-            {exp && unitOpen && (
-              <ol className="mt-5 flex flex-col items-center gap-5">
-                {steps.map((s, i) => {
-                  const done = !!progress[s.id];
-                  const unlocked = isUnlocked(s.id);
-                  const current = unlocked && !done;
-                  const st = unit.stations.find((x) => x.id === s.id);
-                  const title = s.kind === "exam" ? unit.exam.title : st?.title;
-                  const subtitle = s.kind === "exam" ? `${unit.exam.questions.length} soru` : st?.subtitle;
-                  const emoji = s.kind === "exam" ? "📝" : st?.emoji;
-                  const starsN = progress[s.id]?.stars || 0;
-                  return (
-                    <li key={s.id} className={`flex flex-col items-center ${OFFSETS[i % OFFSETS.length]}`}>
-                      <button
-                        type="button"
-                        onClick={() => (unlocked ? open(s.id) : setLockedMsg("🔒 Bu durak, önceki durağı bitirince açılır."))}
-                        aria-label={`${title}${done ? " (tamamlandı)" : unlocked ? "" : " (kilitli)"}`}
-                        className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md transition active:scale-95 ${
-                          done
-                            ? "bg-emerald-500 ring-4 ring-emerald-200"
-                            : current
-                            ? "bg-orange-500 ring-4 ring-orange-200"
-                            : "bg-slate-200 grayscale"
-                        }`}
-                      >
-                        <span aria-hidden>{unlocked ? emoji : "🔒"}</span>
-                        {current && (
-                          <span className="absolute -top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-orange-600 shadow">
-                            BAŞLA
-                          </span>
-                        )}
-                      </button>
-                      <p className={`mt-2 text-center text-sm font-black ${unlocked ? "text-slate-900" : "text-slate-400"}`}>{title}</p>
-                      <p lang="de" className="max-w-[14rem] text-center text-xs text-slate-500">
-                        {subtitle}
-                      </p>
-                      {done && (
-                        <p className="text-sm leading-none text-amber-400">
-                          {"★".repeat(starsN)}
-                          <span className="text-slate-300">{"★".repeat(3 - starsN)}</span>
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
+            {canJump && (
+              <div className="mt-5 flex flex-col items-center">
+                <span className="rounded-2xl border-2 border-violet-200 bg-white px-4 py-1.5 text-sm font-black text-violet-600 shadow-sm">
+                  BURAYA ATLA!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => open(jumpId(unit), buildJumpExam(level, unit.no))}
+                  aria-label={`Ünite ${unit.no}'e atlama sınavı`}
+                  className="mt-2 flex h-20 w-20 items-center justify-center rounded-full bg-violet-500 text-3xl text-white shadow-md ring-4 ring-violet-200 transition hover:bg-violet-600 active:scale-95"
+                >
+                  ⏩
+                </button>
+                <p className="mt-2 max-w-[16rem] text-center text-xs font-semibold text-slate-500">
+                  Önceki konuları biliyorsan sınavı geç, buradan başla.
+                </p>
+              </div>
             )}
+
+            {needsPremium && onUpsell && (
+              <div className="mt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={onUpsell}
+                  className="rounded-2xl border-2 border-violet-200 bg-white px-4 py-2 text-sm font-black text-violet-700 shadow-sm hover:bg-violet-50"
+                >
+                  💎 Gelişim paketiyle aç
+                </button>
+              </div>
+            )}
+
+            <ol className="mt-5 flex flex-col items-center gap-5">
+              {steps.map((s, i) => {
+                const done = !!progress[s.id];
+                const unlocked = isUnlocked(s.id);
+                const current = unlocked && !done;
+                const st = unit.stations.find((x) => x.id === s.id);
+                const title = s.kind === "exam" ? unit.exam.title : st?.title;
+                const subtitle = s.kind === "exam" ? `${unit.exam.questions.length} soru` : st?.subtitle;
+                const emoji = s.kind === "exam" ? "📝" : st?.emoji;
+                const starsN = progress[s.id]?.stars || 0;
+                return (
+                  <li key={s.id} className={`flex flex-col items-center ${OFFSETS[i % OFFSETS.length]}`}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        unlocked
+                          ? open(s.id)
+                          : needsPremium
+                          ? setLockedMsg(`💎 Ünite ${unit.no}, Gelişim paketiyle açılır.`)
+                          : setLockedMsg(
+                              canJump && i === 0
+                                ? `🔒 Bu ünite, önceki ünitenin sınavı geçilince açılır. İstersen yukarıdaki „Buraya atla“ sınavıyla hemen başla!`
+                                : "🔒 Bu durak, önceki durağı bitirince açılır."
+                            )
+                      }
+                      aria-label={`${title}${done ? " (tamamlandı)" : unlocked ? "" : " (kilitli)"}`}
+                      className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md transition active:scale-95 ${
+                        done
+                          ? "bg-emerald-500 ring-4 ring-emerald-200"
+                          : current
+                          ? "bg-orange-500 ring-4 ring-orange-200"
+                          : "bg-slate-200"
+                      }`}
+                    >
+                      <span aria-hidden className={unlocked ? "" : "opacity-40 grayscale"}>
+                        {emoji}
+                      </span>
+                      {current && (
+                        <span className="absolute -top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-orange-600 shadow">
+                          BAŞLA
+                        </span>
+                      )}
+                    </button>
+                    <p className={`mt-2 text-center text-sm font-black ${unlocked ? "text-slate-900" : "text-slate-400"}`}>{title}</p>
+                    <p lang="de" className={`max-w-[14rem] text-center text-xs ${unlocked ? "text-slate-500" : "text-slate-400"}`}>
+                      {subtitle}
+                    </p>
+                    {done && (
+                      <p className="text-sm leading-none text-amber-400">
+                        {"★".repeat(starsN)}
+                        <span className="text-slate-300">{"★".repeat(3 - starsN)}</span>
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         );
       })}
