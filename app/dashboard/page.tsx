@@ -2783,6 +2783,25 @@ const pendingOrders =
   hasAutoSelectedLevelRef.current = true;
 }, [currentUser, dbActiveOrders, accessibleClassIds, activeAccessLevels]);
 
+  // Derin bağlantı: /dashboard?sekme=sinav-hazirlik&seviye=A2&sinav=telc&bolum=0
+  // (ana sayfadaki örnek alıştırmadan kayıt / giriş sonrası aynı alıştırmaya dönüş)
+  const [examPrepInitial, setExamPrepInitial] = useState<{ exam: string; teil: number } | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("sekme") !== "sinav-hazirlik") return;
+    const lv = (q.get("seviye") || "").toUpperCase();
+    if (lv === "A1" || lv === "A2" || lv === "B1") {
+      setSelectedLevel(lv as Level);
+      hasAutoSelectedLevelRef.current = true;
+    }
+    const ex = q.get("sinav");
+    const bolum = Number(q.get("bolum"));
+    if (ex) setExamPrepInitial({ exam: ex, teil: Number.isFinite(bolum) && bolum >= 0 ? bolum : 0 });
+    setActiveDashboardTab("examprep");
+    window.history.replaceState(window.history.state, "", "/dashboard");
+  }, []);
+
   // ── Canlı kurs öğrencisi için sistemin asıl başlangıç dersleri ─────────
   // Canlı kurs alan öğrenci önce seviyenin varsayılan satış sınıfına
   // (örn. "A1 Rifat Hoca Akşam Grubu") atanır; sistemin asıl başlangıç
@@ -7950,6 +7969,7 @@ if (!isPreviousThemeCompleted) {
     accessLevels={activeAccessLevels}
     accessExpired={accessExpired}
     username={currentUser?.username}
+    initial={examPrepInitial}
   />
 )}
 

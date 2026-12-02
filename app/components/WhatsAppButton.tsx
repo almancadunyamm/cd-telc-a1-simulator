@@ -90,5 +90,7 @@ export default function WhatsAppButton() {
   if (matches(STUDENT_PANEL_PREFIXES) || matches(STAFF_PANEL_PREFIXES)) {
     return null;
   }
+  // Ana sayfada WhatsApp "Sorun mu var?" destek bölümünde; sabit buton butonların üstüne binmesin.
+  if (pathname === "/") return null;
   return <WhatsAppLink />;
 }

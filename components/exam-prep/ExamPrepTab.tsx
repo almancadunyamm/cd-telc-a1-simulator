@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   TELC_A2_LESEN_INSTRUCTIONS,
   TELC_A2_TEIL1_SETS,
@@ -61,6 +61,8 @@ type Props = {
   accessLevels: string[];
   accessExpired: boolean;
   username?: string | null;
+  /** Ana sayfadan / herkese açık sayfadan gelen derin bağlantı: bu sınavın bu bölümünün 1. alıştırmasını aç */
+  initial?: { exam: string; teil: number } | null;
 };
 
 
@@ -100,7 +102,7 @@ function saveProgress(username: string | null | undefined, exam: ExamConfig, pro
   }
 }
 
-export default function ExamPrepTab({ level, onLevelChange, accessLevels, accessExpired, username }: Props) {
+export default function ExamPrepTab({ level, onLevelChange, accessLevels, accessExpired, username, initial }: Props) {
   const [examKey, setExamKey] = useState<ExamKey | null>(null);
   const [teilIndex, setTeilIndex] = useState<number | null>(null);
   const [setIndex, setSetIndex] = useState<number | null>(null);
@@ -117,6 +119,18 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
     setSetIndex(null);
     setHoerenIndex(null);
   }, [level]);
+
+  // Derin bağlantı (bir kez): ilgili sınavın bölümünü ve 1. alıştırmasını aç
+  const appliedInitial = useRef(false);
+  useEffect(() => {
+    if (!initial || appliedInitial.current) return;
+    const e = EXAMS_BY_LEVEL[level].find((x) => x.key === initial.exam && x.ready);
+    if (!e || !e.teile[initial.teil]) return;
+    appliedInitial.current = true;
+    setExamKey(e.key);
+    setTeilIndex(initial.teil);
+    setSetIndex(0);
+  }, [initial, level]);
 
   const levelExams = EXAMS_BY_LEVEL[level];
   const exam = levelExams.find((e) => e.key === examKey) || null;

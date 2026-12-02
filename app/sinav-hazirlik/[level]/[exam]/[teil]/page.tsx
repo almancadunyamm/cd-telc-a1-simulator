@@ -73,6 +73,7 @@ export default async function TeilPage({ params }: { params: Params }) {
         </a>
         <PanelLink
           level={level}
+          next={`/dashboard?sekme=sinav-hazirlik&seviye=${level}&sinav=${exam.key}&bolum=${teilIndex}`}
           className="group flex flex-col rounded-3xl border-2 border-blue-300 bg-blue-50 p-4 transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <span className="text-2xl">💻</span>

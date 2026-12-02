@@ -90,6 +90,9 @@ export default function RegisterPage() {
   const searchParams = useSearchParams();
 
 const freeStarterLevel = (searchParams.get("level") || "").toUpperCase();
+// Kayıttan sonra dönülecek panel adresi (ör. aynı alıştırma). Yalnızca panel içi adresler kabul edilir.
+const rawNext = searchParams.get("next") || "";
+const safeNext = rawNext.startsWith("/dashboard") && !rawNext.startsWith("//") ? rawNext : "";
 
 const isFreeStarter =
   searchParams.get("free") === "true" &&
@@ -236,7 +239,7 @@ await supabase.from("orders").insert({
 }
 
     if (isFreeStarter) {
-  router.push("/dashboard");
+  router.push(safeNext || "/dashboard");
   return;
 }
 
@@ -274,7 +277,7 @@ router.push("/payment/pending");
       "mock_logged_user",
       JSON.stringify({ username: result.user.email, role: "student", label: result.user.name || result.user.email, name: result.user.name })
     );
-    router.push("/dashboard");
+    router.push(safeNext || "/dashboard");
   }
 
   if (step === "select") {
@@ -559,7 +562,7 @@ return (
 
               <button
                 type="button"
-                onClick={() => router.push("/login")}
+                onClick={() => router.push(safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : "/login")}
                 className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-black text-slate-700 transition hover:bg-slate-50"
               >
                 Zaten hesabım var

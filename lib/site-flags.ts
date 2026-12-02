@@ -22,8 +22,7 @@ export const LIVE_ACADEMY_VISIBLE = false;
 // /packages sayfası ve panel içindeki paket seçimi etkilenmez.
 export const PUBLIC_PAID_PRICES_VISIBLE = false;
 
-// Ana sayfa giriş alanı. false (01.12.2026'dan beri): iki kart (Sınav Hazırlık +
-// Dijital Simülatör) yerine sade akış: seviye seç → sınav seç → Teil 1 kayıtsız,
-// devamı için ücretsiz kayıt (app/components/LevelStart.tsx). Eski kartlara dönmek
-// için true yapmanız yeterli.
+// Ana sayfa. false (02.12.2026'dan beri): yeni tasarım app/components/home (Seviye → Sınav →
+// Alıştırma, örnek soru, panel tanıtımı, ücretsiz paketler, destek). true: eski ana sayfa
+// (iki kart / LevelStart dahil, app/page.tsx içindeki ClassicHome).
 export const HOMEPAGE_CLASSIC_CARDS = false;

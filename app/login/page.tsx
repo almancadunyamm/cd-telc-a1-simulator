@@ -6,6 +6,13 @@ import { supabase } from "@/lib/supabase";
 import { DIGITAL_SIMULATOR_VISIBLE } from "@/lib/site-flags";
 import GoogleContinue from "../components/GoogleContinue";
 
+// Girişten sonra dönülecek panel adresi (?next=/dashboard?...). Yalnızca panel içi adresler kabul edilir.
+function nextTarget(): string {
+  if (typeof window === "undefined") return "/dashboard";
+  const n = new URLSearchParams(window.location.search).get("next") || "";
+  return n.startsWith("/dashboard") && !n.startsWith("//") ? n : "/dashboard";
+}
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -144,7 +151,7 @@ if (foundStudent.role === "teacher") {
 }
 
 document.cookie = `mock_logged_user_email=${encodeURIComponent(foundStudent.email || normalizedEmail)}; path=/; max-age=86400`;
-router.push("/dashboard");
+router.push(nextTarget());
   }
   // "Google ile giriş": yalnızca kayıtlı öğrenci hesapları; hesap yoksa kayıt sayfasına yönlendirilir.
   async function handleGoogle(credential: string) {
@@ -173,7 +180,7 @@ router.push("/dashboard");
       JSON.stringify({ username: result.user.email, role: "student", label: result.user.name || result.user.email, name: result.user.name })
     );
     document.cookie = `mock_logged_user_email=${encodeURIComponent(result.user.email)}; path=/; max-age=86400`;
-    router.push("/dashboard");
+    router.push(nextTarget());
   }
 
 return (

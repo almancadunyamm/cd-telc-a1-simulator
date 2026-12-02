@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Footer from "./components/Footer";
 import { DIGITAL_SIMULATOR_VISIBLE, HOMEPAGE_CLASSIC_CARDS, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
 import LevelStart from "./components/LevelStart";
+import HomePage from "./components/home/HomePage";
 
 type LevelSlug = "a1" | "a2" | "b1";
 
@@ -116,7 +117,7 @@ const levelTheme = {
   },
 };
 
-export default function HomePage() {
+function ClassicHome() {
   const [selectedLevel, setSelectedLevel] = useState<LevelSlug>("a1");
   const [singleLiveLevel, setSingleLiveLevel] = useState<LevelSlug>("a1");
   const [faqs, setFaqs] = useState<FaqItem[]>(defaultFaqs);
@@ -507,4 +508,8 @@ export default function HomePage() {
 <Footer />
     </main>
   );
+}
+// HOMEPAGE_CLASSIC_CARDS=false (2 Aralık 2026'dan beri): yeni tasarım (app/components/home).
+export default function Page() {
+  return HOMEPAGE_CLASSIC_CARDS ? <ClassicHome /> : <HomePage />;
 }
