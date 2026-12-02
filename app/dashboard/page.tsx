@@ -2661,11 +2661,15 @@ useEffect(() => {
       (l) =>
         l.level === "A1" &&
         l.contentType === "digitalPackage" &&
-        (l.packageType || "starter") === "starter" &&
         Number(String(l.title).match(/^\s*(\d+)/)?.[1]) === lessonNo
     );
     setSelectedLevel("A1");
-    if (lesson) {
+    // Paketinde açık değilse dersi doğrudan açma; liste kilitli hâliyle görünür
+    const lessonOpen =
+      !!lesson &&
+      ((lesson.packageType || "starter") === "starter" ||
+        canAccessLessonPackage(effectivePackageType, lesson.packageType || "starter"));
+    if (lesson && lessonOpen) {
       setSelectedLesson(lesson);
       setShowUpsell(false);
     }
@@ -5457,7 +5461,7 @@ const isOpen =
           ? finoInfo.doneCount === 0
             ? "Benimle adım adım Almanca öğren!"
             : `Sıradaki durağın: ${finoInfo.title}`
-          : `Ünite ${finoInfo.unit.no} tamam! Yeni ünite yakında 🏆`}
+          : "A1 yolunu tamamladın! A2 yakında 🏆"}
       </p>
       <div className="mt-2 flex items-center gap-2">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/30">

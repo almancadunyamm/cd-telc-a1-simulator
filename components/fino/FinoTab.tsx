@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
-import { FINO_UNITS, unitSteps } from "@/lib/fino/units";
+import { FINO_UNITS, allSteps, unitSteps } from "@/lib/fino/units";
 import type { FinoProgressMap } from "@/lib/fino/progress";
 import FinoRunner from "./FinoRunner";
 
@@ -41,6 +41,14 @@ export default function FinoTab({
   const [openId, setOpenId] = useState<string | null>(null);
   const [lockedMsg, setLockedMsg] = useState("");
   const info = finoNextStep(progress);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const isExpanded = (unitId: string) => unitId === info.unit.id || expanded.includes(unitId);
+  // Kilit sırası tüm ünitelerde tek: bir adım, kendinden önceki adım bitince açılır
+  const sequence = allSteps();
+  const isUnlocked = (id: string) => {
+    const i = sequence.findIndex((s) => s.id === id);
+    return i <= 0 || !!progress[sequence[i - 1].id];
+  };
 
   // Tarayıcının geri tuşu açık durağı kapatır
   useEffect(() => {
@@ -121,7 +129,7 @@ export default function FinoTab({
             {info.doneCount === 0 ? "▶ Başla" : `▶ Devam et: ${info.title}`}
           </button>
         ) : (
-          <p className="mt-4 text-sm font-black">🏆 Bu üniteyi tamamladın! Yeni ünite çok yakında.</p>
+          <p className="mt-4 text-sm font-black">🏆 A1 yolunu tamamladın! A2 yolu çok yakında.</p>
         )}
       </div>
 
@@ -129,53 +137,98 @@ export default function FinoTab({
         <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800">{lockedMsg}</p>
       )}
 
-      {/* Yol */}
+      {/* Yol: üniteler */}
       {FINO_UNITS.map((unit) => {
         const steps = unitSteps(unit);
+        const doneN = steps.filter((x) => progress[x.id]).length;
+        const unitDone = doneN === steps.length;
+        const unitOpen = isUnlocked(steps[0].id);
+        const exp = isExpanded(unit.id);
         return (
-          <ol key={unit.id} className="mt-6 flex flex-col items-center gap-5">
-            {steps.map((s, i) => {
-              const done = !!progress[s.id];
-              const unlocked = i === 0 || !!progress[steps[i - 1].id];
-              const current = unlocked && !done;
-              const st = unit.stations.find((x) => x.id === s.id);
-              const title = s.kind === "exam" ? unit.exam.title : st?.title;
-              const subtitle = s.kind === "exam" ? `${unit.exam.questions.length} soru` : st?.subtitle;
-              const emoji = s.kind === "exam" ? "📝" : st?.emoji;
-              const starsN = progress[s.id]?.stars || 0;
-              return (
-                <li key={s.id} className={`flex flex-col items-center ${OFFSETS[i % OFFSETS.length]}`}>
-                  <button
-                    type="button"
-                    onClick={() => (unlocked ? open(s.id) : setLockedMsg("🔒 Bu durak, önceki durağı bitirince açılır."))}
-                    aria-label={`${title}${done ? " (tamamlandı)" : unlocked ? "" : " (kilitli)"}`}
-                    className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md transition active:scale-95 ${
-                      done
-                        ? "bg-emerald-500 ring-4 ring-emerald-200"
-                        : current
-                        ? "bg-orange-500 ring-4 ring-orange-200 motion-safe:animate-pulse"
-                        : "bg-slate-200 grayscale"
-                    }`}
-                  >
-                    <span aria-hidden>{unlocked ? emoji : "🔒"}</span>
-                    {current && (
-                      <span className="absolute -top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-orange-600 shadow">
-                        BAŞLA
-                      </span>
-                    )}
-                  </button>
-                  <p className={`mt-2 text-center text-sm font-black ${unlocked ? "text-slate-900" : "text-slate-400"}`}>{title}</p>
-                  <p lang="de" className="max-w-[14rem] text-center text-xs text-slate-500">{subtitle}</p>
-                  {done && <p className="text-sm leading-none text-amber-400">{"★".repeat(starsN)}<span className="text-slate-300">{"★".repeat(3 - starsN)}</span></p>}
-                </li>
-              );
-            })}
-          </ol>
+          <div key={unit.id} className="mt-6">
+            <button
+              type="button"
+              onClick={() =>
+                unitOpen
+                  ? setExpanded((e) => (e.includes(unit.id) ? e.filter((x) => x !== unit.id) : [...e, unit.id]))
+                  : setLockedMsg(`🔒 Ünite ${unit.no}, önceki ünitenin sınavını geçince açılır.`)
+              }
+              className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left ${
+                unitDone
+                  ? "border-emerald-200 bg-emerald-50"
+                  : unitOpen
+                  ? "border-orange-200 bg-white"
+                  : "border-slate-200 bg-slate-50"
+              }`}
+              aria-expanded={exp}
+            >
+              <span className="text-xl" aria-hidden>
+                {unitDone ? "✅" : unitOpen ? unit.stations[0].emoji : "🔒"}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block text-[11px] font-black uppercase tracking-widest ${unitOpen ? "text-orange-600" : "text-slate-400"}`}>
+                  {unit.level} · Ünite {unit.no}
+                </span>
+                <span className={`block font-black ${unitOpen ? "text-slate-900" : "text-slate-400"}`}>{unit.title}</span>
+              </span>
+              <span className={`shrink-0 text-xs font-black ${unitOpen ? "text-slate-500" : "text-slate-300"}`}>
+                {doneN}/{steps.length} {unitOpen && (exp ? "▲" : "▼")}
+              </span>
+            </button>
+
+            {exp && unitOpen && (
+              <ol className="mt-5 flex flex-col items-center gap-5">
+                {steps.map((s, i) => {
+                  const done = !!progress[s.id];
+                  const unlocked = isUnlocked(s.id);
+                  const current = unlocked && !done;
+                  const st = unit.stations.find((x) => x.id === s.id);
+                  const title = s.kind === "exam" ? unit.exam.title : st?.title;
+                  const subtitle = s.kind === "exam" ? `${unit.exam.questions.length} soru` : st?.subtitle;
+                  const emoji = s.kind === "exam" ? "📝" : st?.emoji;
+                  const starsN = progress[s.id]?.stars || 0;
+                  return (
+                    <li key={s.id} className={`flex flex-col items-center ${OFFSETS[i % OFFSETS.length]}`}>
+                      <button
+                        type="button"
+                        onClick={() => (unlocked ? open(s.id) : setLockedMsg("🔒 Bu durak, önceki durağı bitirince açılır."))}
+                        aria-label={`${title}${done ? " (tamamlandı)" : unlocked ? "" : " (kilitli)"}`}
+                        className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md transition active:scale-95 ${
+                          done
+                            ? "bg-emerald-500 ring-4 ring-emerald-200"
+                            : current
+                            ? "bg-orange-500 ring-4 ring-orange-200"
+                            : "bg-slate-200 grayscale"
+                        }`}
+                      >
+                        <span aria-hidden>{unlocked ? emoji : "🔒"}</span>
+                        {current && (
+                          <span className="absolute -top-3 rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-orange-600 shadow">
+                            BAŞLA
+                          </span>
+                        )}
+                      </button>
+                      <p className={`mt-2 text-center text-sm font-black ${unlocked ? "text-slate-900" : "text-slate-400"}`}>{title}</p>
+                      <p lang="de" className="max-w-[14rem] text-center text-xs text-slate-500">
+                        {subtitle}
+                      </p>
+                      {done && (
+                        <p className="text-sm leading-none text-amber-400">
+                          {"★".repeat(starsN)}
+                          <span className="text-slate-300">{"★".repeat(3 - starsN)}</span>
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
         );
       })}
 
       <div className="mx-auto mt-8 max-w-sm rounded-3xl border-2 border-dashed border-slate-200 bg-white/60 p-4 text-center">
-        <p className="text-sm font-black text-slate-400">🔒 Ünite 2 · Sayılar ve saat</p>
+        <p className="text-sm font-black text-slate-400">🔒 A2 yolu</p>
         <p className="text-xs text-slate-400">Çok yakında</p>
       </div>
     </section>
