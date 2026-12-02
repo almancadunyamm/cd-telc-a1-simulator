@@ -92,11 +92,22 @@ function buildSteps(name: string, variant: FinoTourVariant): Step[] {
 }
 
 // ── Türkçe seslendirme (tarayıcı sesi) ─────────────────────────────────
+// Neşeli, çizgi film tilkisi gibi bir ses için: Türkçe sesler arasından daha doğal ve ince
+// olanlar önce seçilir (Google / kadın sesleri), sonra perde yükseltilip biraz hızlandırılır.
+const VOICE_PITCH = 1.7;
+const VOICE_RATE = 1.08;
+const PREFERRED_VOICE = /google|yelda|filiz|seda|emel|female|kad[ıi]n|natural|neural|online/i;
+
 function pickTurkishVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => v.lang?.toLowerCase().startsWith("tr")) || null;
+  const tr = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("tr"));
+  return tr.find((v) => PREFERRED_VOICE.test(v.name)) || tr[0] || null;
 }
+
+// Kayıtlı ses dosyaları (isteğe bağlı): adım sırasına göre MP3 yolu, örn. "/fino/tanitim/01.mp3".
+// Bir adımın dosyası varsa tarayıcı sesi yerine o çalar. Boş bırakılan adımlar tarayıcı sesiyle okunur.
+// Not: kayıtlı seste öğrencinin adı geçmez (1. adım "Merhaba! Ben Fino." diye kaydedilmeli).
+const TOUR_AUDIO: string[] = [];
 
 // Ekranda yazıldığı gibi değil, doğru okunsun diye seslendirmede değiştirilenler
 const PRONUNCIATION: [RegExp, string][] = [
@@ -124,8 +135,8 @@ function speakTurkish(parts: string[], onEnd: () => void) {
     const u = new SpeechSynthesisUtterance(clean[k]);
     u.lang = "tr-TR";
     if (voice) u.voice = voice;
-    u.rate = 1;
-    u.pitch = 1.1;
+    u.rate = VOICE_RATE;
+    u.pitch = VOICE_PITCH;
     u.onend = () => window.setTimeout(() => next(k + 1), 450);
     u.onerror = () => run === speakRun && onEnd();
     synth.speak(u);
@@ -153,8 +164,13 @@ export default function FinoTour({
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
   const nextRef = useRef<HTMLButtonElement>(null);
 
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const stop = useCallback(() => {
     speakRun++;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
     if (canSpeak) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, [canSpeak]);
@@ -163,7 +179,20 @@ export default function FinoTour({
     (idx: number) => {
       const s = steps[idx];
       if (!s) return;
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
       setSpeaking(true);
+      const file = TOUR_AUDIO[idx];
+      if (file) {
+        const a = new Audio(file);
+        audioRef.current = a;
+        a.onended = () => setSpeaking(false);
+        a.onerror = () => speakTurkish(idx === 0 ? [s.title, s.text] : [s.text], () => setSpeaking(false));
+        a.play().catch(() => setSpeaking(false));
+        return;
+      }
       // Başlıklar okunmaz, yalnızca açıklama. İlk adımda selam ("Merhaba …! Ben Fino.")
       // ayrı söylenir; ardından kısa bir duraklamayla açıklamaya geçilir.
       if (idx === 0) speakTurkish([s.title, s.text], () => setSpeaking(false));
