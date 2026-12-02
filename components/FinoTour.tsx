@@ -100,7 +100,7 @@ function pickTurkishVoice(): SpeechSynthesisVoice | null {
 
 // Ekranda yazıldığı gibi değil, doğru okunsun diye seslendirmede değiştirilenler
 const PRONUNCIATION: [RegExp, string][] = [
-  [/(^|[^\p{L}])ÖSD(?!\p{L})/gu, "$1Ö, Se, De"], // harf harf: "öst" değil
+  [/(^|[^\p{L}])ÖSD(?!\p{L})/gu, "$1Ö Se De"], // harf harf ama duraklamadan (virgül bekletir): "öst" değil
 ];
 function sayable(text: string) {
   return PRONUNCIATION.reduce((t, [re, to]) => t.replace(re, to), text);
