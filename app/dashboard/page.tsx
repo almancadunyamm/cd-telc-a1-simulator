@@ -4614,7 +4614,7 @@ if (!currentUser) {
     Ana Sayfa
   </button>
 )}
-{activeDashboardTab !== "home" && SECTION_TIPS[activeDashboardTab] && (
+{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && SECTION_TIPS[activeDashboardTab] && (
   <MaskotTip
     key={activeDashboardTab}
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
@@ -7128,6 +7128,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     level={finoLevel}
     onLevelChange={setFinoLevel}
     premium={finoPremium}
+    greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
     onUpsell={() => {
       setUpsellPackage("practice");
       setShowUpsell(true);

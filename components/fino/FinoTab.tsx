@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
 import { FINO_LEVELS, FINO_UNITS, unitSteps, unitsOf, type FinoLevel } from "@/lib/fino/units";
 import type { FinoProgressMap } from "@/lib/fino/progress";
@@ -26,6 +26,7 @@ export default function FinoTab({
   onLevelChange,
   premium,
   onUpsell,
+  greeting,
 }: {
   progress: FinoProgressMap;
   onComplete: (stepId: string, stars: number, score?: number) => void;
@@ -37,6 +38,8 @@ export default function FinoTab({
   /** Bu seviyede 7–12. üniteler açık mı (Gelişim / Zirve / canlı kurs) */
   premium: boolean;
   onUpsell?: () => void;
+  /** Fino'nun balonundaki selam, örn. "Hallo, Fatih! 👋" */
+  greeting?: string;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   // Kilitli durağa dokununca uyarı, dokunulan durağın hemen altında çıkar
@@ -52,6 +55,18 @@ export default function FinoTab({
   }, [lockedAt]);
   const info = finoNextStep(progress, level, premium);
   const isUnlocked = (id: string) => isStepUnlocked(progress, level, id, premium);
+  // Üstte sabit duran Fino + ilerleme kartının yüksekliği: ünite başlıkları hemen altına yapışır
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const [stickyH, setStickyH] = useState(0);
+  useEffect(() => {
+    const el = stickyRef.current;
+    if (!el) return;
+    const update = () => setStickyH(el.getBoundingClientRect().height);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [jumpExam, setJumpExam] = useState<FinoExam | null>(null);
 
   // Sekme açılınca / seviye değişince yol, sıradaki ünitenin başına kayar
@@ -142,48 +157,69 @@ export default function FinoTab({
         ))}
       </div>
 
-      {/* Başlık kartı */}
-      <div className="rounded-3xl bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 p-5 text-white shadow-lg">
-        <p className="text-xs font-black uppercase tracking-widest text-white/80">🦊 {MASKOT.name} ile Öğren</p>
-        <h2 className="mt-1 text-2xl font-black">
-          {info.unit.level} · Ünite {info.unit.no}: {info.unit.title}
-        </h2>
-        <div className="mt-3 flex items-center gap-3">
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/30">
-            <div className="h-full rounded-full bg-white transition-all" style={{ width: `${(info.doneCount / info.total) * 100}%` }} />
+      {/* Üstte sabit: Fino'nun balonu + ilerleme kartı */}
+      <div ref={stickyRef} className="sticky top-0 z-20 -mx-1 bg-slate-100/95 px-1 pb-2 pt-1 backdrop-blur">
+        <style>{`
+          @keyframes fino-tab-wave { 0%{transform:rotate(0)} 20%{transform:rotate(-8deg) translateY(-4px)} 40%{transform:rotate(7deg)} 60%{transform:rotate(-5deg) translateY(-3px)} 100%{transform:rotate(0)} }
+          .fino-tab-fox { animation: fino-tab-wave 1.2s ease-in-out .15s 1 both; transform-origin: 50% 90%; }
+          @media (prefers-reduced-motion: reduce) { .fino-tab-fox { animation: none; } }
+        `}</style>
+        <div className="flex items-end gap-2">
+          <img src={MASKOT.foxImage} alt={MASKOT.name} draggable={false} className="fino-tab-fox h-14 w-auto shrink-0 select-none" />
+          <div className="relative mb-1 min-w-0 flex-1 rounded-2xl border border-orange-200 bg-white px-3 py-2 shadow-sm">
+            <span aria-hidden className="absolute -left-1.5 bottom-3 h-3 w-3 rotate-45 border-b border-l border-orange-200 bg-white" />
+            {greeting && <p className="text-[11px] font-black text-orange-600">{greeting}</p>}
+            <p className="text-[13px] font-bold leading-snug text-slate-800 sm:text-sm" aria-live="polite">
+              {info.next
+                ? info.doneCount === 0 && info.unit.no === 1
+                  ? "Benimle adım adım öğren! Her durakta yeni kelimeler, bazen de bir kural var."
+                  : `Sıradaki durağın: „${info.title}“. Hadi devam edelim!`
+                : info.blocked
+                ? "Başlangıç ünitelerini bitirdin, tebrikler! 🎉 Devamı Gelişim paketinde."
+                : `${level} yolunu tamamladın! 🏆`}
+            </p>
           </div>
-          <span className="text-sm font-black">
-            {info.doneCount}/{info.total}
-          </span>
         </div>
-        {info.next ? (
-          <button
-            type="button"
-            onClick={() => open(info.next!.id)}
-            className="mt-4 inline-flex min-h-12 items-center rounded-2xl bg-white px-5 py-3 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50 active:scale-95"
-          >
-            {info.doneCount === 0 ? "▶ Başla" : `▶ Devam et: ${info.title}`}
-          </button>
-        ) : info.blocked ? (
-          <div className="mt-4">
-            <p className="text-sm font-black">🎉 Başlangıç ünitelerini bitirdin! Ünite 7–12 Gelişim paketiyle açılır.</p>
-            {onUpsell && (
+
+        <div className="mt-2 rounded-2xl bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 px-4 py-3 text-white shadow-md">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-black sm:text-base">
+                {info.unit.level} · Ünite {info.unit.no}: {info.unit.title}
+              </p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/30">
+                  <div className="h-full rounded-full bg-white transition-all" style={{ width: `${(info.doneCount / info.total) * 100}%` }} />
+                </div>
+                <span className="text-xs font-black">
+                  {info.doneCount}/{info.total}
+                </span>
+              </div>
+            </div>
+            {info.next ? (
+              <button
+                type="button"
+                onClick={() => open(info.next!.id)}
+                className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50 active:scale-95"
+              >
+                {info.doneCount === 0 ? "▶ Başla" : "▶ Devam"}
+              </button>
+            ) : info.blocked && onUpsell ? (
               <button
                 type="button"
                 onClick={onUpsell}
-                className="mt-3 inline-flex min-h-12 items-center rounded-2xl bg-white px-5 py-3 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50"
+                className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50"
               >
-                🚀 Gelişim paketini incele
+                🚀 Gelişim
               </button>
+            ) : (
+              <span className="shrink-0 text-2xl" aria-hidden>
+                🏆
+              </span>
             )}
           </div>
-        ) : (
-          <p className="mt-4 text-sm font-black">
-            🏆 {level} yolunu tamamladın! {level === "A1" ? "Sıradaki durak: A2 yolu." : "B1 yolu çok yakında."}
-          </p>
-        )}
+        </div>
       </div>
-
 
       {/* Yol: üniteler (tümü görünür; başlık kaydırırken üstte sabit kalır) */}
       {unitsOf(level).map((unit) => {
@@ -194,9 +230,10 @@ export default function FinoTab({
         const needsPremium = unitNeedsPremium(unit) && !premium;
         const canJump = !unitOpen && !needsPremium && unit.no > 1;
         return (
-          <div key={unit.id} id={`fino-${unit.id}`} className="mt-6 scroll-mt-2">
+          <div key={unit.id} id={`fino-${unit.id}`} className="mt-6" style={{ scrollMarginTop: stickyH + 8 }}>
             <div
-              className={`sticky top-0 z-10 flex items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-sm ${
+              style={{ top: stickyH }}
+              className={`sticky z-10 flex items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-sm ${
                 unitDone
                   ? "border-emerald-300 bg-emerald-500 text-white"
                   : unitOpen
