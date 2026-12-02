@@ -119,6 +119,7 @@ export default function HomeHero() {
               @media (prefers-reduced-motion: reduce) { .home-fox { animation: none; } }
             `}</style>
             <img
+              key={`fox-${effectiveStep}-${level ?? ""}`}
               src={MASKOT.foxImage}
               alt={MASKOT.foxAlt}
               width={96}
@@ -128,9 +129,23 @@ export default function HomeHero() {
             />
             <div className="relative mb-2 min-w-0 flex-1 rounded-3xl border border-[#DCE4F5] bg-white px-4 py-3 shadow-[0_12px_30px_-20px_rgba(18,29,52,0.4)]">
               <span aria-hidden className="absolute -left-2 bottom-4 h-4 w-4 rotate-45 border-b border-l border-[#DCE4F5] bg-white" />
-              <p className="text-[15px] font-semibold leading-snug text-slate-700 sm:text-base">
-                <span className="font-black text-[#224DE2]">Hallo!</span> A1, A2 ve B1 için video derslerle öğren,
-                sınav alıştırmalarıyla hazırlan. Her gün seni küçük görevlerle ben karşılayacağım. Kayıt ücretsiz!
+              <p className="text-[15px] font-semibold leading-snug text-slate-700 sm:text-base" aria-live="polite">
+                {effectiveStep === 1 ? (
+                  <>
+                    <span className="font-black text-[#224DE2]">Hallo!</span> Video derslerle öğren, sınav alıştırmalarıyla
+                    hazırlan. Önce aşağıdan seviyeni seç; emin değilsen seviye testini dene.
+                  </>
+                ) : choices.length === 0 ? (
+                  <>
+                    <span className="font-black text-[#224DE2]">{level}, harika!</span> Bu seviyenin sınav alıştırmaları
+                    hazırlanıyor. Ücretsiz {level} Başlangıç ile video derslere hemen başlayabilirsin.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-black text-[#224DE2]">{level}, harika!</span> Şimdi gireceğin sınavı seç. Seni
+                    ilk bölümün alıştırmalarına götüreceğim.
+                  </>
+                )}
               </p>
             </div>
           </div>

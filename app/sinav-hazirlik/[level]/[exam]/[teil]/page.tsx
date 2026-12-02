@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import PanelLink from "@/components/exam-prep/PanelLink";
 import LibraryShowcase from "@/components/exam-prep/LibraryShowcase";
+import MaskotTip from "@/components/MaskotTip";
 import { findPublicExam, teilSlug } from "@/components/exam-prep/exams-config";
 
 type Params = Promise<{ level: string; exam: string; teil: string }>;
@@ -56,6 +57,11 @@ export default async function TeilPage({ params }: { params: Params }) {
           {teil.points ? ` · Sınavda: ${teil.points}` : ""}
         </p>
       </header>
+
+      <MaskotTip
+        greeting="Hallo! 👋"
+        message={`Bu bölümü üç yoldan çalışabilirsin: örnek alıştırmayı PDF olarak indir, ücretsiz üye olup ${teil.sets.length} alıştırmanın hepsini dijital çöz ya da ${level} video derslerine göz at.`}
+      />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <a
