@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-label="Tilki">
+  <!-- kuyruk -->
+  <path d="M168 214c34 6 62-14 60-46-2-26-24-40-40-30 14 10 14 30 0 44-10 10-24 16-36 18z" fill="#f08a24"/>
+  <path d="M206 160c10 6 14 18 8 30-6 12-20 20-34 22 14-10 22-28 26-52z" fill="#fff7ec"/>
+  <!-- gövde -->
+  <path d="M70 240c-6-46 14-86 50-86s56 40 50 86z" fill="#f08a24"/>
+  <path d="M96 240c-2-30 8-58 24-58s26 28 24 58z" fill="#fff7ec"/>
+  <!-- patiler -->
+  <ellipse cx="96" cy="242" rx="18" ry="10" fill="#7a3d12"/>
+  <ellipse cx="144" cy="242" rx="18" ry="10" fill="#7a3d12"/>
+  <!-- kulaklar -->
+  <path d="M58 36l30 52-44 12z" fill="#f08a24"/>
+  <path d="M62 52l16 30-24 6z" fill="#3b1d0a"/>
+  <path d="M182 36l-30 52 44 12z" fill="#f08a24"/>
+  <path d="M178 52l-16 30 24 6z" fill="#3b1d0a"/>
+  <!-- kafa -->
+  <path d="M120 64c44 0 74 30 74 62 0 30-34 46-74 70-40-24-74-40-74-70 0-32 30-62 74-62z" fill="#f08a24"/>
+  <!-- yüz beyazı -->
+  <path d="M120 196c-30-18-62-30-66-58 22 4 44 14 66 14s44-10 66-14c-4 28-36 40-66 58z" fill="#fff7ec"/>
+  <!-- gözler -->
+  <ellipse cx="94" cy="122" rx="9" ry="11" fill="#2b1608"/>
+  <ellipse cx="146" cy="122" rx="9" ry="11" fill="#2b1608"/>
+  <circle cx="97" cy="118" r="3" fill="#fff"/>
+  <circle cx="149" cy="118" r="3" fill="#fff"/>
+  <!-- yanaklar -->
+  <ellipse cx="78" cy="148" rx="9" ry="5" fill="#ffb3a1" opacity=".8"/>
+  <ellipse cx="162" cy="148" rx="9" ry="5" fill="#ffb3a1" opacity=".8"/>
+  <!-- burun ve ağız -->
+  <path d="M110 150h20l-10 10z" fill="#2b1608"/>
+  <path d="M120 160v6m0 0c-4 6-12 6-14 0m14 0c4 6 12 6 14 0" fill="none" stroke="#2b1608" stroke-width="3" stroke-linecap="round"/>
+  <!-- atkı -->
+  <path d="M78 186c26 14 58 14 84 0l4 14c-28 16-64 16-92 0z" fill="#2563eb"/>
+  <path d="M146 196l10 30-14 2-6-26z" fill="#1d4ed8"/>
+</svg>

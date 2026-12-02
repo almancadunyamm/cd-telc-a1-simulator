@@ -5288,6 +5288,20 @@ const isOpen =
     ))}
   </div>
 </section>
+{(selectedLevel === "A1" || activeAccessLevels.includes("A1")) && (
+  <a
+    href="/dashboard/gorev/kafede-siparis"
+    className="mb-5 flex items-center gap-3 rounded-3xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md"
+  >
+    <img src="/gorevler/kafede-siparis/tilki.svg" alt="" className="h-14 w-14 shrink-0" />
+    <div className="min-w-0 flex-1">
+      <p className="text-[11px] font-black uppercase tracking-widest text-orange-600">A1 · Yeni deneme görevi</p>
+      <p className="text-base font-black text-slate-900">☕ Kafede sipariş</p>
+      <p className="text-xs text-slate-500">Diyaloğu dinle, soruyu cevapla</p>
+    </div>
+    <span className="shrink-0 rounded-full bg-orange-500 px-3 py-1.5 text-xs font-black text-white">Başla</span>
+  </a>
+)}
     <section className="mb-8 max-w-full overflow-hidden rounded-3xl bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 p-4 text-white shadow-xl sm:p-6">
   <div className="grid min-w-0 gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
 
