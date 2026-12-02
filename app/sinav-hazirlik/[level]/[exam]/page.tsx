@@ -52,7 +52,7 @@ export default async function ExamPage({ params }: { params: Params }) {
                 <li key={tip}>💡 {tip}</li>
               ))}
             </ul>
-              <span className="mt-auto pt-4 text-sm font-black text-blue-600">📄 PDF indir · ▶ ilk 2 soruyu dene →</span>
+              <span className="mt-auto pt-4 text-sm font-black text-blue-600">📄 PDF indir · 💻 dijital çöz →</span>
             </a>
           ) : (
             <a key={t.no} href={`${base}/${teilSlug(t)}`} className="flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg">
@@ -65,7 +65,7 @@ export default async function ExamPage({ params }: { params: Params }) {
                 <li key={tip}>💡 {tip}</li>
               ))}
             </ul>
-              <span className="mt-auto pt-4 text-sm font-black text-blue-600">📄 PDF indir · ▶ ilk 2 soruyu dene →</span>
+              <span className="mt-auto pt-4 text-sm font-black text-blue-600">📄 PDF indir · 💻 dijital çöz →</span>
             </a>
           )
         )}
