@@ -22,42 +22,71 @@ export function canSpeak(): boolean {
 }
 
 export function stopSpeaking() {
+  speakRun++;
   currentAudio?.pause();
   currentAudio = null;
   if (canSpeak()) window.speechSynthesis.cancel();
 }
 
-/** "Ich heiße …" gibi yer tutucuları seslendirmeden önce temizler. */
-function cleanForSpeech(text: string) {
-  return text.replace(/…|\.\.\./g, "").replace(/\s+/g, " ").trim();
+/**
+ * Seslendirilecek metni parçalara ayırır.
+ * - "der Lehrer / die Lehrerin", "stellen → stehen", "a · b" gibi seçenekler ayrı ayrı,
+ *   arada kısa bir duraklamayla okunur ("slash" ya da "Pfeil" diye okunmaz).
+ * - "Ich heiße …" gibi yer tutucular ve parantez içindeki Türkçe açıklamalar okunmaz.
+ */
+export function speechParts(text: string): string[] {
+  return text
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/…|\.\.\./g, " ")
+    .split(/\s*(?:\/|→|·|;|\|)\s*/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => /[A-Za-zÄÖÜäöüß0-9]/.test(p));
 }
 
-export function speakGerman(text: string, audio?: string, rate = 0.85): Promise<void> {
-  stopSpeaking();
+let speakRun = 0;
+
+function speakOne(text: string, rate: number, run: number): Promise<void> {
   return new Promise((resolve) => {
-    if (audio) {
+    if (run !== speakRun) return resolve();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "de-DE";
+    u.rate = rate;
+    const v = pickGermanVoice();
+    if (v) u.voice = v;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    u.onend = finish;
+    u.onerror = finish;
+    window.speechSynthesis.speak(u);
+    // Bazı tarayıcılarda onend gelmeyebilir; uzunluğa göre güvenlik süresi
+    window.setTimeout(finish, 1200 + text.length * 120);
+  });
+}
+
+export async function speakGerman(text: string, audio?: string, rate = 0.85): Promise<void> {
+  stopSpeaking();
+  const run = ++speakRun;
+  if (audio) {
+    await new Promise<void>((resolve) => {
       const a = new Audio(audio);
       currentAudio = a;
       a.onended = () => resolve();
       a.onerror = () => resolve();
       a.play().catch(() => resolve());
-      return;
-    }
-    if (!canSpeak()) {
-      resolve();
-      return;
-    }
-    const u = new SpeechSynthesisUtterance(cleanForSpeech(text));
-    u.lang = "de-DE";
-    u.rate = rate;
-    const v = pickGermanVoice();
-    if (v) u.voice = v;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    window.speechSynthesis.speak(u);
-    // Bazı tarayıcılarda onend gelmeyebilir; uzunluğa göre güvenlik süresi
-    window.setTimeout(resolve, 1200 + text.length * 120);
-  });
+    });
+    return;
+  }
+  if (!canSpeak()) return;
+  const parts = speechParts(text);
+  for (let i = 0; i < parts.length; i++) {
+    if (run !== speakRun) return;
+    await speakOne(parts[i], rate, run);
+    if (i < parts.length - 1) await new Promise((r) => setTimeout(r, 350));
+  }
 }
 
 // Chrome'da ses listesi geç yüklenir; ilk çağrıdan önce tetikle.
