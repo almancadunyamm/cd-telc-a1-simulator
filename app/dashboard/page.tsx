@@ -5484,10 +5484,7 @@ const isOpen =
   <div className="mt-3 flex flex-wrap gap-2">
     <button
       type="button"
-      onClick={() => {
-        setFinoAutoStart(!!finoInfo.next);
-        setActiveDashboardTab("fino");
-      }}
+      onClick={() => setActiveDashboardTab("fino")}
       className="inline-flex min-h-11 items-center rounded-2xl bg-white px-4 py-2.5 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50 active:scale-95"
     >
       {finoInfo.next ? (finoInfo.doneCount === 0 ? "▶ Başla" : "▶ Devam et") : "Yolu gör"}
