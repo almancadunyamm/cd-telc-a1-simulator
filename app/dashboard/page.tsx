@@ -5501,22 +5501,6 @@ const isOpen =
     </button>
   </div>
 </section>
-{(selectedLevel === "A1" || activeAccessLevels.includes("A1")) && (
-  <a
-    href="/dashboard/gorev/kafede-siparis"
-    className="mb-5 flex items-center gap-3 rounded-3xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md"
-  >
-    <img src="/gorevler/kafede-siparis/tilki.svg" alt="" className="h-14 w-14 shrink-0" />
-    <div className="min-w-0 flex-1">
-      <p className="text-[11px] font-black uppercase tracking-widest text-orange-600">A1 · Yeni deneme görevi</p>
-      <p className="text-base font-black text-slate-900">☕ Kafede sipariş</p>
-      <p className="text-xs text-slate-500">Diyaloğu dinle, soruyu cevapla</p>
-    </div>
-    <span className="shrink-0 rounded-full bg-orange-500 px-3 py-1.5 text-xs font-black text-white">Başla</span>
-  </a>
-)}
-
-
     <section className="mb-8 grid min-w-0 gap-6 lg:grid-cols-3">
       <div className="rounded-3xl bg-white p-5 text-slate-900 shadow-lg transition-all duration-300 hover:scale-[1.03] hover:shadow-2xl">
         <p className="text-sm font-semibold text-blue-600">Bugünkü Önerilen Ders</p>
