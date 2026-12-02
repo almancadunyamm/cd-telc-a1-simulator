@@ -97,6 +97,55 @@ const filteredStudents = students.filter((student) => {
 
   return true;
 });
+async function deleteStudent(student: User) {
+  const studentEmail = String(student.email || "")
+    .trim()
+    .toLowerCase();
+
+  if (!student.id) {
+    alert("Bu öğrencinin ID bilgisi yok. Silinemiyor.");
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `${studentEmail || student.name} hesabını kalıcı olarak silmek istediğinizden emin misiniz?`
+  );
+
+  if (!confirmed) return;
+
+  await supabase
+    .from("orders")
+    .delete()
+    .eq("username", studentEmail);
+
+  await supabase
+  .from("users")
+  .update({ is_active: true })
+  .eq("id", student.id);
+    const { data: deletedUsers, error: userError } = await supabase
+    .from("users")
+    .delete()
+    .eq("id", student.id)
+    .select();
+
+  if (userError) {
+    alert(JSON.stringify(userError, null, 2));
+    return;
+  }
+  setStudents((prev) =>
+    prev.filter((item) => item.id !== student.id)
+  );
+
+  setOrders((prev) =>
+    prev.filter(
+      (order) =>
+        String(order.username || "").trim().toLowerCase() !== studentEmail
+    )
+  );
+
+  alert("Öğrenci kalıcı olarak silindi.");
+}
+
 async function handleAddLiveStudent() {
   const email = newStudentEmail.trim().toLowerCase();
   const name = newStudentName.trim();
@@ -228,7 +277,7 @@ if (!selectedClassId) {
   window.location.reload();
 }
 return (
-    <main className="min-h-screen bg-slate-100 p-6">
+    <main className="min-h-screen overflow-x-hidden bg-slate-100 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl">
 
         <a
@@ -242,7 +291,7 @@ return (
   🎓 Öğrenci Yönetimi
 </h1>
 
-<div className="mb-6 grid gap-4 md:grid-cols-4">
+<div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
   <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
     <p className="text-sm font-black text-slate-500">Toplam Öğrenci</p>
     <p className="mt-2 text-3xl font-black text-slate-900">{students.length}</p>
@@ -279,20 +328,20 @@ return (
       value={newStudentName}
       onChange={(e) => setNewStudentName(e.target.value)}
       placeholder="Ad Soyad"
-      className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
+      className="min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
     />
 
     <input
   value={newStudentEmail}
   onChange={(e) => setNewStudentEmail(e.target.value)}
   placeholder="Email"
-  className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
+  className="min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
 />
 
 <select
   value={selectedClassId}
   onChange={(e) => setSelectedClassId(e.target.value)}
-  className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
+  className="min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
 >
   <option value="">Sınıf Seç</option>
 
@@ -339,7 +388,7 @@ return (
     Geçici şifre: <span className="font-black">123456</span>
   </p>
 </div>
-        <div className="mb-5 flex flex-wrap gap-3">
+        <div className="mb-5 flex flex-wrap gap-2 sm:gap-3">
   {[
     { key: "all", label: "Tüm Öğrenciler" },
     { key: "live", label: "Canlı Öğrenciler" },
@@ -360,8 +409,34 @@ return (
     </button>
   ))}
 </div>
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        {/* Mobil: kart listesi (tablo yatay kaymasın) */}
+        <ul className="space-y-3 md:hidden">
+          {filteredStudents.map((student) => (
+            <li key={student.id || student.email || student.username} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p className="break-all font-bold text-slate-900">{student.email || student.username || "-"}</p>
+              <p className="mt-0.5 text-sm text-slate-600">{student.name || student.full_name || "-"}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-black">
+                <span className={student.is_active ? "rounded-full bg-emerald-50 px-3 py-1 text-emerald-700" : "rounded-full bg-red-50 px-3 py-1 text-red-700"}>
+                  {student.is_active ? "Aktif" : "Pasif"}
+                </span>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">{getStudentType(student)}</span>
+                {student.created_at && (
+                  <span className="text-slate-400">{new Date(student.created_at).toLocaleDateString("tr-TR")}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => deleteStudent(student)}
+                  className="ml-auto rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100"
+                >
+                  Sil
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
 
+        {/* Masaüstü: tablo */}
+        <div className="hidden overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm md:block">
           <table className="w-full">
             <thead className="bg-slate-50">
               <tr>
@@ -369,102 +444,37 @@ return (
                 <th className="p-4 text-left text-slate-900">Ad Soyad</th>
                 <th className="p-4 text-left text-slate-900">Durum</th>
                 <th className="p-4 text-left text-slate-900">Tip</th>
+                <th className="p-4 text-left text-slate-900">Kayıt</th>
                 <th className="p-4 text-left text-slate-900">İşlem</th>
               </tr>
             </thead>
-
             <tbody>
               {filteredStudents.map((student) => (
-                <tr
-                  key={student.id || student.email || student.username}
-                  className="border-t border-slate-200"
-                >
-                  <td className="p-4 text-slate-900">
-  {student.email || student.username || "-"}
-</td>
-
-                  <td className="p-4 text-slate-900">
-  {student.name || student.full_name || "-"}
-</td>
-
+                <tr key={student.id || student.email || student.username} className="border-t border-slate-200">
+                  <td className="break-all p-4 text-slate-900">{student.email || student.username || "-"}</td>
+                  <td className="p-4 text-slate-900">{student.name || student.full_name || "-"}</td>
                   <td className="p-4">
-                    {student.is_active ? (
-                      <span className="text-emerald-600">
-                        Aktif
-                      </span>
-                    ) : (
-                      <span className="text-red-600">
-                        Pasif
-                      </span>
-                    )}
+                    {student.is_active ? <span className="text-emerald-600">Aktif</span> : <span className="text-red-600">Pasif</span>}
                   </td>
                   <td className="p-4">
-  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">
-    {getStudentType(student)}
-  </span>
-</td>
-<td className="p-4">
-  <button
-    type="button"
-    onClick={async () => {
-  const studentEmail = String(student.email || "")
-    .trim()
-    .toLowerCase();
-
-  if (!student.id) {
-    alert("Bu öğrencinin ID bilgisi yok. Silinemiyor.");
-    return;
-  }
-
-  const confirmed = window.confirm(
-    `${studentEmail || student.name} hesabını kalıcı olarak silmek istediğinizden emin misiniz?`
-  );
-
-  if (!confirmed) return;
-
-  await supabase
-    .from("orders")
-    .delete()
-    .eq("username", studentEmail);
-
-  await supabase
-  .from("users")
-  .update({ is_active: true })
-  .eq("id", student.id);
-    const { data: deletedUsers, error: userError } = await supabase
-    .from("users")
-    .delete()
-    .eq("id", student.id)
-    .select();
-
-  if (userError) {
-    alert(JSON.stringify(userError, null, 2));
-    return;
-  }
-  setStudents((prev) =>
-    prev.filter((item) => item.id !== student.id)
-  );
-
-  setOrders((prev) =>
-    prev.filter(
-      (order) =>
-        String(order.username || "").trim().toLowerCase() !== studentEmail
-    )
-  );
-
-  alert("Öğrenci kalıcı olarak silindi.");
-}}
-    className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100"
-  >
-    Sil
-  </button>
-</td>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{getStudentType(student)}</span>
+                  </td>
+                  <td className="whitespace-nowrap p-4 text-sm text-slate-500">
+                    {student.created_at ? new Date(student.created_at).toLocaleDateString("tr-TR") : "-"}
+                  </td>
+                  <td className="p-4">
+                    <button
+                      type="button"
+                      onClick={() => deleteStudent(student)}
+                      className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-700 hover:bg-red-100"
+                    >
+                      Sil
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
-
           </table>
-
         </div>
       </div>
     </main>
