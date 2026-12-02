@@ -39,7 +39,17 @@ export default function FinoTab({
   onUpsell?: () => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const [lockedMsg, setLockedMsg] = useState("");
+  // Kilitli durağa dokununca uyarı, dokunulan durağın hemen altında çıkar
+  const [lockedAt, setLockedAt] = useState<{ id: string; msg: string; action?: "jump" | "upsell" } | null>(null);
+  useEffect(() => {
+    if (!lockedAt) return;
+    // Uyarı ekranın altında kaldıysa görünür olacak kadar kaydır
+    window.requestAnimationFrame(() =>
+      document.querySelector("[data-locked-bubble]")?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    );
+    const t = window.setTimeout(() => setLockedAt(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [lockedAt]);
   const info = finoNextStep(progress, level, premium);
   const isUnlocked = (id: string) => isStepUnlocked(progress, level, id, premium);
   const [jumpExam, setJumpExam] = useState<FinoExam | null>(null);
@@ -64,7 +74,7 @@ export default function FinoTab({
   }, []);
 
   const open = (id: string, jump?: FinoExam) => {
-    setLockedMsg("");
+    setLockedAt(null);
     setJumpExam(jump || null);
     setOpenId(id);
     window.history.pushState({ ...(window.history.state || {}), finoStep: id }, "");
@@ -120,7 +130,7 @@ export default function FinoTab({
             role="tab"
             aria-selected={level === lv}
             onClick={() => {
-              setLockedMsg("");
+              setLockedAt(null);
               onLevelChange(lv);
             }}
             className={`rounded-full px-5 py-2 text-sm font-black transition ${
@@ -174,9 +184,6 @@ export default function FinoTab({
         )}
       </div>
 
-      {lockedMsg && (
-        <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800">{lockedMsg}</p>
-      )}
 
       {/* Yol: üniteler (tümü görünür; başlık kaydırırken üstte sabit kalır) */}
       {unitsOf(level).map((unit) => {
@@ -257,17 +264,21 @@ export default function FinoTab({
                   <li key={s.id} className={`flex flex-col items-center ${OFFSETS[i % OFFSETS.length]}`}>
                     <button
                       type="button"
-                      onClick={() =>
-                        unlocked
-                          ? open(s.id)
-                          : needsPremium
-                          ? setLockedMsg(`💎 Ünite ${unit.no}, Gelişim paketiyle açılır.`)
-                          : setLockedMsg(
-                              canJump && i === 0
-                                ? `🔒 Bu ünite, önceki ünitenin sınavı geçilince açılır. İstersen yukarıdaki „Buraya atla“ sınavıyla hemen başla!`
-                                : "🔒 Bu durak, önceki durağı bitirince açılır."
-                            )
-                      }
+                      onClick={() => {
+                        if (unlocked) return open(s.id);
+                        if (needsPremium)
+                          return setLockedAt({ id: s.id, msg: `💎 Ünite ${unit.no}, Gelişim paketiyle açılır.`, action: onUpsell ? "upsell" : undefined });
+                        if (!unitOpen)
+                          return setLockedAt({
+                            id: s.id,
+                            msg: `🔒 Ünite ${unit.no} henüz açılmadı. Önceki ünitenin sınavını geç${canJump ? " ya da atlama sınavıyla hemen buradan başla" : ""}.`,
+                            action: canJump ? "jump" : undefined,
+                          });
+                        const prevStep = steps[i - 1];
+                        const prevTitle =
+                          prevStep?.kind === "exam" ? unit.exam.title : unit.stations.find((x) => x.id === prevStep?.id)?.title;
+                        setLockedAt({ id: s.id, msg: `🔒 Önce „${prevTitle}“ durağını bitir, sonra bu durak açılır.` });
+                      }}
                       aria-label={`${title}${done ? " (tamamlandı)" : unlocked ? "" : " (kilitli)"}`}
                       className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md transition active:scale-95 ${
                         done
@@ -295,6 +306,30 @@ export default function FinoTab({
                         {"★".repeat(starsN)}
                         <span className="text-slate-300">{"★".repeat(3 - starsN)}</span>
                       </p>
+                    )}
+                    {lockedAt?.id === s.id && (
+                      <div role="status" data-locked-bubble className="relative z-20 mt-3 w-64 max-w-[80vw] rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-center shadow-lg">
+                        <span aria-hidden className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l-2 border-t-2 border-amber-200 bg-amber-50" />
+                        <p className="text-sm font-bold text-amber-900">{lockedAt.msg}</p>
+                        {lockedAt.action === "jump" && (
+                          <button
+                            type="button"
+                            onClick={() => open(jumpId(unit), buildJumpExam(level, unit.no))}
+                            className="mt-2 rounded-xl bg-violet-500 px-4 py-2 text-sm font-black text-white hover:bg-violet-600"
+                          >
+                            ⏩ Atlama sınavına gir
+                          </button>
+                        )}
+                        {lockedAt.action === "upsell" && onUpsell && (
+                          <button
+                            type="button"
+                            onClick={onUpsell}
+                            className="mt-2 rounded-xl bg-violet-500 px-4 py-2 text-sm font-black text-white hover:bg-violet-600"
+                          >
+                            💎 Gelişim paketini incele
+                          </button>
+                        )}
+                      </div>
                     )}
                   </li>
                 );
