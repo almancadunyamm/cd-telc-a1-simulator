@@ -98,6 +98,14 @@ function pickTurkishVoice(): SpeechSynthesisVoice | null {
   return voices.find((v) => v.lang?.toLowerCase().startsWith("tr")) || null;
 }
 
+// Ekranda yazıldığı gibi değil, doğru okunsun diye seslendirmede değiştirilenler
+const PRONUNCIATION: [RegExp, string][] = [
+  [/(^|[^\p{L}])ÖSD(?!\p{L})/gu, "$1Ö, Se, De"], // harf harf: "öst" değil
+];
+function sayable(text: string) {
+  return PRONUNCIATION.reduce((t, [re, to]) => t.replace(re, to), text);
+}
+
 let speakRun = 0;
 /** Parçaları sırayla, aralarında kısa bir duraklamayla okur */
 function speakTurkish(parts: string[], onEnd: () => void) {
@@ -107,6 +115,7 @@ function speakTurkish(parts: string[], onEnd: () => void) {
   const run = ++speakRun;
   const voice = pickTurkishVoice();
   const clean = parts
+    .map((t) => sayable(t))
     .map((t) => t.replace(/[^\p{L}\p{N}\s.,!?'’:;-]/gu, " ").replace(/\s+/g, " ").trim())
     .filter(Boolean);
   const next = (k: number) => {
