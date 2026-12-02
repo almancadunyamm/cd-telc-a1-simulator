@@ -31,6 +31,9 @@ export type ExamChoice = {
   href: string;
   /** cevapsız PDF çalışma sayfası */
   pdf: string;
+  /** ana sayfada sınav seçilince açılan bölüm sayfası (sınavın 1. bölümü) ve adı */
+  startHref: string;
+  startPart: string;
   sample: SampleQuestion | null;
 };
 
@@ -50,6 +53,8 @@ export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
       part: "Lesen, Teil 1",
       teilIndex: 0,
       ...p("a2", "telc", "lesen-teil-1"),
+      startHref: "/sinav-hazirlik/a2/telc/lesen-teil-1",
+      startPart: "Lesen, Teil 1",
       sample: {
         kind: "board",
         prompt: "Sie brauchen ein neues Ladekabel für Ihr Handy.",
@@ -79,6 +84,8 @@ export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
       part: "Lesen, Teil 2",
       teilIndex: 1,
       ...p("a2", "goethe", "lesen-teil-2"),
+      startHref: "/sinav-hazirlik/a2/goethe/lesen-teil-1",
+      startPart: "Lesen, Teil 1",
       sample: {
         kind: "board",
         prompt: "Ihre Stromrechnung ist zu hoch. Sie möchten Tipps. Wohin gehen Sie?",
@@ -108,6 +115,8 @@ export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
       part: "Lesen, Aufgabe 1",
       teilIndex: 0,
       ...p("a2", "osd", "lesen-aufgabe-1"),
+      startHref: "/sinav-hazirlik/a2/osd/lesen-aufgabe-1",
+      startPart: "Lesen, Aufgabe 1",
       sample: {
         kind: "headline",
         prompt: "Welche Überschrift passt zum Text?",
@@ -131,6 +140,8 @@ export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
       part: "Sprachbausteine, Teil 1",
       teilIndex: 3,
       ...p("b1", "telc", "sprachbausteine-teil-1"),
+      startHref: "/sinav-hazirlik/b1/telc/leseverstehen-teil-1",
+      startPart: "Leseverstehen, Teil 1",
       sample: {
         kind: "cloze",
         prompt: "Welche Lösung ist richtig?",
@@ -151,6 +162,8 @@ export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
       part: "Lesen, Teil 4",
       teilIndex: 3,
       ...p("b1", "goethe", "lesen-teil-4"),
+      startHref: "/sinav-hazirlik/b1/goethe/lesen-teil-1",
+      startPart: "Lesen, Teil 1",
       sample: {
         kind: "yesno",
         prompt: "Ist die Person für ein Handyverbot an Schulen?",
@@ -171,6 +184,8 @@ export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
       part: "Sprachbausteine, Aufgabe 1",
       teilIndex: 3,
       ...p("b1", "osd", "sprachbausteine-aufgabe-1"),
+      startHref: "/sinav-hazirlik/b1/osd/lesen-aufgabe-1",
+      startPart: "Lesen, Aufgabe 1",
       sample: {
         kind: "cloze",
         prompt: "Welches Wort passt in die Lücke?",

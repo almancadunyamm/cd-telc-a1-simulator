@@ -1,12 +1,13 @@
 "use client";
 
-// Ana sayfa giriş alanı: Seviye → Sınav → Alıştırma.
-// Masaüstünde örnek soru sağdaki "Öğrenci panelinden bir örnek" alanında, mobilde 3. adımda.
-// Seçim adres satırında (?seviye=&sinav=) tutulur; geri dönüldüğünde korunur.
+// Ana sayfa giriş alanı: Seviye → Sınav → (sınavın Teil 1 bölüm sayfası).
+// Sınav satırı doğrudan bölüm sayfasına gider (PDF indir / dijital çöz / video dersler).
+// Masaüstünde sağda "Öğrenci panelinden bir örnek" (gerçek içerikten tek örnek soru).
+// Seviye adres satırında (?seviye=) tutulur; bölüm sayfasından geri dönüldüğünde korunur.
 
 import { useEffect, useRef, useState } from "react";
 import SampleQuestion from "./SampleQuestion";
-import { EXAM_CHOICES, LEVEL_LABEL, loginHref, panelDeepLink, registerHref, type Lvl } from "./samples";
+import { EXAM_CHOICES, LEVEL_LABEL, registerHref, type Lvl } from "./samples";
 
 const LEVELS: Lvl[] = ["A1", "A2", "B1"];
 const STEP_LABELS = ["Seviye", "Sınav", "Alıştırma"];
@@ -20,82 +21,56 @@ const Arrow = () => (
 
 export default function HomeHero() {
   const [level, setLevel] = useState<Lvl | null>(null);
-  const [examKey, setExamKey] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [showLevels, setShowLevels] = useState(false); // seviye seçiliyken 1. adıma geri dönüldü
   const headingRef = useRef<HTMLHeadingElement>(null);
   const levelBtns = useRef<Record<string, HTMLButtonElement | null>>({});
-  const examBtns = useRef<Record<string, HTMLButtonElement | null>>({});
-  const focusTarget = useRef<"heading" | "level" | "exam" | null>(null);
+  const focusTarget = useRef<"heading" | "level" | null>(null);
 
   const choices = level ? EXAM_CHOICES[level] : [];
-  const choice = choices.find((c) => c.key === examKey) || null;
-  const step = !level ? 1 : !choice ? 2 : 3;
-  const effectiveStep = showLevels ? 1 : step;
+  const effectiveStep = !level || showLevels ? 1 : 2;
 
-  // Adres satırından seçimi geri yükle
+  // Adres satırından seviyeyi geri yükle
   useEffect(() => {
     try {
-      const q = new URLSearchParams(window.location.search);
-      const lv = (q.get("seviye") || "").toUpperCase() as Lvl;
-      if (LEVELS.includes(lv)) {
-        setLevel(lv);
-        const ex = q.get("sinav");
-        if (ex && EXAM_CHOICES[lv].some((c) => c.key === ex)) setExamKey(ex);
-      }
+      const lv = (new URLSearchParams(window.location.search).get("seviye") || "").toUpperCase() as Lvl;
+      if (LEVELS.includes(lv)) setLevel(lv);
     } catch {
       /* yok say */
     }
     setReady(true);
   }, []);
 
-  // Seçimi adres satırına yaz (geri tuşuyla dönüşte korunur)
+  // Seviyeyi adres satırına yaz (geri tuşuyla dönüşte korunur)
   useEffect(() => {
     if (!ready) return;
     const q = new URLSearchParams(window.location.search);
     if (level) q.set("seviye", level);
     else q.delete("seviye");
-    if (level && examKey) q.set("sinav", examKey);
-    else q.delete("sinav");
+    q.delete("sinav");
     const qs = q.toString();
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-  }, [level, examKey, ready]);
+  }, [level, ready]);
 
-  // Adım değişince odak: ileri → yeni başlık, geri → son seçim
+  // Adım değişince odak: ileri → yeni başlık, geri → son seçilen seviye
   useEffect(() => {
     const t = focusTarget.current;
     focusTarget.current = null;
     if (t === "heading") headingRef.current?.focus();
     else if (t === "level" && level) levelBtns.current[level]?.focus();
-    else if (t === "exam" && examKey) examBtns.current[examKey]?.focus();
-  }, [effectiveStep, level, examKey]);
+  }, [effectiveStep, level]);
 
   const pickLevel = (lv: Lvl) => {
-    if (lv !== level) setExamKey(null);
     focusTarget.current = "heading";
     setLevel(lv);
   };
   const backToLevels = () => {
     focusTarget.current = "level";
-    setExamKey(null);
-    // seviye bilgisi korunur, sadece 1. adıma dönülür
     setShowLevels(true);
   };
-  const pickExam = (key: string) => {
-    focusTarget.current = "heading";
-    setExamKey(key);
-  };
-  const backToExams = () => {
-    focusTarget.current = "exam";
-    const prev = examKey;
-    setExamKey(null);
-    // odak için son seçimi hatırla
-    setTimeout(() => prev && examBtns.current[prev]?.focus(), 0);
-  };
 
-  const preview = choice?.sample ? choice : level && EXAM_CHOICES[level][0]?.sample ? EXAM_CHOICES[level][0] : DEFAULT_PREVIEW;
-  const previewLevel: Lvl = choice?.sample ? level! : level && EXAM_CHOICES[level][0]?.sample ? level : "A2";
-  const next = level && choice ? panelDeepLink(level, choice) : undefined;
+  const preview = level && EXAM_CHOICES[level][0]?.sample ? EXAM_CHOICES[level][0] : DEFAULT_PREVIEW;
+  const previewLevel: Lvl = level && EXAM_CHOICES[level][0]?.sample ? level : "A2";
 
   const anim = "motion-safe:animate-[fadeIn_.22s_ease-out]";
 
@@ -202,28 +177,24 @@ export default function HomeHero() {
                   </div>
                 ) : (
                   <>
-                    <p className="mt-1 text-slate-600">Bir örnek alıştırmayı incele.</p>
+                    <p className="mt-1 text-slate-600">Sınavını seç: çalışma sayfasını indir, dijital çözmeye başla.</p>
                     <ul className="mt-4 space-y-2.5">
                       {choices.map((c) => (
                         <li key={c.key}>
-                          <button
-                            ref={(el) => {
-                              examBtns.current[c.key] = el;
-                            }}
-                            type="button"
-                            onClick={() => pickExam(c.key)}
+                          <a
+                            href={c.startHref}
                             className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#DCE4F5] bg-white px-4 py-3 text-left transition hover:border-[#224DE2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#224DE2]"
                           >
                             <span>
                               <span className="block text-lg font-black">{c.name}</span>
                               <span lang="de" className="block text-sm text-slate-600">
-                                {c.part}
+                                {c.startPart}
                               </span>
                             </span>
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF0FE] text-[#224DE2]">
                               <Arrow />
                             </span>
-                          </button>
+                          </a>
                         </li>
                       ))}
                     </ul>
@@ -232,54 +203,6 @@ export default function HomeHero() {
               </div>
             )}
 
-            {effectiveStep === 3 && level && choice && (
-              <div key="s3" className={anim}>
-                <div className="mt-5 flex items-center justify-between gap-3">
-                  <button type="button" onClick={backToExams} className="text-sm font-black text-[#224DE2] hover:underline">
-                    ← Sınavı değiştir
-                  </button>
-                  <span className="rounded-lg bg-[#EAF0FE] px-2.5 py-1 text-sm font-black text-[#224DE2]">
-                    {choice.name} · {level}
-                  </span>
-                </div>
-                <h2 ref={headingRef} tabIndex={-1} className="mt-3 text-2xl font-black outline-none sm:text-3xl">
-                  Örnek alıştırma
-                </h2>
-                <p className="mt-1 text-slate-600 lg:hidden">Cevabını seç, sonra kontrol et.</p>
-                <p className="mt-1 hidden text-slate-600 lg:block">Örnek soru sağdaki panelde: cevabını seç, sonra kontrol et.</p>
-
-                {choice.sample && (
-                  <div className="mt-4 lg:hidden">
-                    <SampleQuestion level={level} choice={choice} />
-                  </div>
-                )}
-
-                <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  <a
-                    href={choice.pdf}
-                    download
-                    className="flex min-h-12 items-center justify-center rounded-2xl border border-[#DCE4F5] bg-white px-3 text-center text-sm font-black text-[#224DE2] hover:border-[#224DE2]"
-                  >
-                    ↓ PDF indir
-                  </a>
-                  <a
-                    href={registerHref(level, next)}
-                    className="flex min-h-12 items-center justify-center rounded-2xl bg-[#224DE2] px-3 text-center text-sm font-black text-white hover:bg-[#1B3FBD]"
-                  >
-                    Ücretsiz üye ol
-                  </a>
-                </div>
-                <p className="mt-3 text-sm text-slate-600">
-                  Tüm alıştırmaları dijital çözmek için hesap aç. Hesabın var mı?{" "}
-                  <a href={loginHref(next)} className="font-black text-[#224DE2] hover:underline">
-                    Giriş yap
-                  </a>
-                </p>
-                <a href={choice.href} className="mt-2 inline-block text-sm font-bold text-slate-500 hover:text-[#121D34]">
-                  <span lang="de">{choice.part}</span> bölüm sayfası →
-                </a>
-              </div>
-            )}
           </div>
         </div>
 
