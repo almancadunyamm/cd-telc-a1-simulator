@@ -78,6 +78,7 @@ import {
   SPEAKING_TASKS_PER_STEP,
 } from "@/app/data/speaking_patterns";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
+import { MASKOT } from "@/lib/maskot";
 import { WhatsAppLink } from "@/app/components/WhatsAppButton";
 
 // Sınıf Ligi (ClassLeagueTab) gereksiz yere çok sık veri çektiği için
@@ -2696,6 +2697,37 @@ useEffect(() => {
   const visibleDoneCount = visibleDailyTasks.filter((t) => completedTasks[t.key]).length;
   const dailyProgressPercent = Math.round((visibleDoneCount / visibleDailyTasks.length) * 100);
 
+  // ── Karşılama alanı (maskot balonu) ─────────────────────────────────
+  const welcomeFirstName = (() => {
+    const raw = String(currentUser?.name || currentUser?.label || currentUser?.username || "").trim();
+    const base = raw.includes("@") ? raw.split("@")[0] : raw;
+    const first = base.split(/\s+/)[0] || "";
+    return first ? first.charAt(0).toLocaleUpperCase("tr-TR") + first.slice(1) : "";
+  })();
+  const remainingDailyTasks = Math.max(0, visibleDailyTasks.length - visibleDoneCount);
+  const welcomeMessage =
+    remainingDailyTasks === 0
+      ? `Aferin${welcomeFirstName ? `, ${welcomeFirstName}` : ""}! Bugünkü görevlerini tamamladın.`
+      : remainingDailyTasks === 1
+      ? `Hallo${welcomeFirstName ? `, ${welcomeFirstName}` : ""}! Bugün bir görevin kaldı.`
+      : `Hallo${welcomeFirstName ? `, ${welcomeFirstName}` : ""}! Bugün seni ${remainingDailyTasks} görev bekliyor. Hadi birinden başlayalım!`;
+
+  function scrollToDailyTasks() {
+    const el = document.getElementById("bugunku-gorevler");
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  const welcomeAudioRef = useRef<HTMLAudioElement | null>(null);
+  function playWelcomeAudio() {
+    if (!MASKOT.greetingAudio) return;
+    if (!welcomeAudioRef.current) welcomeAudioRef.current = new Audio(MASKOT.greetingAudio);
+    const audio = welcomeAudioRef.current;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
   const baseEffectivePackageType: PackageType | undefined =
   activeDigitalOrder?.productSlug?.includes("master")
     ? "master"
@@ -5187,7 +5219,166 @@ const isOpen =
 
 {activeDashboardTab === "home" && (
   <>
-    <section className="mb-5 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
+    <style>{`
+      @keyframes welcome-fox-wave {
+        0% { transform: rotate(0deg) translateY(0); }
+        15% { transform: rotate(-8deg) translateY(-6px); }
+        30% { transform: rotate(7deg) translateY(-3px); }
+        45% { transform: rotate(-6deg) translateY(-5px); }
+        60% { transform: rotate(4deg) translateY(-1px); }
+        100% { transform: rotate(0deg) translateY(0); }
+      }
+      .welcome-fox { animation: welcome-fox-wave 1.4s ease-in-out 0.2s 1 both; transform-origin: 50% 90%; }
+      @media (prefers-reduced-motion: reduce) { .welcome-fox { animation: none; } }
+    `}</style>
+    <section className="mb-5 max-w-full overflow-hidden rounded-3xl bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 p-4 text-white shadow-xl sm:p-6">
+  <div className="grid min-w-0 gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
+
+    {/* SOL: maskot karşılaması */}
+    <div className="min-w-0">
+      <div className="flex items-end gap-3 sm:gap-4">
+        <img
+          src={MASKOT.foxImage}
+          alt={MASKOT.foxAlt}
+          draggable={false}
+          className="welcome-fox h-24 w-auto shrink-0 select-none drop-shadow-lg sm:h-32"
+        />
+        <div className="relative mb-4 min-w-0 flex-1 rounded-3xl bg-white p-4 text-slate-800 shadow-lg">
+          <span aria-hidden className="absolute -left-2 bottom-5 h-4 w-4 rotate-45 bg-white" />
+          <div className="flex items-start gap-2">
+            <p className="flex-1 text-[15px] font-bold leading-snug sm:text-lg" aria-live="polite">
+              {welcomeMessage}
+            </p>
+            {MASKOT.greetingAudio && (
+              <button
+                type="button"
+                onClick={playWelcomeAudio}
+                aria-label="Selamı dinle"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-base text-blue-700 hover:bg-blue-100"
+              >
+                🔈
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={scrollToDailyTasks}
+            className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-black text-white hover:bg-blue-700 active:scale-95"
+          >
+            Görevlerime git ↓
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-black">
+        <span className="rounded-full bg-white/20 px-3 py-1.5 backdrop-blur" title="Günlük seri">
+          🔥 {streak} gün seri
+        </span>
+        <span className="rounded-full bg-white/20 px-3 py-1.5 backdrop-blur">{packageStudentLabel}</span>
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 ${
+            effectivePackageType === "master"
+              ? "bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
+              : effectivePackageType === "practice"
+              ? "bg-gradient-to-r from-emerald-500 to-green-500 text-white"
+              : "bg-white text-slate-900"
+          }`}
+        >
+          {effectivePackageType === "master" ? (
+            <>
+              <Crown className="h-3.5 w-3.5" /> Zirve Paket
+            </>
+          ) : effectivePackageType === "practice" ? (
+            <>
+              <Rocket className="h-3.5 w-3.5" /> Gelişim Paket
+            </>
+          ) : (
+            <>
+              <Target className="h-3.5 w-3.5" /> Başlangıç Paket
+            </>
+          )}
+        </span>
+      </div>
+    </div>
+
+    {/* SAĞ */}
+<div className="self-start rounded-3xl bg-white/20 p-5 backdrop-blur">
+      <p className="text-sm opacity-80">⏱ Kalan Süre</p>
+
+      <p className="mt-2 text-3xl font-extrabold">
+        {accessExpired ? "Süre doldu" : `${remainingDays} gün`}
+      </p>
+
+      <div className="mt-4 h-2 rounded-full bg-white/20">
+        <div
+          className="h-2 rounded-full bg-white transition-all duration-700"
+          style={{ width: `${dailyProgressPercent}%` }}
+        />
+      </div>
+
+      <p className="mt-2 text-xs opacity-80">
+        Günlük ilerleme: %{dailyProgressPercent}
+      </p>
+      {(() => {
+        const homeLevel: Level = progressLevel || selectedLevel;
+        const homeProgress = computeLevelProgress(homeLevel);
+        return (
+          <>
+            <div className="mt-4 h-2 rounded-full bg-white/20">
+              <div
+                className="h-2 rounded-full bg-emerald-300 transition-all duration-700"
+                style={{ width: `${homeProgress.statsReady ? homeProgress.overallPercent : 0}%` }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveDashboardTab("progress")}
+              className="mt-2 text-left text-xs opacity-90 hover:underline"
+            >
+              {homeLevel} genel ilerleme: {homeProgress.statsReady ? `%${homeProgress.overallPercent}` : "…"}
+            </button>
+          </>
+        );
+      })()}
+      <div className="mt-4 flex flex-wrap gap-2">
+  {(["A1", "A2", "B1"] as const).map((levelItem) => {
+    const hasLevelAccess = activeAccessLevels.includes(levelItem);
+
+    return (
+      <button
+        key={levelItem}
+        type="button"
+        disabled={!hasLevelAccess}
+        onClick={() => {
+          setSelectedLevel(levelItem);
+          setSelectedLesson(null);
+        }}
+        className={`rounded-full px-4 py-2 text-xs font-black transition ${
+          selectedLevel === levelItem
+            ? "bg-white text-blue-700 shadow-lg"
+            : hasLevelAccess
+            ? "bg-white/20 text-white hover:bg-white/30"
+            : "cursor-not-allowed bg-white/10 text-white/50"
+        }`}
+      >
+        {hasLevelAccess ? "✓" : "🔒"} {levelItem}
+      </button>
+    );
+  })}
+</div>
+
+      <button
+        type="button"
+        onClick={() => setActiveDashboardTab("lessons")}
+        className="mt-5 w-full rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
+      >
+        ▶ Derse Devam Et
+      </button>
+    </div>
+
+  </div>
+</section>
+    <section id="bugunku-gorevler" className="mb-5 scroll-mt-4 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
   <div className="flex items-center justify-between gap-3">
     <div>
       <p className="text-xs font-black uppercase tracking-widest text-blue-700">
@@ -5302,145 +5493,7 @@ const isOpen =
     <span className="shrink-0 rounded-full bg-orange-500 px-3 py-1.5 text-xs font-black text-white">Başla</span>
   </a>
 )}
-    <section className="mb-8 max-w-full overflow-hidden rounded-3xl bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 p-4 text-white shadow-xl sm:p-6">
-  <div className="grid min-w-0 gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
 
-    {/* SOL */}
-    <div>
-      <h1 className="text-2xl font-bold md:text-3xl">
-        Guten Morgen, {currentUser.name || currentUser.label || currentUser.username} 👋
-      </h1>
-
-      <p className="mt-2 text-sm opacity-90">
-  {activeLiveOrder
-    ? "Canlı dersler, mentor destekli görevler ve premium çalışma sistemiyle TELC sürecine devam ediyorsun."
-    : "PDF materyaller, TELC denemeleri ve dijital çalışma sistemiyle Almanca gelişimini sürdürebilirsin."}
-</p>
-
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white/20 p-4 backdrop-blur">
-          <p className="text-xs opacity-80">🔥 Günlük Seri</p>
-          <p className="text-2xl font-bold">{streak}</p>
-        </div>
-
-        <div className="rounded-2xl bg-white/20 p-4 backdrop-blur">
-          <p className="text-xs opacity-80">Öğrenci Profili</p>
-
-<p className="text-lg font-bold leading-6">
-  {packageStudentLabel}
-</p>
-        </div>
-
-        <div className="rounded-2xl bg-white/20 p-4 backdrop-blur">
-          <p className="text-xs opacity-80">Paket</p>
-          <div
-  className={`mt-2 inline-flex items-center rounded-full px-4 py-2 text-sm font-black shadow-lg ${
-    effectivePackageType === "master"
-      ? "bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
-      : effectivePackageType === "practice"
-      ? "bg-gradient-to-r from-emerald-500 to-green-500 text-white"
-      : "bg-white text-slate-900"
-  }`}
->
-  {effectivePackageType === "master" ? (
-  <>
-    <Crown className="h-4 w-4" />
-    Zirve Paket
-  </>
-) : effectivePackageType === "practice" ? (
-  <>
-    <Rocket className="h-4 w-4" />
-    Gelişim Paket
-  </>
-) : (
-  <>
-    <Target className="h-4 w-4" />
-    Başlangıç Paket
-  </>
-)}
-</div>
-          
-        </div>
-      </div>
-    </div>
-
-    {/* SAĞ */}
-<div className="self-start rounded-3xl bg-white/20 p-5 backdrop-blur">
-      <p className="text-sm opacity-80">⏱ Kalan Süre</p>
-
-      <p className="mt-2 text-3xl font-extrabold">
-        {accessExpired ? "Süre doldu" : `${remainingDays} gün`}
-      </p>
-
-      <div className="mt-4 h-2 rounded-full bg-white/20">
-        <div
-          className="h-2 rounded-full bg-white transition-all duration-700"
-          style={{ width: `${dailyProgressPercent}%` }}
-        />
-      </div>
-
-      <p className="mt-2 text-xs opacity-80">
-        Günlük ilerleme: %{dailyProgressPercent}
-      </p>
-      {(() => {
-        const homeLevel: Level = progressLevel || selectedLevel;
-        const homeProgress = computeLevelProgress(homeLevel);
-        return (
-          <>
-            <div className="mt-4 h-2 rounded-full bg-white/20">
-              <div
-                className="h-2 rounded-full bg-emerald-300 transition-all duration-700"
-                style={{ width: `${homeProgress.statsReady ? homeProgress.overallPercent : 0}%` }}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveDashboardTab("progress")}
-              className="mt-2 text-left text-xs opacity-90 hover:underline"
-            >
-              {homeLevel} genel ilerleme: {homeProgress.statsReady ? `%${homeProgress.overallPercent}` : "…"}
-            </button>
-          </>
-        );
-      })()}
-      <div className="mt-4 flex flex-wrap gap-2">
-  {(["A1", "A2", "B1"] as const).map((levelItem) => {
-    const hasLevelAccess = activeAccessLevels.includes(levelItem);
-
-    return (
-      <button
-        key={levelItem}
-        type="button"
-        disabled={!hasLevelAccess}
-        onClick={() => {
-          setSelectedLevel(levelItem);
-          setSelectedLesson(null);
-        }}
-        className={`rounded-full px-4 py-2 text-xs font-black transition ${
-          selectedLevel === levelItem
-            ? "bg-white text-blue-700 shadow-lg"
-            : hasLevelAccess
-            ? "bg-white/20 text-white hover:bg-white/30"
-            : "cursor-not-allowed bg-white/10 text-white/50"
-        }`}
-      >
-        {hasLevelAccess ? "✓" : "🔒"} {levelItem}
-      </button>
-    );
-  })}
-</div>
-
-      <button
-        type="button"
-        onClick={() => setActiveDashboardTab("lessons")}
-        className="mt-5 w-full rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
-      >
-        ▶ Derse Devam Et
-      </button>
-    </div>
-
-  </div>
-</section>
 
     <section className="mb-8 grid min-w-0 gap-6 lg:grid-cols-3">
       <div className="rounded-3xl bg-white p-5 text-slate-900 shadow-lg transition-all duration-300 hover:scale-[1.03] hover:shadow-2xl">

@@ -2,14 +2,16 @@
 // "Kafede sipariş" deneme görevi — TÜM İÇERİK BU DOSYADA
 //
 // Tilki görselini değiştirmek için:
-//   Yeni görseli public/gorevler/kafede-siparis/ klasörüne koy (png, jpg, svg
-//   ya da webp olabilir) ve aşağıdaki `foxImage` satırındaki dosya adını değiştir.
+//   Görsel varsayılan olarak lib/maskot.ts dosyasından gelir (panel karşılama alanıyla
+//   aynı tilki). Sadece bu görev için farklı görsel istersen `foxImage` satırını değiştir.
 //
 // Ses kaydını eklemek / değiştirmek için:
 //   MP3 dosyasını public/gorevler/kafede-siparis/ klasörüne koy ve `audioSrc`
 //   satırına yolunu yaz, örn. "/gorevler/kafede-siparis/kafe.mp3".
 //   `audioSrc` boş ("") bırakılırsa diyalog tarayıcının Almanca sesiyle okunur.
 // ─────────────────────────────────────────────────────────────────────────
+
+import { MASKOT } from "@/lib/maskot";
 
 export type TaskOption = { id: string; text: string };
 
@@ -18,7 +20,9 @@ export const kafedeSiparisTask = {
   level: "A1" as const,
   title: "Kafede sipariş",
 
-  foxImage: "/gorevler/kafede-siparis/tilki.svg",
+  // Varsayılan: panel maskotuyla aynı görsel (lib/maskot.ts). Sadece bu görevde
+  // farklı bir görsel istersen buraya kendi yolunu yaz.
+  foxImage: MASKOT.foxImage,
   foxAlt: "Almanca Okulum tilkisi",
 
   audioSrc: "",
