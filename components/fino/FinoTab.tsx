@@ -27,6 +27,8 @@ export default function FinoTab({
   premium,
   onUpsell,
   greeting,
+  levelAccess,
+  onLevelLocked,
 }: {
   progress: FinoProgressMap;
   onComplete: (stepId: string, stars: number, score?: number) => void;
@@ -38,12 +40,16 @@ export default function FinoTab({
   /** Bu seviyede 7–12. üniteler açık mı (Gelişim / Zirve / canlı kurs) */
   premium: boolean;
   onUpsell?: () => void;
+  /** Hangi seviyelerde paketi var (yoksa o seviyenin yolu kapalı) */
+  levelAccess: Record<FinoLevel, boolean>;
+  /** Paketi olmayan seviye için paket seçimine yönlendirme */
+  onLevelLocked?: (level: FinoLevel) => void;
   /** Fino'nun balonundaki selam, örn. "Hallo, Fatih! 👋" */
   greeting?: string;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   // Kilitli durağa dokununca uyarı, dokunulan durağın hemen altında çıkar
-  const [lockedAt, setLockedAt] = useState<{ id: string; msg: string; action?: "jump" | "upsell" } | null>(null);
+  const [lockedAt, setLockedAt] = useState<{ id: string; msg: string; action?: "jump" | "upsell" | "level" } | null>(null);
   useEffect(() => {
     if (!lockedAt) return;
     // Uyarı ekranın altında kaldıysa görünür olacak kadar kaydır
@@ -53,9 +59,11 @@ export default function FinoTab({
     const t = window.setTimeout(() => setLockedAt(null), 6000);
     return () => window.clearTimeout(t);
   }, [lockedAt]);
-  const info = finoNextStep(progress, level, premium);
+  const hasLevel = levelAccess[level];
+  const info = finoNextStep(progress, level, premium, hasLevel);
   const hasFreeUnits = unitsOf(level).some((u) => !unitNeedsPremium(u));
-  const isUnlocked = (id: string) => isStepUnlocked(progress, level, id, premium);
+  const isUnlocked = (id: string) => isStepUnlocked(progress, level, id, premium, hasLevel);
+  const pickPackage = () => onLevelLocked?.(level);
   // Üstte sabit duran Fino + ilerleme kartının yüksekliği: ünite başlıkları hemen altına yapışır
   const stickyRef = useRef<HTMLDivElement>(null);
   const [stickyH, setStickyH] = useState(0);
@@ -153,6 +161,7 @@ export default function FinoTab({
               level === lv ? "bg-orange-500 text-white shadow" : "border border-slate-200 bg-white text-slate-600 hover:bg-orange-50"
             }`}
           >
+            {levelAccess[lv] ? "" : "🔒 "}
             {lv}
           </button>
         ))}
@@ -175,6 +184,8 @@ export default function FinoTab({
                 ? info.doneCount === 0 && info.unit.no === 1
                   ? "Benimle adım adım öğren! Her durakta yeni kelimeler, bazen de bir kural var."
                   : `Sıradaki durağın: „${info.title}“. Hadi devam edelim!`
+                : info.reason === "level"
+                ? `${level} seviyesi için henüz paketin yok. ${level} paketini seçersen birlikte başlarız! 🎁`
                 : info.blocked
                 ? hasFreeUnits
                   ? "Başlangıç ünitelerini bitirdin, tebrikler! 🎉 Devamı Gelişim paketinde."
@@ -209,6 +220,14 @@ export default function FinoTab({
               >
                 {info.doneCount === 0 ? "▶ Başla" : "▶ Devam"}
               </button>
+            ) : info.reason === "level" && onLevelLocked ? (
+              <button
+                type="button"
+                onClick={pickPackage}
+                className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-black text-orange-600 shadow-sm hover:bg-orange-50"
+              >
+                🎁 Paket seç
+              </button>
             ) : info.blocked && onUpsell ? (
               <button
                 type="button"
@@ -226,14 +245,33 @@ export default function FinoTab({
         </div>
       </div>
 
+      {!hasLevel && (
+        <div className="mt-4 rounded-3xl border-2 border-violet-200 bg-violet-50 p-4 text-center">
+          <p className="text-sm font-black text-violet-900">🔒 {level} seviyesi hesabında açık değil.</p>
+          <p className="mt-1 text-xs font-semibold text-violet-800">
+            {level} Başlangıç paketiyle ilk 6 ünite, Gelişim paketiyle 12 ünitenin hepsi açılır. Konuları aşağıdan inceleyebilirsin.
+          </p>
+          {onLevelLocked && (
+            <button
+              type="button"
+              onClick={pickPackage}
+              className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-black text-white hover:bg-violet-700"
+            >
+              🎁 {level} paketini seç
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Yol: üniteler (tümü görünür; başlık kaydırırken üstte sabit kalır) */}
       {unitsOf(level).map((unit) => {
         const steps = unitSteps(unit);
         const doneN = steps.filter((x) => progress[x.id]).length;
         const unitDone = doneN === steps.length;
         const unitOpen = isUnlocked(steps[0].id);
-        const needsPremium = unitNeedsPremium(unit) && !premium;
-        const canJump = !unitOpen && !needsPremium && unit.no > 1;
+        const lockedByLevel = !hasLevel;
+        const needsPremium = hasLevel && unitNeedsPremium(unit) && !premium;
+        const canJump = hasLevel && !unitOpen && !needsPremium && unit.no > 1;
         return (
           <div key={unit.id} id={`fino-${unit.id}`} className="mt-6" style={{ scrollMarginTop: stickyH + 8 }}>
             <div
@@ -252,7 +290,7 @@ export default function FinoTab({
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] font-black uppercase tracking-widest opacity-80">
                   {unit.level} · Ünite {unit.no}
-                  {needsPremium ? " · Gelişim paketi" : ""}
+                  {needsPremium ? " · Gelişim paketi" : lockedByLevel ? ` · ${level} paketi gerekli` : ""}
                 </span>
                 <span className="block font-black">{unit.title}</span>
               </span>
@@ -308,6 +346,12 @@ export default function FinoTab({
                       type="button"
                       onClick={() => {
                         if (unlocked) return open(s.id);
+                        if (lockedByLevel)
+                          return setLockedAt({
+                            id: s.id,
+                            msg: `🔒 ${level} seviyesi için paketin yok. ${unitNeedsPremium(unit) ? `Bu ünite ${level} Gelişim paketiyle açılır.` : `Bu ünite ${level} Başlangıç paketiyle açılır.`}`,
+                            action: onLevelLocked ? "level" : undefined,
+                          });
                         if (needsPremium)
                           return setLockedAt({ id: s.id, msg: `💎 Ünite ${unit.no}, Gelişim paketiyle açılır.`, action: onUpsell ? "upsell" : undefined });
                         if (!unitOpen)
@@ -360,6 +404,15 @@ export default function FinoTab({
                             className="mt-2 rounded-xl bg-violet-500 px-4 py-2 text-sm font-black text-white hover:bg-violet-600"
                           >
                             ⏩ Atlama sınavına gir
+                          </button>
+                        )}
+                        {lockedAt.action === "level" && onLevelLocked && (
+                          <button
+                            type="button"
+                            onClick={pickPackage}
+                            className="mt-2 rounded-xl bg-violet-500 px-4 py-2 text-sm font-black text-white hover:bg-violet-600"
+                          >
+                            🎁 {level} paketini seç
                           </button>
                         )}
                         {lockedAt.action === "upsell" && onUpsell && (

@@ -3,8 +3,9 @@ import type { FinoExam, FinoExercise, FinoUnit } from "./types";
 import { allSteps, unitSteps, unitsOf, type FinoLevel } from "./units";
 
 // Fino erişim kuralları
-// - Ustalık testlerindeki gibi her seviyede ilk 6 ünite herkese açık (Başlangıç),
-//   7–12. üniteler Gelişim / Zirve / canlı kurs öğrencilerine açık.
+// - Paket mantığı panelin geri kalanıyla aynı: o seviyede hiç paketi olmayan öğrenciye
+//   o seviyenin Fino yolu kapalıdır (levelAccess = false).
+// - Başlangıç paketinde ilk 6 ünite, Gelişim / Zirve / canlı kursta 1–12 açıktır (premium).
 // - Adımlar sırayla açılır. "Buraya atla" sınavı geçilirse o ünite (ve öncekiler)
 //   ara konular bitirilmeden açılır.
 
@@ -23,7 +24,14 @@ export function maxJumpedUnit(progress: FinoProgressMap, level: FinoLevel) {
   return unitsOf(level).reduce((m, u) => (progress[jumpId(u)] ? Math.max(m, u.no) : m), 0);
 }
 
-export function isStepUnlocked(progress: FinoProgressMap, level: FinoLevel, stepId: string, premium: boolean) {
+export function isStepUnlocked(
+  progress: FinoProgressMap,
+  level: FinoLevel,
+  stepId: string,
+  premium: boolean,
+  levelAccess = true
+) {
+  if (!levelAccess) return false;
   const seq = allSteps(level);
   const i = seq.findIndex((s) => s.id === stepId);
   if (i < 0) return false;
@@ -35,8 +43,21 @@ export function isStepUnlocked(progress: FinoProgressMap, level: FinoLevel, step
   return !!progress[seq[i - 1].id];
 }
 
-export function finoNextStep(progress: FinoProgressMap, level: FinoLevel = "A1", premium = true) {
+export function finoNextStep(progress: FinoProgressMap, level: FinoLevel = "A1", premium = true, levelAccess = true) {
   const units = unitsOf(level);
+  if (!levelAccess) {
+    const first = units[0];
+    const steps = unitSteps(first);
+    return {
+      unit: first,
+      next: null,
+      title: "",
+      doneCount: steps.filter((s) => progress[s.id]).length,
+      total: steps.length,
+      blocked: true,
+      reason: "level" as const,
+    };
+  }
   const startNo = Math.max(1, maxJumpedUnit(progress, level));
   const ordered = [...units.filter((u) => u.no >= startNo), ...units.filter((u) => u.no < startNo)];
   for (const unit of ordered) {
@@ -44,7 +65,7 @@ export function finoNextStep(progress: FinoProgressMap, level: FinoLevel = "A1",
     const next = steps.find((s) => !progress[s.id] && isStepUnlocked(progress, level, s.id, premium));
     if (next) {
       const title = next.kind === "exam" ? unit.exam.title : unit.stations.find((st) => st.id === next.id)?.title || "";
-      return { unit, next, title, doneCount: steps.filter((s) => progress[s.id]).length, total: steps.length, blocked: false };
+      return { unit, next, title, doneCount: steps.filter((s) => progress[s.id]).length, total: steps.length, blocked: false, reason: null };
     }
   }
   // Açık adım kalmadı: ya her şey bitti ya da sıradaki ünite paket gerektiriyor
@@ -58,10 +79,11 @@ export function finoNextStep(progress: FinoProgressMap, level: FinoLevel = "A1",
       doneCount: steps.filter((s) => progress[s.id]).length,
       total: steps.length,
       blocked: true,
+      reason: "premium" as const,
     };
   }
   const last = units[units.length - 1];
-  return { unit: last, next: null, title: "", doneCount: unitSteps(last).length, total: unitSteps(last).length, blocked: false };
+  return { unit: last, next: null, title: "", doneCount: unitSteps(last).length, total: unitSteps(last).length, blocked: false, reason: null };
 }
 
 function shuffled<T>(arr: T[]): T[] {

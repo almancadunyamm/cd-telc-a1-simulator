@@ -3993,10 +3993,16 @@ const levelPackages = (() => {
 
   return result;
 })();
-// Fino: her seviyede ilk 6 ünite herkese açık; 7–12 Gelişim / Zirve / canlı kurs ile
-const finoPremium =
-  hasAnyLiveCourseOrder || canAccessLessonPackage(levelPackages[finoLevel] ?? undefined, "practice");
-const finoInfo = finoNextStep(finoProgress, finoLevel, finoPremium);
+// Fino ile Öğren'de de panelin paket mantığı geçerli (seviye seviye):
+// paketi yok → o seviyenin yolu kapalı · Başlangıç → Ünite 1–6 · Gelişim / Zirve / canlı kurs → 1–12
+// (Sınıfa atanarak erişim verilen seviyeler de açık sayılır — ders listesindeki gibi.)
+const finoClassLevels = accessibleClassIds
+  .map((classId) => classes.find((c) => c.id === classId)?.level)
+  .filter(Boolean) as string[];
+const finoHasLevel = (lv: "A1" | "A2" | "B1") => !!levelPackages[lv] || finoClassLevels.includes(lv);
+const finoLevelAccess = { A1: finoHasLevel("A1"), A2: finoHasLevel("A2"), B1: finoHasLevel("B1") };
+const finoPremium = canAccessLessonPackage(levelPackages[finoLevel] ?? undefined, "practice");
+const finoInfo = finoNextStep(finoProgress, finoLevel, finoPremium, finoLevelAccess[finoLevel]);
 
 // Paketi olmayan seviyede ücretsiz Başlangıç'ı açar (kayıt sayfasındaki
 // ücretsiz başlangıçla aynı kayıt: 0 TL, tamamlanmış sipariş → 3 ay erişim).
@@ -5469,6 +5475,10 @@ const isOpen =
           ? finoInfo.doneCount === 0
             ? "Benimle adım adım Almanca öğren!"
             : `Sıradaki durağın: ${finoInfo.title}`
+          : finoInfo.reason === "level"
+          ? `${finoInfo.unit.level} paketini seçince birlikte başlarız! 🎁`
+          : finoInfo.blocked
+          ? "Devamı Gelişim paketinde 💎"
           : `${finoInfo.unit.level} yolunu tamamladın! 🏆`}
       </p>
       <div className="mt-2 flex items-center gap-2">
@@ -7126,6 +7136,8 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     onLevelChange={setFinoLevel}
     premium={finoPremium}
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
+    levelAccess={finoLevelAccess}
+    onLevelLocked={(lv) => setPackagePicker({ mode: "choose", level: lv })}
     onUpsell={() => {
       setUpsellPackage("practice");
       setShowUpsell(true);
