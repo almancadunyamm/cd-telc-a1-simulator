@@ -4471,7 +4471,7 @@ if (!currentUser) {
   <nav className="space-y-2 text-sm font-semibold">
   {[
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
-  { key: "fino", label: "Fino ile Öğren", icon: "🦊" },
+  { key: "fino", label: "Fino ile Öğren", icon: <img src={MASKOT.headImage} alt="" aria-hidden className="inline-block h-5 w-5 max-w-none shrink-0 align-[-4px]" /> },
   { key: "lessons", label: "Dersler", icon: "🎬" },
   { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
@@ -4534,7 +4534,7 @@ if (!currentUser) {
     <div className="flex max-w-full gap-2 overflow-x-auto pr-20">
       {[
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
-  { key: "fino", label: "Fino ile Öğren", icon: "🦊" },
+  { key: "fino", label: "Fino ile Öğren", icon: <img src={MASKOT.headImage} alt="" aria-hidden className="inline-block h-5 w-5 max-w-none shrink-0 align-[-4px]" /> },
   { key: "lessons", label: "Dersler", icon: "🎬" },
    { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
@@ -5439,7 +5439,7 @@ const isOpen =
   <div className="flex items-center gap-3 sm:gap-4">
     <img src={MASKOT.foxImage} alt="" className="h-16 w-16 shrink-0 drop-shadow sm:h-20 sm:w-20" />
     <div className="min-w-0 flex-1">
-      <p className="text-[11px] font-black uppercase tracking-widest text-white/80">🦊 Fino ile Öğren · {finoInfo.unit.level}</p>
+      <p className="text-[11px] font-black uppercase tracking-widest text-white/80"><img src={MASKOT.headImage} alt="" aria-hidden className="mr-1 inline-block h-4 w-4 max-w-none align-[-3px]" />Fino ile Öğren · {finoInfo.unit.level}</p>
       <p className="text-lg font-black leading-tight sm:text-xl">
         {finoInfo.next
           ? finoInfo.doneCount === 0

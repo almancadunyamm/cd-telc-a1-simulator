@@ -6,6 +6,8 @@
 export const MASKOT = {
   name: "Fino",
   foxImage: "/maskot/fino.svg",
+  /** Menüdeki küçük simge: aynı görselin yalnızca kafası (mavi atkılı) */
+  headImage: "/maskot/fino-head.svg",
   foxAlt: "Fino, Almanca Okulum tilkisi",
   greetingAudio: "",
 };
