@@ -824,13 +824,18 @@ const pwaYukle = async () => {
   const [streak, setStreak] = useState(0);
   const [inactiveDays, setInactiveDays] = useState(0);
 const [lastActiveDate, setLastActiveDate] = useState<string | null>(null);
-  type DailyTaskKey = "lesson" | "pdf" | "speaking";
+  type DailyTaskKey = "watch" | "lesson" | "pdf" | "speaking";
 
 const dailyTasks: {
   key: DailyTaskKey;
   title: string;
   desc: string;
 }[] = [
+  {
+    key: "watch",
+    title: "Bir ders izle",
+    desc: "Bugün en az bir video dersi aç.",
+  },
   {
     key: "lesson",
     title: "Ustalık Testi çöz",
@@ -986,6 +991,7 @@ setStudentAccess(
 const taskStorageKey = `dashboard_daily_tasks_${currentUsername}_${todayKey}`;
 
 const [completedTasks, setCompletedTasks] = useState<Record<DailyTaskKey, boolean>>({
+  watch: false,
   lesson: false,
   pdf: false,
   speaking: false,
@@ -2079,6 +2085,11 @@ const currentB1Task =
   const lessonsRef = useRef<TeacherLesson[]>([]);
   lessonsRef.current = lessons;
   const lessonNavStarted = useRef(false);
+  // Günlük görev "Bir ders izle": videolu bir ders açılınca tamamlanır
+  useEffect(() => {
+    if (selectedLesson?.videoUrl) completeDailyTask("watch");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedLesson?.id]);
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
       const lid = event.state?.lessonId ?? null;
@@ -2678,7 +2689,10 @@ useEffect(() => {
 
   // Günlük görevler: Konuşma Kulübü yalnızca canlı kurs öğrencilerine açık olduğu için
   // dijital öğrencilerin günlük görevlerinde konuşma görevi yer almaz (kilitli görev gösterilmez).
-  const visibleDailyTasks = hasAnyLiveCourseOrder ? dailyTasks : dailyTasks.filter((t) => t.key !== "speaking");
+  // Canlı kurs: Ustalık + Kelime Arenası + Konuşma; dijital: Ders izle + Ustalık + Kelime Arenası.
+  const visibleDailyTasks = hasAnyLiveCourseOrder
+    ? dailyTasks.filter((t) => t.key !== "watch")
+    : dailyTasks.filter((t) => t.key !== "speaking");
   const visibleDoneCount = visibleDailyTasks.filter((t) => completedTasks[t.key]).length;
   const dailyProgressPercent = Math.round((visibleDoneCount / visibleDailyTasks.length) * 100);
 
@@ -5188,8 +5202,8 @@ const isOpen =
                 }
                 setActiveDashboardTab("lessons");
               },
-              badge: "bg-blue-100 text-blue-700",
-              badgeText: "İzle",
+              badge: completedTasks.watch ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700",
+              badgeText: completedTasks.watch ? "✓ İzlendi" : "İzle",
             },
           ]),
       {
@@ -5724,6 +5738,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
             setSelectedLesson(null);
 
             setCompletedTasks({
+              watch: false,
               lesson: false,
               pdf: false,
               speaking: false,
@@ -8659,6 +8674,7 @@ if (!isPreviousThemeCompleted) {
   setLastLesson(null);
   setSelectedLesson(null);
   setCompletedTasks({
+    watch: false,
     lesson: false,
     pdf: false,
     speaking: false,
