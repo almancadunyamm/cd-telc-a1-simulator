@@ -2,7 +2,6 @@
 
 // Herkese açık ana sayfa (2 Aralık 2026 tasarımı): kırık beyaz zemin, lacivert metin, marka mavisi.
 import Footer from "../Footer";
-import { PLAN_PRICES } from "../PricingPlans";
 import HomeHero from "./HomeHero";
 import { registerHref } from "./samples";
 
@@ -47,6 +46,44 @@ const FEATURES = [
     title: "Kelime Arenası",
     desc: "Kelimeleri oyunla öğren.",
     icon: <span className="text-sm font-black">Aa</span>,
+  },
+  {
+    title: "Dijital sınav simülatörü",
+    desc: "Orijinal sınavla birebir aynı formatta deneme sınavı.",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M8 20h8M12 16v4" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    title: "Ustalık testleri",
+    desc: "Her temayı bitirince kendini sına.",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" />
+      </svg>
+    ),
+  },
+  {
+    title: "Konuşma pratiği",
+    desc: "Konuşma görevleriyle sınava hazırlan.",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M4 5h16v10H9l-5 4V5Z" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    title: "İlerleme takibi",
+    desc: "Nerede olduğunu her zaman gör.",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M5 19V11M12 19V5M19 19v-6" strokeLinecap="round" />
+      </svg>
+    ),
   },
 ];
 
@@ -104,9 +141,10 @@ export default function HomePage() {
             <p className="text-sm font-black text-[#224DE2]">A1 · Başlangıç</p>
             <p className="mt-1 text-xl font-black">A1 Başlangıç paketi ücretsiz</p>
             <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
-              <li>✓ 18 video ders</li>
-              <li>✓ Ustalık testleri (6 tema)</li>
-              <li>✓ Kelime Arenası (6 tema)</li>
+              <li>✓ Video dersler</li>
+              <li>✓ Çalışma sayfaları</li>
+              <li>✓ Kelime Arenası</li>
+              <li>✓ Ustalık testleri</li>
               <li>✓ 3 ay erişim</li>
             </ul>
             <a
@@ -121,26 +159,19 @@ export default function HomePage() {
               <p className="text-sm font-black text-[#224DE2]">{lv === "A2" ? "A2 · Temel" : "B1 · Orta"}</p>
               <p className="mt-1 text-xl font-black">{lv} Başlangıç ücretsiz</p>
               <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
-                <li>✓ 18 video ders</li>
-                <li>✓ Kelime Arenası (6 tema)</li>
+                <li>✓ Video dersler</li>
+                <li>✓ Çalışma sayfaları</li>
+                <li>✓ Kelime Arenası</li>
                 <li>✓ Sınav Hazırlık alıştırmaları (telc · Goethe · ÖSD)</li>
                 <li>✓ 3 ay erişim</li>
               </ul>
-              <p className="mt-3 rounded-xl bg-[#F5F8FD] px-3 py-2 text-sm leading-6 text-slate-700">
-                Bütün konular (56 video ders) ve dijital deneme sınavları: <b>Gelişim {PLAN_PRICES.practice}</b> · <b>Zirve {PLAN_PRICES.master}</b>
-              </p>
+
               <div className="mt-auto flex flex-wrap gap-2 pt-4">
                 <a
                   href={registerHref(lv)}
                   className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#224DE2] px-4 text-sm font-black text-white hover:bg-[#1B3FBD]"
                 >
                   {lv} ile ücretsiz başla
-                </a>
-                <a
-                  href="/fiyatlar"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#DCE4F5] px-4 text-sm font-black text-[#224DE2] hover:border-[#224DE2]"
-                >
-                  Paketleri karşılaştır
                 </a>
               </div>
             </div>
