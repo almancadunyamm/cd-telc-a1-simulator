@@ -98,19 +98,30 @@ function pickTurkishVoice(): SpeechSynthesisVoice | null {
   return voices.find((v) => v.lang?.toLowerCase().startsWith("tr")) || null;
 }
 
-function speakTurkish(text: string, onEnd: () => void) {
+let speakRun = 0;
+/** Parçaları sırayla, aralarında kısa bir duraklamayla okur */
+function speakTurkish(parts: string[], onEnd: () => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return onEnd();
   const synth = window.speechSynthesis;
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'’:;-]/gu, " ").replace(/\s+/g, " ").trim());
-  u.lang = "tr-TR";
+  const run = ++speakRun;
   const voice = pickTurkishVoice();
-  if (voice) u.voice = voice;
-  u.rate = 1;
-  u.pitch = 1.1;
-  u.onend = onEnd;
-  u.onerror = onEnd;
-  synth.speak(u);
+  const clean = parts
+    .map((t) => t.replace(/[^\p{L}\p{N}\s.,!?'’:;-]/gu, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const next = (k: number) => {
+    if (run !== speakRun) return;
+    if (k >= clean.length) return onEnd();
+    const u = new SpeechSynthesisUtterance(clean[k]);
+    u.lang = "tr-TR";
+    if (voice) u.voice = voice;
+    u.rate = 1;
+    u.pitch = 1.1;
+    u.onend = () => window.setTimeout(() => next(k + 1), 450);
+    u.onerror = () => run === speakRun && onEnd();
+    synth.speak(u);
+  };
+  next(0);
 }
 
 export default function FinoTour({
@@ -134,6 +145,7 @@ export default function FinoTour({
   const nextRef = useRef<HTMLButtonElement>(null);
 
   const stop = useCallback(() => {
+    speakRun++;
     if (canSpeak) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, [canSpeak]);
@@ -143,7 +155,10 @@ export default function FinoTour({
       const s = steps[idx];
       if (!s) return;
       setSpeaking(true);
-      speakTurkish(`${s.title} ${s.text}`, () => setSpeaking(false));
+      // Başlıklar okunmaz, yalnızca açıklama. İlk adımda selam ("Merhaba …! Ben Fino.")
+      // ayrı söylenir; ardından kısa bir duraklamayla açıklamaya geçilir.
+      if (idx === 0) speakTurkish([s.title, s.text], () => setSpeaking(false));
+      else speakTurkish([s.text], () => setSpeaking(false));
     },
     [steps]
   );
@@ -239,9 +254,10 @@ export default function FinoTour({
                     if (speaking) {
                       stop();
                       setVoiceOn(false);
-                    } else {
-                      setVoiceOn(true);
+                    } else if (voiceOn) {
                       say(i);
+                    } else {
+                      setVoiceOn(true); // açılınca efekt bu adımı okur
                     }
                   }}
                   aria-label={speaking ? "Sesi durdur" : "Fino sesli anlatsın"}
