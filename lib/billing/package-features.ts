@@ -73,7 +73,7 @@ export function getDigitalPackageFeatures(tier: DigitalTier, level: PackageLevel
       ? `Sınav Hazırlık: orijinal sınavla birebir aynı dijital sınav simülatörü — telc, Goethe ve ÖSD'nin her bölümü için ${EXAM_PREP_SETS[level]} dijital sınav`
       : "Sınav Hazırlık: orijinal sınavla birebir aynı dijital sınav simülatörü (A1 yakında)",
   });
-  if (full) list.push({ icon: "📄", text: "Karekodlu Öğrenci Belgesi alma hakkı (ücretli)", plus: true });
+  if (full) list.push({ icon: "📄", text: "Karekodlu, doğrulanabilir öğrenci belgesi hakkı", plus: true });
   list.push({ icon: "📈", text: "Günlük görevler, seri ve ilerleme takibi" });
   list.push({ icon: "⏳", text: `${isMaster ? 12 : full ? 6 : 3} ay erişim`, plus: full });
 
