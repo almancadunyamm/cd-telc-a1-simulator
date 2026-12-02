@@ -216,7 +216,11 @@ const getAccessSummary = (student: User): AccessSummary => {
         const norm = (t: unknown) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
         const liveTitles = new Set(
           pool
-            .filter((x) => x.content_type === "liveClass" && classIds.has(x.class_id))
+            .filter(
+              (x) =>
+                x.content_type === "liveClass" &&
+                (classIds.has(x.class_id) || ((x.package_type || "starter") === "starter" && defaultLiveIds.has(x.class_id)))
+            )
             .map((x) => norm(x.title))
         );
         open = pool.filter(

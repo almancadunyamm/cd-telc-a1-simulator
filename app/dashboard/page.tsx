@@ -2900,11 +2900,12 @@ const pendingOrders =
           (lesson) =>
             lesson.contentType === "liveClass" &&
             !!lesson.classId &&
-            accessibleClassIds.includes(lesson.classId)
+            (accessibleClassIds.includes(lesson.classId) ||
+              defaultLiveStarterClassIds.includes(lesson.classId))
         )
         .map((lesson) => `${lesson.level}|${norm(lesson.title)}`)
     );
-  }, [lessons, accessibleClassIds]);
+  }, [lessons, accessibleClassIds, defaultLiveStarterClassIds]);
 
   const selectedLevelLessons = useMemo(() => {
   const normTitle = (t: unknown) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
