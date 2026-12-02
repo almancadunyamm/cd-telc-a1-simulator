@@ -70,6 +70,9 @@ export default function FinoRunner({
   const [matched, setMatched] = useState<string[]>([]);
   const [matchFlash, setMatchFlash] = useState<string | null>(null);
   const [placed, setPlaced] = useState<number[]>([]);
+  // Doğru çözülmüş adımlar: geri dönülünce çözülmüş hâliyle gösterilir, puan tekrar sayılmaz
+  const [doneSteps, setDoneSteps] = useState<Record<number, boolean>>({});
+  const [showNotes, setShowNotes] = useState(false);
 
   const step = steps[idx];
   const ex = step?.kind === "ex" ? step.ex : null;
@@ -94,8 +97,24 @@ export default function FinoRunner({
     setMatched([]);
     setMatchFlash(null);
     setPlaced([]);
+    setShowNotes(false);
     topRef.current?.scrollIntoView({ block: "start" });
-    if (step?.kind === "ex") {
+    if (step?.kind === "ex" && doneSteps[idx]) {
+      // Daha önce çözülmüş soru: çözülmüş hâlini göster
+      const e = step.ex;
+      setAnswered(true);
+      if (e.type === "match") setMatched(e.pairs.map((p) => p[0]));
+      else if (e.type === "build") {
+        const used: number[] = [];
+        tokens(e.answer).forEach((tok) => {
+          const k = buildTiles.findIndex((t, j) => t === tok && !used.includes(j));
+          if (k >= 0) used.push(k);
+        });
+        setPlaced(used);
+      } else setPicked(e.answer);
+      stopSpeaking();
+      setSpeaking(false);
+    } else if (step?.kind === "ex") {
       if (step.ex.type === "listen") say(step.ex.de);
       if (step.ex.type === "dialog") say(step.ex.line);
     } else {
@@ -123,6 +142,7 @@ export default function FinoRunner({
     setAnswered(true);
     setLastWrong(false);
     setPraise(PRAISE[(idx + mistakes) % PRAISE.length]);
+    setDoneSteps((d) => ({ ...d, [idx]: true }));
     if (isExam) setCorrect((c) => c + 1);
     const g = fullGerman(e);
     if (g) say(g);
@@ -158,6 +178,7 @@ export default function FinoRunner({
       if (next.length === ex.pairs.length) {
         setAnswered(true);
         setPraise(PRAISE[idx % PRAISE.length]);
+        setDoneSteps((d) => ({ ...d, [idx]: true }));
         if (isExam) setCorrect((c) => c + 1);
       }
     } else {
@@ -173,6 +194,11 @@ export default function FinoRunner({
     if (sentence === ex.answer) markCorrect(ex);
     else markWrong();
   }
+
+  function prev() {
+    if (idx > 0) setIdx(idx - 1);
+  }
+  const canGoBack = !isExam && idx > 0 && step?.kind !== "outro";
 
   function next() {
     if (idx < steps.length - 1) {
@@ -209,7 +235,7 @@ export default function FinoRunner({
       ? `Tebrikler! ${exam.questions.length} sorudan ${correct} doğru. Bu üniteyi bitirdin! 🏆`
       : `${exam.questions.length} sorudan ${correct} doğru. Geçmek için ${exam.passScore} doğru lazım. Durakları tekrar edip yeniden dene, yapabilirsin! 💪`;
   else if (ex) {
-    if (answered && !lastWrong) bubble = praise;
+    if (answered && !lastWrong) bubble = praise || "Bu soruyu çözmüştün. Devam edebilirsin.";
     else if (lastWrong) {
       if (isExam) {
         const ans = ex.type === "match" ? "" : ex.type === "build" ? ex.answer : ex.answer;
@@ -282,7 +308,17 @@ export default function FinoRunner({
           <div className="h-3 flex-1 overflow-hidden rounded-full bg-white shadow-inner">
             <div className="h-full rounded-full bg-orange-500 transition-all duration-500" style={{ width: `${progressPct}%` }} />
           </div>
-          <span className="shrink-0 text-xs font-black text-slate-500">{isExam ? "Sınav" : station?.emoji}</span>
+          {!isExam && station && step?.kind === "ex" ? (
+            <button
+              type="button"
+              onClick={() => setShowNotes(true)}
+              className="shrink-0 rounded-full bg-white px-3 py-2 text-xs font-black text-blue-700 shadow-sm hover:bg-blue-50"
+            >
+              📖 Notlar
+            </button>
+          ) : (
+            <span className="shrink-0 text-xs font-black text-slate-500">{isExam ? "Sınav" : station?.emoji}</span>
+          )}
         </div>
 
         {/* Fino */}
@@ -550,13 +586,23 @@ export default function FinoRunner({
         </div>
 
         {/* Alt düğme */}
-        <div className="sticky bottom-0 -mx-4 mt-6 border-t border-orange-100 bg-orange-50/95 px-4 py-3 backdrop-blur">
+        <div className="sticky bottom-0 -mx-4 mt-6 flex gap-2 border-t border-orange-100 bg-orange-50/95 px-4 py-3 backdrop-blur">
+          {canGoBack && (
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Bir önceki adıma dön"
+              className="min-h-14 shrink-0 rounded-2xl border-2 border-orange-200 bg-white px-4 text-base font-black text-orange-600 hover:bg-orange-50"
+            >
+              ← Geri
+            </button>
+          )}
           {ex && ex.type === "build" && !answered ? (
             <button
               type="button"
               disabled={placed.length === 0}
               onClick={checkBuild}
-              className="min-h-14 w-full rounded-2xl bg-orange-500 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-orange-600 disabled:opacity-40"
+              className="min-h-14 flex-1 rounded-2xl bg-orange-500 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-orange-600 disabled:opacity-40"
             >
               Kontrol et
             </button>
@@ -564,7 +610,7 @@ export default function FinoRunner({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-14 w-full rounded-2xl bg-emerald-600 px-5 py-3 text-base font-black text-white shadow-sm hover:bg-emerald-700"
+              className="min-h-14 flex-1 rounded-2xl bg-emerald-600 px-5 py-3 text-base font-black text-white shadow-sm hover:bg-emerald-700"
             >
               {step.kind === "examResult" && !passed ? "Yola dön" : "Devam et"}
             </button>
@@ -573,13 +619,57 @@ export default function FinoRunner({
               type="button"
               disabled={!canContinue}
               onClick={next}
-              className="min-h-14 w-full rounded-2xl bg-orange-500 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-orange-600 disabled:opacity-40"
+              className="min-h-14 flex-1 rounded-2xl bg-orange-500 px-5 py-3 text-base font-black text-white shadow-sm transition hover:bg-orange-600 disabled:opacity-40"
             >
               {step?.kind === "examIntro" ? "Sınava başla" : step?.kind === "intro" || step?.kind === "rule" ? "Anladım, devam" : "Devam"}
             </button>
           )}
         </div>
       </div>
+      {showNotes && station && (
+        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-slate-900/40" onClick={() => setShowNotes(false)}>
+          <div
+            className="max-h-[80vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label="Durak notları"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-lg font-black text-slate-900">📖 {station.title}: notlar</p>
+              <button type="button" onClick={() => setShowNotes(false)} className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-black text-slate-600">
+                Kapat
+              </button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {station.words.map((w) => (
+                <button
+                  key={w.de}
+                  type="button"
+                  onClick={() => say(w.de, w.audio)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-2.5 text-left hover:bg-orange-50"
+                >
+                  <span lang="de" className="font-black text-slate-900">🔊 {w.de}</span>
+                  <span className="text-right text-sm text-slate-500">{w.tr}</span>
+                </button>
+              ))}
+            </div>
+            {station.rule && (
+              <div className="mt-4 rounded-2xl border border-blue-100 p-3">
+                <p className="text-sm font-black text-blue-700">📘 {station.rule.title}</p>
+                <div className="mt-2 divide-y divide-slate-100">
+                  {station.rule.rows.map(([de, trx]) => (
+                    <p key={de} className="flex justify-between gap-3 py-1.5 text-sm">
+                      <span lang="de" className="font-black text-blue-800">{de}</span>
+                      <span className="text-right text-slate-600">{trx}</span>
+                    </p>
+                  ))}
+                </div>
+                {station.rule.note && <p className="mt-2 text-xs font-semibold text-slate-500">💡 {station.rule.note}</p>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
