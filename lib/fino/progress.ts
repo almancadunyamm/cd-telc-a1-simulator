@@ -9,6 +9,8 @@ import { supabase } from "@/lib/supabase";
 export type FinoProgressMap = Record<string, { stars: number; score?: number | null }>;
 
 const LOCAL_KEY = (u: string) => `fino_progress_${u}`;
+/** Adım kimliğinden seviye: "a2-u3-s1" → "A2" */
+const levelOf = (id: string) => (id.split("-")[0] || "a1").toUpperCase();
 
 function readLocal(username: string): FinoProgressMap {
   try {
@@ -23,7 +25,8 @@ function writeLocal(username: string, map: FinoProgressMap) {
   } catch {}
 }
 
-export function useFinoProgress(username: string, level = "A1") {
+// Tüm seviyelerin ilerlemesi tek haritada tutulur (adım kimlikleri seviyeye özgüdür).
+export function useFinoProgress(username: string) {
   const [progress, setProgress] = useState<FinoProgressMap>({});
   const [loaded, setLoaded] = useState(false);
   const progressRef = useRef<FinoProgressMap>({});
@@ -38,8 +41,7 @@ export function useFinoProgress(username: string, level = "A1") {
       const { data, error } = await supabase
         .from("fino_progress")
         .select("station_id, stars, score")
-        .eq("username", username)
-        .eq("level", level);
+        .eq("username", username);
       if (!alive) return;
       if (!error && data) {
         const merged: FinoProgressMap = { ...local };
@@ -51,7 +53,7 @@ export function useFinoProgress(username: string, level = "A1") {
         const missing = Object.entries(local).filter(([id]) => !data.some((r: any) => r.station_id === id));
         if (missing.length > 0) {
           await supabase.from("fino_progress").upsert(
-            missing.map(([id, v]) => ({ username, level, station_id: id, stars: v.stars, score: v.score ?? null })),
+            missing.map(([id, v]) => ({ username, level: levelOf(id), station_id: id, stars: v.stars, score: v.score ?? null })),
             { onConflict: "username,level,station_id" }
           );
         }
@@ -63,7 +65,7 @@ export function useFinoProgress(username: string, level = "A1") {
     return () => {
       alive = false;
     };
-  }, [username, level]);
+  }, [username]);
 
   const complete = useCallback(
     async (stationId: string, stars: number, score?: number) => {
@@ -79,11 +81,11 @@ export function useFinoProgress(username: string, level = "A1") {
       await supabase
         .from("fino_progress")
         .upsert(
-          { username, level, station_id: stationId, stars, score: score ?? null, completed_at: new Date().toISOString() },
+          { username, level: levelOf(stationId), station_id: stationId, stars, score: score ?? null, completed_at: new Date().toISOString() },
           { onConflict: "username,level,station_id" }
         );
     },
-    [username, level]
+    [username]
   );
 
   return { progress, loaded, complete };

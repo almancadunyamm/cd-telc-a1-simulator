@@ -2653,17 +2653,22 @@ useEffect(() => {
   const finoUsername = String(currentUser?.username || (currentUsername !== "guest" ? currentUsername : "") || "")
     .trim()
     .toLowerCase();
-  const { progress: finoProgress, complete: completeFino } = useFinoProgress(finoUsername, "A1");
-  const finoInfo = finoNextStep(finoProgress);
+  const { progress: finoProgress, complete: completeFino } = useFinoProgress(finoUsername);
+  // Fino seviyesi: panelde seçili seviye A2 ise A2 yolu, değilse A1 yolu (sekmede değiştirilebilir)
+  const [finoLevel, setFinoLevel] = useState<"A1" | "A2">("A1");
+  useEffect(() => {
+    setFinoLevel(selectedLevel === "A2" ? "A2" : "A1");
+  }, [selectedLevel]);
+  const finoInfo = finoNextStep(finoProgress, finoLevel);
   const [finoAutoStart, setFinoAutoStart] = useState(false);
-  function openFinoLesson(lessonNo: number) {
+  function openFinoLesson(lessonNo: number, lessonLevel: "A1" | "A2" = "A1") {
     const lesson = lessons.find(
       (l) =>
-        l.level === "A1" &&
+        l.level === lessonLevel &&
         l.contentType === "digitalPackage" &&
         Number(String(l.title).match(/^\s*(\d+)/)?.[1]) === lessonNo
     );
-    setSelectedLevel("A1");
+    setSelectedLevel(lessonLevel);
     // Paketinde açık değilse dersi doğrudan açma; liste kilitli hâliyle görünür
     const lessonOpen =
       !!lesson &&
@@ -5461,7 +5466,7 @@ const isOpen =
           ? finoInfo.doneCount === 0
             ? "Benimle adım adım Almanca öğren!"
             : `Sıradaki durağın: ${finoInfo.title}`
-          : "A1 yolunu tamamladın! A2 yakında 🏆"}
+          : `${finoInfo.unit.level} yolunu tamamladın! 🏆`}
       </p>
       <div className="mt-2 flex items-center gap-2">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/30">
@@ -7133,6 +7138,8 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     onOpenLesson={openFinoLesson}
     autoStart={finoAutoStart}
     onAutoStartHandled={() => setFinoAutoStart(false)}
+    level={finoLevel}
+    onLevelChange={setFinoLevel}
   />
 )}
 {activeDashboardTab === "wordgame" && (

@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
-import { FINO_UNITS, allSteps, unitSteps } from "@/lib/fino/units";
+import { FINO_LEVELS, FINO_UNITS, allSteps, unitSteps, unitsOf, type FinoLevel } from "@/lib/fino/units";
 import type { FinoProgressMap } from "@/lib/fino/progress";
 import FinoRunner from "./FinoRunner";
 
 // Fino ile Öğren: duraklardan oluşan yol + durak oynatıcı.
 // Bir durak, öncekiler bitince açılır; ünite sonunda sınav vardır.
 
-export function finoNextStep(progress: FinoProgressMap) {
-  for (const unit of FINO_UNITS) {
+export function finoNextStep(progress: FinoProgressMap, level: FinoLevel = "A1") {
+  const units = unitsOf(level);
+  for (const unit of units) {
     const steps = unitSteps(unit);
     const doneCount = steps.filter((s) => progress[s.id]).length;
     const next = steps.find((s) => !progress[s.id]);
@@ -19,7 +20,7 @@ export function finoNextStep(progress: FinoProgressMap) {
       return { unit, next, title, doneCount, total: steps.length };
     }
   }
-  const last = FINO_UNITS[FINO_UNITS.length - 1];
+  const last = units[units.length - 1];
   return { unit: last, next: null, title: "", doneCount: unitSteps(last).length, total: unitSteps(last).length };
 }
 
@@ -31,20 +32,24 @@ export default function FinoTab({
   onOpenLesson,
   autoStart,
   onAutoStartHandled,
+  level,
+  onLevelChange,
 }: {
   progress: FinoProgressMap;
   onComplete: (stepId: string, stars: number, score?: number) => void;
-  onOpenLesson?: (lessonNo: number) => void;
+  onOpenLesson?: (lessonNo: number, level: FinoLevel) => void;
   autoStart?: boolean;
   onAutoStartHandled?: () => void;
+  level: FinoLevel;
+  onLevelChange: (level: FinoLevel) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [lockedMsg, setLockedMsg] = useState("");
-  const info = finoNextStep(progress);
+  const info = finoNextStep(progress, level);
   const [expanded, setExpanded] = useState<string[]>([]);
   const isExpanded = (unitId: string) => unitId === info.unit.id || expanded.includes(unitId);
   // Kilit sırası tüm ünitelerde tek: bir adım, kendinden önceki adım bitince açılır
-  const sequence = allSteps();
+  const sequence = allSteps(level);
   const isUnlocked = (id: string) => {
     const i = sequence.findIndex((s) => s.id === id);
     return i <= 0 || !!progress[sequence[i - 1].id];
@@ -99,12 +104,33 @@ export default function FinoTab({
                   // Geçmişte geri gitmeden kapat (geri adımı sekmeyi yeniden değiştirmesin)
                   window.history.replaceState({ ...(window.history.state || {}), finoStep: undefined }, "");
                   setOpenId(null);
-                  onOpenLesson(n);
+                  onOpenLesson(n, openUnit.level as FinoLevel);
                 }
               : undefined
           }
         />
       )}
+
+      {/* Seviye seçimi */}
+      <div className="mb-3 flex gap-2" role="tablist" aria-label="Seviye">
+        {FINO_LEVELS.map((lv) => (
+          <button
+            key={lv}
+            type="button"
+            role="tab"
+            aria-selected={level === lv}
+            onClick={() => {
+              setLockedMsg("");
+              onLevelChange(lv);
+            }}
+            className={`rounded-full px-5 py-2 text-sm font-black transition ${
+              level === lv ? "bg-orange-500 text-white shadow" : "border border-slate-200 bg-white text-slate-600 hover:bg-orange-50"
+            }`}
+          >
+            {lv}
+          </button>
+        ))}
+      </div>
 
       {/* Başlık kartı */}
       <div className="rounded-3xl bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 p-5 text-white shadow-lg">
@@ -129,7 +155,9 @@ export default function FinoTab({
             {info.doneCount === 0 ? "▶ Başla" : `▶ Devam et: ${info.title}`}
           </button>
         ) : (
-          <p className="mt-4 text-sm font-black">🏆 A1 yolunu tamamladın! A2 yolu çok yakında.</p>
+          <p className="mt-4 text-sm font-black">
+            🏆 {level} yolunu tamamladın! {level === "A1" ? "Sıradaki durak: A2 yolu." : "B1 yolu çok yakında."}
+          </p>
         )}
       </div>
 
@@ -138,7 +166,7 @@ export default function FinoTab({
       )}
 
       {/* Yol: üniteler */}
-      {FINO_UNITS.map((unit) => {
+      {unitsOf(level).map((unit) => {
         const steps = unitSteps(unit);
         const doneN = steps.filter((x) => progress[x.id]).length;
         const unitDone = doneN === steps.length;
@@ -227,10 +255,12 @@ export default function FinoTab({
         );
       })}
 
-      <div className="mx-auto mt-8 max-w-sm rounded-3xl border-2 border-dashed border-slate-200 bg-white/60 p-4 text-center">
-        <p className="text-sm font-black text-slate-400">🔒 A2 yolu</p>
-        <p className="text-xs text-slate-400">Çok yakında</p>
-      </div>
+      {level === "A2" && (
+        <div className="mx-auto mt-8 max-w-sm rounded-3xl border-2 border-dashed border-slate-200 bg-white/60 p-4 text-center">
+          <p className="text-sm font-black text-slate-400">🔒 B1 yolu</p>
+          <p className="text-xs text-slate-400">Çok yakında</p>
+        </div>
+      )}
     </section>
   );
 }
