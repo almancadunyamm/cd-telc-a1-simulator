@@ -2889,7 +2889,25 @@ const pendingOrders =
     );
   }
 
+  // Canlı öğrencinin kendi canlı sınıfında aynı başlıklı bir ders varsa, ortak
+  // dijital başlangıç havuzundaki kopyası listede ikinci kez gösterilmez
+  // (örn. B1 dijital dersleri B1 canlı kurs derslerinden kopyalanmıştır).
+  const accessibleLiveLessonTitles = useMemo(() => {
+    const norm = (t: unknown) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return new Set(
+      lessons
+        .filter(
+          (lesson) =>
+            lesson.contentType === "liveClass" &&
+            !!lesson.classId &&
+            accessibleClassIds.includes(lesson.classId)
+        )
+        .map((lesson) => `${lesson.level}|${norm(lesson.title)}`)
+    );
+  }, [lessons, accessibleClassIds]);
+
   const selectedLevelLessons = useMemo(() => {
+  const normTitle = (t: unknown) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
   return lessons.filter((lesson) => {
     if (lesson.level !== selectedLevel) return false;
 
@@ -2902,7 +2920,10 @@ const pendingOrders =
 
     if (hasAnyLiveCourseOrder) {
   const lessonPackage = lesson.packageType || "starter";
-  const isDigitalStarterLesson = isDigitalLesson && lessonPackage === "starter";
+  const isDigitalStarterLesson =
+    isDigitalLesson &&
+    lessonPackage === "starter" &&
+    !accessibleLiveLessonTitles.has(`${lesson.level}|${normTitle(lesson.title)}`);
   const isAccessibleLiveLessonAnyPackage = isLiveLesson && hasClassAccess;
   return (
     isDigitalStarterLesson ||
@@ -2923,6 +2944,7 @@ const pendingOrders =
   accessibleClassIds,
   hasAnyLiveCourseOrder,
   defaultLiveStarterClassIds,
+  accessibleLiveLessonTitles,
 ]);
 
   const visibleLessons = useMemo(() => {

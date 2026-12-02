@@ -213,9 +213,15 @@ const getAccessSummary = (student: User): AccessSummary => {
       let label: string;
       if (liveLevels.has(l)) {
         label = "Canlı kurs";
+        const norm = (t: unknown) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const liveTitles = new Set(
+          pool
+            .filter((x) => x.content_type === "liveClass" && classIds.has(x.class_id))
+            .map((x) => norm(x.title))
+        );
         open = pool.filter(
           (x) =>
-            (isDigital(x) && pkgOf(x) === "starter") ||
+            (isDigital(x) && pkgOf(x) === "starter" && !liveTitles.has(norm(x.title))) ||
             (x.content_type === "liveClass" && classIds.has(x.class_id) && pkgOf(x) !== "master") ||
             (x.content_type === "liveClass" && pkgOf(x) === "starter" && defaultLiveIds.has(x.class_id))
         );
