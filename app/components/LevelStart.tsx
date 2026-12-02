@@ -39,49 +39,74 @@ const EXAM_COLOR: Record<string, string> = {
 export default function LevelStart() {
   const [level, setLevel] = useState<Lvl | null>(null);
 
+  const theme = LEVELS.find((l) => l.lvl === level);
+
+  // Adım göstergesi: 1 Seviye → 2 Sınav → 3 Başla
+  const Steps = () => (
+    <ol className="mx-auto flex max-w-md items-center justify-center gap-2 text-xs font-black">
+      {["Seviye", "Sınav", "Başla"].map((label, i) => {
+        const step = i + 1;
+        const current = level ? 2 : 1;
+        const done = step < current;
+        const active = step === current;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                done ? "bg-emerald-500 text-white" : active ? "bg-slate-950 text-white" : "bg-slate-200 text-slate-500"
+              }`}
+            >
+              {done ? "✓" : step}
+            </span>
+            <span className={active ? "text-slate-900" : "text-slate-400"}>{label}</span>
+            {step < 3 && <span className="h-px w-6 bg-slate-300 sm:w-10" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+
   return (
     <div className="mx-auto mt-6 max-w-4xl rounded-[2rem] border border-slate-200 bg-white/85 p-5 shadow-[0_30px_90px_-30px_rgba(37,99,235,0.45)] backdrop-blur-xl sm:p-8">
       <p className="text-center text-xs font-black uppercase tracking-[0.2em] text-blue-600">Kayıt olmadan ücretsiz dene</p>
-      <h2 className="mt-1 text-center text-2xl font-black text-slate-950 sm:text-3xl">
-        <span className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 align-middle text-base text-white">1</span>
-        Seviyeni seç
-      </h2>
-
-      <div className="mt-5 grid grid-cols-3 gap-3">
-        {LEVELS.map((l) => {
-          const active = level === l.lvl;
-          return (
-            <button
-              key={l.lvl}
-              type="button"
-              onClick={() => setLevel(l.lvl)}
-              aria-pressed={active}
-              className={`rounded-3xl border-2 px-2 py-4 text-center transition sm:py-6 ${
-                active ? `${l.on} border-transparent shadow-lg ring-4` : `border-slate-200 bg-white text-slate-900 ${l.off}`
-              }`}
-            >
-              <span className="block text-3xl font-black sm:text-4xl">{l.lvl}</span>
-              <span className={`mt-1 block text-xs font-bold sm:text-sm ${active ? "opacity-90" : "text-slate-500"}`}>{l.label}</span>
-            </button>
-          );
-        })}
+      <div className="mt-3">
+        <Steps />
       </div>
 
-      {!level && (
-        <p className="mt-4 text-center text-sm text-slate-500">
-          Seviyeni bilmiyor musun?{" "}
-          <a href="/almanca-seviye-tespit-sinavi" className="font-black text-blue-600 hover:underline">
-            🎯 Ücretsiz seviye testi
-          </a>
-        </p>
-      )}
-
-      {level && (
-        <div className="mt-8">
-          <h2 className="text-center text-2xl font-black text-slate-950 sm:text-3xl">
-            <span className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 align-middle text-base text-white">2</span>
-            Sınavını seç
-          </h2>
+      {!level ? (
+        <div key="step1" className="animate-[fadeIn_.25s_ease-out]">
+          <h2 className="mt-5 text-center text-2xl font-black text-slate-950 sm:text-3xl">Seviyeni seç</h2>
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            {LEVELS.map((l) => (
+              <button
+                key={l.lvl}
+                type="button"
+                onClick={() => setLevel(l.lvl)}
+                className={`rounded-3xl border-2 border-slate-200 bg-white px-2 py-4 text-center text-slate-900 transition hover:-translate-y-0.5 hover:shadow-md sm:py-6 ${l.off}`}
+              >
+                <span className="block text-3xl font-black sm:text-4xl">{l.lvl}</span>
+                <span className="mt-1 block text-xs font-bold text-slate-500 sm:text-sm">{l.label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-center text-sm text-slate-500">
+            Seviyeni bilmiyor musun?{" "}
+            <a href="/almanca-seviye-tespit-sinavi" className="font-black text-blue-600 hover:underline">
+              🎯 Ücretsiz seviye testi
+            </a>
+          </p>
+        </div>
+      ) : (
+        <div key="step2" className="animate-[fadeIn_.25s_ease-out]">
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setLevel(null)} className="text-sm font-bold text-slate-500 hover:text-slate-900">
+              ← Seviyeyi değiştir
+            </button>
+            <span className={`rounded-full px-3 py-1 text-sm font-black ring-2 ${theme?.on || ""}`}>
+              {level} · {theme?.label}
+            </span>
+          </div>
+          <h2 className="mt-3 text-center text-2xl font-black text-slate-950 sm:text-3xl">Hangi sınava hazırlanıyorsun?</h2>
           {CHOICES[level].length === 0 ? (
             <div className="mx-auto mt-5 max-w-xl rounded-3xl border-2 border-dashed border-yellow-300 bg-yellow-50 p-6 text-center">
               <p className="text-4xl">🛠️</p>
@@ -99,31 +124,29 @@ export default function LevelStart() {
             </div>
           ) : (
             <>
-          <p className="mt-1 text-center text-sm text-slate-600">
-            Teil 1 çalışma sayfasını indir, ilk 2 soruyu hemen dene. Devamı için ücretsiz kayıt yeterli.
-          </p>
-          <div className={`mt-5 grid gap-3 ${CHOICES[level].length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
-            {CHOICES[level].map((c) => (
-              <a
-                key={c.key}
-                href={c.href}
-                className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-              >
-                <div className={`bg-gradient-to-r ${EXAM_COLOR[c.key]} px-5 py-4 text-white`}>
-                  <p className="text-xs font-black uppercase tracking-widest opacity-80">{level}</p>
-                  <p className="text-2xl font-black">{c.name}</p>
-                  <p className="text-xs font-semibold opacity-90">{c.full}</p>
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <p lang="de" className="font-black text-slate-900">{c.part}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{c.note}</p>
-                  <span className="mt-4 inline-flex items-center justify-center rounded-full bg-blue-600 px-4 py-2.5 text-sm font-black text-white transition group-hover:bg-blue-700">
-                    ▶ Teil 1&apos;i ücretsiz dene
-                  </span>
-                </div>
-              </a>
-            ))}
-          </div>
+              <p className="mt-1 text-center text-sm text-slate-600">
+                Seçince Teil 1 açılır: çalışma sayfasını indir, ilk 2 soruyu hemen dene.
+              </p>
+              <div className={`mt-5 grid gap-3 ${CHOICES[level].length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+                {CHOICES[level].map((c) => (
+                  <a
+                    key={c.key}
+                    href={c.href}
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+                  >
+                    <div className={`bg-gradient-to-r ${EXAM_COLOR[c.key]} px-5 py-5 text-white`}>
+                      <p className="text-3xl font-black">{c.name}</p>
+                      <p className="text-xs font-semibold opacity-90">{c.full}</p>
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <p lang="de" className="text-sm font-black text-slate-900">{c.part}</p>
+                      <span className="mt-4 inline-flex items-center justify-center rounded-full bg-blue-600 px-4 py-2.5 text-sm font-black text-white transition group-hover:bg-blue-700">
+                        Başla →
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
             </>
           )}
           <p className="mt-5 text-center text-xs text-slate-500">
