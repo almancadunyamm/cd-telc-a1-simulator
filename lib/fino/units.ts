@@ -5,6 +5,7 @@ import { a1Unit9, a1Unit10, a1Unit11, a1Unit12 } from "./a1-units-9-12";
 import { a2Unit1, a2Unit2, a2Unit3, a2Unit4 } from "./a2-units-1-4";
 import { a2Unit5, a2Unit6, a2Unit7, a2Unit8 } from "./a2-units-5-8";
 import { a2Unit9, a2Unit10, a2Unit11, a2Unit12 } from "./a2-units-9-12";
+import { b1Unit1, b1Unit2, b1Unit3, b1Unit4, b1Unit5, b1Unit6 } from "./b1-units-1-6";
 import { b1Unit7, b1Unit8, b1Unit9, b1Unit10, b1Unit11, b1Unit12 } from "./b1-units-7-12";
 import type { FinoUnit } from "./types";
 
@@ -39,7 +40,13 @@ export const FINO_UNITS: FinoUnit[] = [
   a2Unit10,
   a2Unit11,
   a2Unit12,
-  // B1: kurs devam ediyor; Ünite 1–6 (dersler 1–18) eklenecek, Ünite 12 derslerle büyüyecek
+  // B1: "B1 Kursu 2026" devam ediyor; Ünite 12 yeni derslerle büyüyecek
+  b1Unit1,
+  b1Unit2,
+  b1Unit3,
+  b1Unit4,
+  b1Unit5,
+  b1Unit6,
   b1Unit7,
   b1Unit8,
   b1Unit9,
