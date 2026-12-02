@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import SampleQuestion from "./SampleQuestion";
 import { EXAM_CHOICES, LEVEL_LABEL, registerHref, type Lvl } from "./samples";
+import { MASKOT } from "@/lib/maskot";
 
 const LEVELS: Lvl[] = ["A1", "A2", "B1"];
 const STEP_LABELS = ["Seviye", "Sınav", "Alıştırma"];
@@ -103,9 +104,36 @@ export default function HomeHero() {
             Almanca öğren.
             <span className="block text-[#224DE2]">Sınavına hazırlan.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
-            A1, A2 ve B1 için video dersler ve sınav alıştırmalarıyla kendi hızında çalış.
-          </p>
+          {/* Maskot: sistemi birkaç cümleyle anlatır */}
+          <div className="mt-5 flex max-w-xl items-end gap-3">
+            <style>{`
+              @keyframes home-fox-wave {
+                0% { transform: rotate(0deg) translateY(0); }
+                15% { transform: rotate(-8deg) translateY(-6px); }
+                30% { transform: rotate(7deg) translateY(-3px); }
+                45% { transform: rotate(-6deg) translateY(-5px); }
+                60% { transform: rotate(4deg) translateY(-1px); }
+                100% { transform: rotate(0deg) translateY(0); }
+              }
+              .home-fox { animation: home-fox-wave 1.4s ease-in-out 0.3s 1 both; transform-origin: 50% 90%; }
+              @media (prefers-reduced-motion: reduce) { .home-fox { animation: none; } }
+            `}</style>
+            <img
+              src={MASKOT.foxImage}
+              alt={MASKOT.foxAlt}
+              width={96}
+              height={104}
+              draggable={false}
+              className="home-fox h-20 w-auto shrink-0 select-none sm:h-24"
+            />
+            <div className="relative mb-2 min-w-0 flex-1 rounded-3xl border border-[#DCE4F5] bg-white px-4 py-3 shadow-[0_12px_30px_-20px_rgba(18,29,52,0.4)]">
+              <span aria-hidden className="absolute -left-2 bottom-4 h-4 w-4 rotate-45 border-b border-l border-[#DCE4F5] bg-white" />
+              <p className="text-[15px] font-semibold leading-snug text-slate-700 sm:text-base">
+                <span className="font-black text-[#224DE2]">Hallo!</span> A1, A2 ve B1 için video derslerle öğren,
+                sınav alıştırmalarıyla hazırlan. Her gün seni küçük görevlerle ben karşılayacağım. Kayıt ücretsiz!
+              </p>
+            </div>
+          </div>
 
           <div className="mt-6 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-5 shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:p-7">
             {/* Adım göstergesi */}

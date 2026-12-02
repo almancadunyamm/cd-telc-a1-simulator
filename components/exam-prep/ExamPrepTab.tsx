@@ -197,12 +197,7 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
       {/* Başlık + seviye seçimi */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="text-sm font-black uppercase tracking-widest text-blue-600">Sınav Hazırlık</p>
-          <h2 className="mt-2 text-2xl font-black text-slate-900">{level} sınav formatı çalışmaları</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Gireceğin sınavı seç; gerçek sınavdaki Lesen bölümüyle birebir aynı formatta alıştırmalar çöz. Amaç: sınav
-            günü soru tiplerini ezbere tanıman.
-          </p>
+          <h2 className="text-2xl font-black text-slate-900">{level} sınav formatı çalışmaları</h2>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {(["A1", "A2", "B1"] as const).map((lvl) => {
@@ -333,9 +328,6 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
             <div className="mt-6 rounded-3xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50 p-5">
               <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Yeni · Hören</p>
               <h3 className="mt-1 text-lg font-black text-slate-900">🎧 Dinleme (Hören) alıştırmaları</h3>
-              <p className="mt-1 text-sm leading-6 text-slate-600">
-                Resmî sınav kaydını burada dinle, soruları aynı sayfada çöz; puanın ve Türkçe açıklamalar anında gelsin.
-              </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {levelExams
                   .filter((e) => e.ready && e.hoeren && e.hoeren.length > 0)
@@ -393,10 +385,6 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
               {exam.hoeren && exam.hoeren.length > 0 && (
                 <div className="mt-8">
                   <h3 className="text-lg font-black text-slate-900">🎧 Hören – resmî sınav kaydıyla</h3>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    Goethe-Institut&apos;un resmî Hören kaydını burada dinle, soruları aynı anda sistemde çöz. Sonuç ve Türkçe
-                    açıklamalar anında gelir.
-                  </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {exam.hoeren.map((h, i) => {
                       const best = progress[h.id];

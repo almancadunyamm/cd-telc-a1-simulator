@@ -268,14 +268,14 @@ function isLiveCourseSlug(slug?: string) {
 // Bölüme girince tilkinin söylediği kısa yönlendirme
 const SECTION_TIPS: Record<string, string> = {
   lessons: "Bugünkü dersini aç ve videoyu sonuna kadar izle. Sonra dersin çalışma sayfasını çözmeyi unutma!",
-  materials: "Bugünkü dersin çalışma sayfasını indir, çöz ve cevaplarını kontrol et.",
-  vocabulary: "Sıradaki temayı seç ve Ustalık Testini çöz. Temayı geçince bir sonraki açılır.",
+  materials: "Ders PDF'leri ve çalışma sayfaları burada. Bugünkü dersin sayfasını indir, çöz ve cevaplarını kontrol et.",
+  vocabulary: "Sıradaki temayı seç ve Ustalık Testini çöz: 15 soru, 3 can. En az 11 doğru yaparsan sonraki tema açılır.",
   wordgame: "Bir tema seç ve bir tur oyna. Her doğru kelime seni bir sonraki rozete yaklaştırır!",
-  speaking: "Bugünkü konuşma görevini aç, Almanca cevabını sesli kaydet ve gönder.",
-  examprep: "Bir sınav ve bölüm seç, alıştırmayı çöz. Takıldığın yerde video derse göz at.",
+  speaking: "Partnerinle her gün kısa bir konuşma yap: biri Türkçesini söyler, diğeri Almancasını. Görevi bitirince ikiniz de bildirin, seviye böyle açılır.",
+  examprep: "Gireceğin sınavı seç ve gerçek sınavla aynı formattaki alıştırmaları çöz. Hören'de resmî kaydı dinleyip soruları burada cevaplayabilirsin.",
   classleague: "Sınıfındaki yerini gör. Ustalık testlerini çözdükçe yukarı çıkarsın!",
   exams: "Deneme sınavını gerçek sınav gibi çöz: süreyi başlat ve ara verme.",
-  progress: "Burada ne kadar ilerlediğini görürsün. Eksik kalan bölüme dokunup devam et.",
+  progress: "Ustalık, Kelime Arenası ve Konuşma Kulübü'nde ne kadar ilerlediğini burada görürsün. Eksik kalan bölüme dokunup devam et.",
   settings: "Profil bilgilerini ve şifreni buradan güncelleyebilirsin.",
 };
 
@@ -1671,25 +1671,6 @@ const masteryBadgeTitle =
     : completedThemeCount >= 3
     ? "Tema Avcısı"
     : "Başlangıç Yolcusu";
-const fallbackMasteryLeaders = [
-  { name: "Ahmet Çelik", badge: "TELC Şampiyonu", type: "Canlı Sınıf", themes: 12 },
-  { name: "Ayfer Kılıç", badge: "Süper Usta", type: "Canlı Sınıf", themes: 9 },
-  { name: "Mehmet Yılmaz", badge: "Kelime Ustası", type: "Dijital", themes: 6 },
-  { name: "Zeynep Demir", badge: "Tema Avcısı", type: "Canlı Sınıf", themes: 3 },
-  { name: "Elif Kaya", badge: "Tema Avcısı", type: "Dijital", themes: 3 },
-  { name: "Hasan Aydın", badge: "Başlangıç Yolcusu", type: "Dijital", themes: 2 },
-  { name: "Merve Şahin", badge: "Başlangıç Yolcusu", type: "Canlı Sınıf", themes: 1 },
-  { name: "Yusuf Arslan", badge: "Başlangıç Yolcusu", type: "Dijital", themes: 1 },
-];
-
-const [realMasteryLeaders, setRealMasteryLeaders] = useState<
-  { name: string; badge: string; type: string; themes: number }[]
->([]);
-
-const masteryLeaders = [
-  ...realMasteryLeaders,
-  ...fallbackMasteryLeaders,
-].slice(0, 8);
 const getMasteryBadgeByThemeCount = (themeCount: number) => {
   if (themeCount >= 12) return "TELC Şampiyonu";
   if (themeCount >= 9) return "Süper Usta";
@@ -1714,75 +1695,6 @@ const remainingThemesForBadge = Math.max(
   nextBadgeTarget - completedThemeCount
 );
 
-useEffect(() => {
-  async function loadRealMasteryLeaders() {
-    const { data, error } = await supabase
-      .from("mastery_progress")
-      .select("username, theme_id, level, status")
-      .eq("level", selectedMasteryLevel)
-.eq("status", "completed");
-
-    if (error) {
-      console.log("Ustalık liderleri yüklenemedi:", error);
-      return;
-    }
-
-    const grouped: Record<string, Set<number>> = {};
-
-    (data || []).forEach((item: any) => {
-      const key = String(item.username || "")
-        .trim()
-        .toLowerCase();
-
-      if (!key || key === "guest") return;
-
-      if (!grouped[key]) {
-        grouped[key] = new Set<number>();
-      }
-
-      grouped[key].add(Number(item.theme_id));
-    });
-
-    const studentKeys = Object.keys(grouped);
-
-    const { data: usersForLeaders } = await supabase
-      .from("users")
-      .select("email, name")
-      .in("email", studentKeys);
-
-    const userNameMap: Record<string, string> = {};
-
-    (usersForLeaders || []).forEach((user: any) => {
-      const emailKey = String(user.email || "").trim().toLowerCase();
-      const fullName = String(user.name || "").trim();
-
-      if (emailKey) userNameMap[emailKey] = fullName;
-    });
-
-    const leaders = Object.entries(grouped)
-      .map(([key, themeSet]) => {
-        const themeCount = themeSet.size;
-
-        const displayName =
-          userNameMap[key] && userNameMap[key].length > 0 && !userNameMap[key].includes("@")
-            ? userNameMap[key]
-            : key; // isim bulunamazsa student_key'i göster, debug içingit add .
-
-        return {
-          name: displayName,
-          themes: themeCount,
-          badge: getMasteryBadgeByThemeCount(themeCount),
-          type: themeCount >= 7 ? "Canlı Sınıf" : "Dijital",
-        };
-      })
-      .sort((a, b) => b.themes - a.themes)
-      .slice(0, 8);
-
-    setRealMasteryLeaders(leaders);
-  }
-
-  loadRealMasteryLeaders();
-}, [selectedMasteryLevel]);
 useEffect(() => {
   async function loadMasteryProgress() {
     const username = String(currentUser?.username || currentUsername || "")
@@ -5997,10 +5909,6 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
               <h2 className="mt-1 text-2xl font-black leading-tight sm:text-3xl">{speakingTheme.title}</h2>
             </div>
           </div>
-          <p className="relative mt-4 max-w-2xl text-sm leading-6 text-white/80">
-            Partner bulur, her gün arayıp kısa konuşma yaparsın. Dinleyici Türkçe söyler → Sen Almancasını söylersin.
-            Görev tamamlanınca <strong className="text-white">ikisi de bildirim</strong> atar. Bildirimlere göre seviye açılır.
-          </p>
           <div className="relative mt-5 flex flex-wrap gap-2 text-xs font-black">
             {[
               speakingIsSplit
@@ -7165,18 +7073,10 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
   <section className="mb-8">
     <div className="rounded-[2rem] bg-gradient-to-br from-emerald-50 via-blue-50 to-indigo-50 px-3 py-6 sm:px-6">
       <div>
-        <p className="text-sm font-black uppercase tracking-widest text-emerald-700">
-          Kelime & Ustalık Testleri
-        </p>
-
-        <h2 className="mt-3 text-3xl font-black text-slate-900">
+        <h2 className="text-3xl font-black text-slate-900">
   🏆 {selectedMasteryLevel} Ustalık Yolculuğu
 </h2>
 
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-          Bir sonraki temanın kilidini açmak için Ustalık Testini geç! Her temada 15 soru
-          gelir (her dersten 5). 3 canın var; temayı geçmek için en az 11 doğru cevap vermelisin.
-        </p>
         <div className="mt-5 flex flex-wrap gap-2">
   {(["A1", "A2", "B1"] as const).map((levelItem) => {
     const hasAccess = activeAccessLevels.includes(levelItem);
@@ -7407,65 +7307,6 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
         : `Bir sonraki ünvana ${remainingThemesForBadge} tema kaldı.`}
     </p>
   </div>
-  <div className="mt-6 rounded-3xl border border-white/70 bg-white/80 p-5 shadow-lg backdrop-blur">
-  <div className="flex items-center justify-between gap-3">
-    <div>
-      <p className="text-xs font-black uppercase tracking-widest text-emerald-600">
-        🏆 Ustalık Liderleri
-      </p>
-      <h3 className="mt-1 text-xl font-black text-slate-900">
-        Bu Haftanın Öne Çıkanları
-      </h3>
-    </div>
-
-    <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
-      Canlı
-    </span>
-  </div>
-
-  <div className="mt-5 space-y-3">
-    {masteryLeaders.map((leader, index) => (
-      <div
-        key={`${leader.name}-${index}`}
-        className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3"
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-yellow-100 to-emerald-100 text-sm font-black text-slate-700">
-            {index + 1}
-          </div>
-
-          <div>
-            <p className="max-w-[170px] truncate text-sm font-black text-slate-900 sm:max-w-none">
-  {leader.name}
-</p>
-            <p className="text-xs font-bold text-slate-500">
-              {leader.badge} · {leader.type}
-{!realMasteryLeaders.some((real) => real.name === leader.name) && " · Örnek"}
-            </p>
-          </div>
-        </div>
-
-        <div className="text-right">
-          <p className="text-sm font-black text-emerald-600">
-            {leader.themes}/12
-          </p>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Tema
-          </p>
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <div className="mt-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-blue-600 p-4 text-white">
-    <p className="text-sm font-black">
-      🚀 Canlı sınıf öğrencileri bu hafta daha hızlı ilerliyor.
-    </p>
-    <p className="mt-1 text-xs font-semibold text-white/80">
-      Ustalık testlerini tamamla, sen de liderler arasında görün.
-    </p>
-  </div>
-</div>
 
   <div
     id="mastery-theme-cards"
@@ -7890,18 +7731,9 @@ if (!isPreviousThemeCompleted) {
   <section className="mb-8 rounded-3xl bg-white p-6 shadow-lg">
     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div>
-        <p className="text-sm font-black uppercase tracking-widest text-blue-600">
-          PDF Materyal Merkezi
-        </p>
-
-        <h2 className="mt-2 text-2xl font-black text-slate-900">
+        <h2 className="text-2xl font-black text-slate-900">
           {selectedLevel} çalışma materyalleri
         </h2>
-
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Ders PDF’leri, çalışma sayfaları ve premium materyalleri tek yerden
-          görüntüleyebilirsiniz.
-        </p>
         
       </div>
 
@@ -8164,17 +7996,9 @@ if (!isPreviousThemeCompleted) {
 
 {activeDashboardTab === "exams" && (
   <section className="mb-8 rounded-3xl bg-white p-6 shadow-lg">
-    <p className="text-sm font-black uppercase tracking-widest text-blue-600">
-      Goethe ve TELC Deneme Merkezi
-    </p>
-
-    <h2 className="mt-2 text-3xl font-black text-slate-900">
-      Gerçek sınav formatına hazırlık alanı
+    <h2 className="text-2xl font-black text-slate-900 sm:text-3xl">
+      Deneme Sınavları
     </h2>
-
-    <p className="mt-3 text-sm leading-6 text-slate-600">
-      Gerçek dijital sınavla uyumlu Goethe ve TELC denemeleri ile pratik yap.
-    </p>
 
     <div className="mt-6 grid gap-4 md:grid-cols-3">
       {[
@@ -8401,11 +8225,6 @@ if (!isPreviousThemeCompleted) {
       />
     </div>
 
-    <p className="mt-3 text-sm text-slate-500">
-      {speakingCounted
-        ? "Ustalık testleri, Kelime Arenası ve Konuşma Kulübü temalarının birlikte tamamlanma oranı. Gerçek sınavdaki gibi kelime, gramer ve konuşmanın hepsi ölçülür."
-        : "Ustalık testleri ve Kelime Arenası temalarının birlikte tamamlanma oranı."}
-    </p>
 
     {speakingCounted && !speakingMember && !showSpeakingNudge && (
       <p className="mt-2 text-xs text-slate-500">

@@ -1108,9 +1108,8 @@ const temaNo = Number(String(tema).replace("tema", ""));
   return (
     <div style={{ ...C, padding: "28px 20px" }}>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>
-        <p style={{ color: "#059669", fontWeight: 900, letterSpacing: 2, fontSize: 12, margin: "0 0 6px", textTransform: "uppercase" }}>Kelime Arenası</p>
         <h1 style={{ fontSize: 28, fontWeight: 900, margin: "0 0 6px" }}>TELC Almanca Kelime Arenası</h1>
-        <p style={{ color: "#64748b", fontSize: 14, margin: "0 0 20px" }}>TELC & Goethe kelimelerini tema bazlı çalış, rozet kazan.</p>
+        <div style={{ height: 14 }} />
 
         {/* Seviye butonları */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
