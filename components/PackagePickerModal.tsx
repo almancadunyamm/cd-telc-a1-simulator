@@ -1,5 +1,6 @@
 "use client";
 
+import { DIGITAL_TIER_SUBTITLE, getDigitalPackageFeatures, type PackageFeature } from "@/lib/billing/package-features";
 import { useEffect, useState } from "react";
 import { getPricedProduct } from "@/lib/billing/pricing";
 
@@ -68,7 +69,7 @@ function PlanCard({
   name: string;
   price: string;
   subtitle?: string;
-  features: string[];
+  features: (string | PackageFeature)[];
   highlight?: boolean;
   toggle?: React.ReactNode;
   cta: string;
@@ -113,12 +114,28 @@ function PlanCard({
       {toggle}
 
       <ul className="mt-5 flex-1 space-y-2.5 text-sm font-semibold">
-        {features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2">
-            <span className={highlight ? "text-orange-400" : "text-orange-500"}>✓</span>
-            <span>{feature}</span>
-          </li>
-        ))}
+        {features.map((raw) => {
+          const feature: PackageFeature = typeof raw === "string" ? { icon: "✓", text: raw } : raw;
+          return (
+            <li key={feature.text} className="flex items-start gap-2">
+              <span className={`w-5 shrink-0 text-center ${highlight ? "text-orange-400" : "text-orange-500"}`} aria-hidden>
+                {feature.icon}
+              </span>
+              <span className={feature.plus ? (highlight ? "font-black text-yellow-200" : "font-black text-slate-950") : undefined}>
+                {feature.text}
+                {feature.plus && (
+                  <span
+                    className={`ml-1.5 inline-block rounded-full px-1.5 py-0.5 align-middle text-[10px] font-black uppercase ${
+                      highlight ? "bg-yellow-300 text-slate-950" : "bg-orange-100 text-orange-700"
+                    }`}
+                  >
+                    ekstra
+                  </span>
+                )}
+              </span>
+            </li>
+          );
+        })}
       </ul>
 
       <button
@@ -141,13 +158,6 @@ function PlanCard({
 
 type LevelPackage = "starter" | "practice" | "master" | null;
 
-// Ustalık testi tema sayısı seviyeye göre değişir (B1 henüz hazırlanıyor)
-const MASTERY_THEMES_BY_LEVEL: Record<Level, number | null> = { A1: 12, A2: 12, B1: null };
-function masteryLabel(level: Level, starter: boolean) {
-  const total = MASTERY_THEMES_BY_LEVEL[level];
-  if (!total) return "Ustalık Testleri (yakında)";
-  return `Ustalık Testleri (${starter ? Math.min(6, total) : total} tema)`;
-}
 const PACKAGE_RANK: Record<"starter" | "practice" | "master", number> = {
   starter: 1,
   practice: 2,
@@ -302,16 +312,9 @@ export default function PackagePickerModal({
                 label={`${starterLevel} Başlangıç`}
                 name="Başlangıç"
                 price="Ücretsiz"
-                subtitle={`${starterLevel} dijital başlangıç ücretsiz`}
+                subtitle={DIGITAL_TIER_SUBTITLE.starter}
                 toggle={<LevelToggle options={levels} value={starterLevel} onChange={setStarterLevel} />}
-                features={[
-                  "Tema bazlı ilerleme",
-                  "18 video ders erişimi",
-                  masteryLabel(starterLevel, true),
-                  "Kelime Arenası (6 tema)",
-                  "Temel TELC hazırlık alanı",
-                  "3 ay erişim",
-                ]}
+                features={getDigitalPackageFeatures("starter", starterLevel)}
                 cta={
                   ownsAtLeast(starterLevel, "starter")
                     ? ownedLabel(starterLevel, "starter")
@@ -324,19 +327,12 @@ export default function PackagePickerModal({
                 label={`${practiceLevel} Gelişim`}
                 name="Gelişim"
                 price={formatPrice(`${practiceLevel.toLowerCase()}-practice`)}
-                subtitle="Video ders + deneme sistemi"
+                subtitle={DIGITAL_TIER_SUBTITLE.practice}
                 highlight
                 toggle={
                   <LevelToggle options={levels} value={practiceLevel} onChange={setPracticeLevel} dark />
                 }
-                features={[
-                  "Tema bazlı ilerleme",
-                  "56 video ders erişimi (bütün konular)",
-                  masteryLabel(practiceLevel, false),
-                  "Kelime Arenası (12 tema)",
-                  "2 adet Goethe ve TELC uyumlu dijital deneme",
-                  "6 ay erişim",
-                ]}
+                features={getDigitalPackageFeatures("practice", practiceLevel)}
                 cta={ownsAtLeast(practiceLevel, "practice") ? ownedLabel(practiceLevel, "practice") : "Paketi Seç"}
                 disabled={ownsAtLeast(practiceLevel, "practice")}
                 onSelect={() => onSelect(`${practiceLevel.toLowerCase()}-practice`)}
@@ -345,17 +341,9 @@ export default function PackagePickerModal({
                 label={`${masterLevel} Zirve`}
                 name="Zirve"
                 price={formatPrice(`${masterLevel.toLowerCase()}-master`)}
-                subtitle="Tam dijital hazırlık"
+                subtitle={DIGITAL_TIER_SUBTITLE.master}
                 toggle={<LevelToggle options={levels} value={masterLevel} onChange={setMasterLevel} />}
-                features={[
-                  "Tema bazlı ilerleme",
-                  "56 video ders erişimi (bütün konular)",
-                  masteryLabel(masterLevel, false),
-                  "Kelime Arenası (12 tema)",
-                  "10 adet Goethe ve TELC uyumlu dijital deneme",
-                  "Zirve materyal sistemi",
-                  "12 ay erişim",
-                ]}
+                features={getDigitalPackageFeatures("master", masterLevel)}
                 cta={ownsAtLeast(masterLevel, "master") ? ownedLabel(masterLevel, "master") : "Paketi Seç"}
                 disabled={ownsAtLeast(masterLevel, "master")}
                 onSelect={() => onSelect(`${masterLevel.toLowerCase()}-master`)}
@@ -425,7 +413,13 @@ export default function PackagePickerModal({
           )}
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        {step === "digital" && (
+          <p className="mt-5 text-center text-xs font-semibold text-slate-600">
+            <span className="mr-1 rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-orange-700">Ekstra</span>
+            Gelişim'de Başlangıç'a göre, Zirve'de Gelişim'e göre fazladan gelen avantajlar.
+          </p>
+        )}
+        <p className="mt-3 text-center text-xs text-slate-500">
           Kredi kartıyla güvenli ödeme · Ödeme onaylandıktan sonra paketin panelinde otomatik açılır
         </p>
       </div>

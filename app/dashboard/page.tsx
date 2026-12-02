@@ -2,6 +2,7 @@
 import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
+import PackageFeatureList from "@/components/PackageFeatureList";
 import PackagePickerModal from "@/components/PackagePickerModal";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -2959,8 +2960,8 @@ const pendingOrders =
 const upsellDescription = selectedLevelHasAccess
   ? `Bu içerik ${getPackageLabel(
       upsellPackage
-    )} paketinde açık. Daha fazla ders, deneme ve materyalle gerçek sınava daha güvenli hazırlanabilirsin.`
-  : `${selectedLevel} offline ders kayıtları Gelişim paketiyle açılır. 6 ay erişim, TELC tarzı denemeler, PDF materyalleri ve premium çalışma sistemi seni bekliyor.`;
+    )} paketinde açık. Yükseltince aşağıdakilerin hepsi açılır; şu anki ilerlemen olduğu gibi kalır.`
+  : `${selectedLevel} seviyesi henüz hesabında açık değil. Gelişim paketiyle bütün dersler, Fino ile Öğren'in 12 ünitesi, deneme sınavları ve 6 ay erişim seni bekliyor.`;
 
 const upsellBadgeText = selectedLevelHasAccess
   ? "Bir üst seviyeye geç"
@@ -4357,44 +4358,12 @@ if (!currentUser) {
 </p>
       </div>
 
-      <div className="mt-5 space-y-3 text-sm text-slate-700 text-left">
-
-  <div>
-    <p className="font-bold text-slate-900">
-      ✓ Daha fazla video ders
-    </p>
-    <p className="text-xs text-slate-500">
-      Önemli konuları ve tüyoları öğren, sınava daha hazır ol.
-    </p>
-  </div>
-
-  <div>
-    <p className="font-bold text-slate-900">
-      ✓ Daha uzun erişim
-    </p>
-    <p className="text-xs text-slate-500">
-      Ders kayıtlarına 3 ay yerine 6 ay erişim hakkı kazan.
-    </p>
-  </div>
-
-  <div>
-    <p className="font-bold text-slate-900">
-      ✓ Daha fazla deneme
-    </p>
-    <p className="text-xs text-slate-500">
-      Gerçek sınavla birebir uyumlu 2 dijital deneme hakkı kazan.
-    </p>
-  </div>
-
-  <div>
-    <p className="font-bold text-slate-900">
-      ✓ Ekstra materyaller
-    </p>
-    <p className="text-xs text-slate-500">
-      Gelişim öğrencilerine özel çalışma sayfaları ve kamp içeriklerine eriş.
-    </p>
-  </div>
-</div>
+      <div className="mt-5">
+        <p className="mb-2 text-left text-xs font-black uppercase tracking-widest text-slate-500">
+          {selectedLevelHasAccess ? "Yükseltince açılanlar" : `${selectedLevel} ${getPackageLabel(upsellPackage)} paketinde neler var?`}
+        </p>
+        <PackageFeatureList tier={(upsellPackage === "master" ? "master" : "practice")} level={selectedLevel as "A1" | "A2" | "B1"} onlyPlus={selectedLevelHasAccess} />
+      </div>
 
       <button
         type="button"
@@ -8215,14 +8184,11 @@ if (!isPreviousThemeCompleted) {
         Gerçek sınav deneyimi için hazır mısın?
       </h3>
       <p className="mt-4 text-base leading-7 text-slate-600">
-        10 adet tam sınav denemesi, gerçek sınav formatıyla birebir aynı sorular ve detaylı performans analizi seni bekliyor.
+        Gelişim'deki her şey devam eder; üstüne 10 tam sınav denemesi, Zirve'ye özel materyaller ve 12 ay erişim gelir.
       </p>
-      <ul className="mt-4 space-y-2 text-sm text-slate-700">
-        <li>✓ 10 TELC dijital deneme sınavı</li>
-        <li>✓ Tüm video ders arşivi</li>
-        <li>✓ Zirve materyal sistemi</li>
-        <li>✓ 12 ay erişim</li>
-      </ul>
+      <div className="mt-4 max-h-[45vh] overflow-y-auto">
+        <PackageFeatureList tier="master" level={selectedLevel as "A1" | "A2" | "B1"} onlyPlus tone="purple" />
+      </div>
       <div className="mt-8 flex gap-3">
         <button
           type="button"
@@ -8781,21 +8747,8 @@ if (!isPreviousThemeCompleted) {
       {getPackageLabel(upsellPackage)} paketine geçerek daha fazla içeriği aç
     </h2>
 
-    <p className="mt-3 text-sm leading-6 text-slate-600">
-      Bu pakette daha fazla TELC denemesi, offline video dersler, PDF materyaller
-      ve daha güçlü bir çalışma planı seni bekliyor.
-    </p>
-
-    <div className="mt-5 grid gap-3 text-sm font-semibold text-slate-700">
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        ✓ Daha fazla ders kaydı
-      </div>
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        ✓ Daha fazla TELC deneme sınavı
-      </div>
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        ✓ PDF + ödev destekli hazırlık
-      </div>
+    <div className="mt-4">
+      <PackageFeatureList tier={(upsellPackage === "master" ? "master" : "practice")} level={selectedLevel as "A1" | "A2" | "B1"} onlyPlus={selectedLevelHasAccess} />
     </div>
 
     <button

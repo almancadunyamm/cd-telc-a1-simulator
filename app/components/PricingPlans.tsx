@@ -2,17 +2,10 @@
 
 // Dijital paket kartları (Başlangıç ücretsiz, Gelişim, Zirve). /digital-simulation ve /fiyatlar kullanır.
 import { useState } from "react";
+import { getDigitalPackageFeatures } from "@/lib/billing/package-features";
 
 // Paket fiyatları (ana sayfadaki fiyat şeridi de buradan okur).
 export const PLAN_PRICES = { practice: "₺1.890", master: "₺2.490" };
-
-// Ustalık testi tema sayısı seviyeye göre değişir (B1 henüz hazırlanıyor)
-const MASTERY_THEMES_BY_LEVEL: Record<string, number | null> = { A1: 12, A2: 12, B1: null };
-function masteryLabel(level: string, starter: boolean) {
-  const total = MASTERY_THEMES_BY_LEVEL[level];
-  if (!total) return "Ustalık Testleri (yakında)";
-  return `Ustalık Testleri (${starter ? Math.min(6, total) : total} tema)`;
-}
 
 export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
   const [starterLevel, setStarterLevel] = useState<"A1" | "A2" | "B1">("A1");
@@ -34,7 +27,7 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
 
       <p className="mt-4 text-base leading-7 text-slate-600">
         {showPaid
-          ? "Başlangıç ile sınav sistemini tanı, Gelişim ile video ders ve materyalleri aç, Zirve ile tam hazırlık sistemine geç."
+          ? "Başlangıç ile sistemi ücretsiz tanı, Gelişim ile bütün dersleri, Fino ile Öğren'in tüm ünitelerini ve denemeleri aç, Zirve ile 10 deneme ve 12 aylık tam hazırlığa geç."
           : "Seviyeni seç ve ücretsiz Başlangıç paketiyle hemen öğrenci paneline gir. Kredi kartı gerekmez."}
       </p>
     </div>
@@ -47,14 +40,7 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
           price: "Ücretsiz",
           badge: `${starterLevel} Başlangıç`,
           highlight: false,
-          features: [
-            "Tema bazlı ilerleme",
-            "18 video ders erişimi",
-            masteryLabel(starterLevel, true),
-            "Kelime Arenası (6 tema)",
-            "Temel TELC hazırlık alanı",
-            "3 ay erişim",
-          ],
+          features: getDigitalPackageFeatures("starter", starterLevel),
         },
         {
           name: "Gelişim",
@@ -62,14 +48,7 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
           price: PLAN_PRICES.practice,
           badge: `${practiceLevel} Gelişim`,
           highlight: true,
-          features: [
-            "Tema bazlı ilerleme",
-            "56 video ders erişimi (bütün konular)",
-            masteryLabel(practiceLevel, false),
-            "Kelime Arenası (12 tema)",
-            "2 adet Goethe ve TELC uyumlu dijital deneme",
-            "6 ay erişim",
-          ],
+          features: getDigitalPackageFeatures("practice", practiceLevel),
         },
         {
           name: "Zirve",
@@ -77,15 +56,7 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
           price: PLAN_PRICES.master,
           badge: `${masterLevel} Zirve`,
           highlight: false,
-          features: [
-            "Tema bazlı ilerleme",
-            "56 video ders erişimi (bütün konular)",
-            masteryLabel(masterLevel, false),
-            "Kelime Arenası (12 tema)",
-            "10 adet Goethe ve TELC uyumlu dijital deneme",
-            "Zirve materyal sistemi",
-            "12 ay erişim",
-          ],
+          features: getDigitalPackageFeatures("master", masterLevel),
         },
       ].filter((plan) => showPaid || plan.name === "Başlangıç").map((plan) => (
         <div
@@ -169,7 +140,23 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
 </div>
           <ul className="mt-6 space-y-3 text-sm font-semibold">
             {plan.features.map((feature) => (
-              <li key={feature}>✓ {feature}</li>
+              <li key={feature.text} className="flex items-start gap-2">
+                <span className="w-5 shrink-0 text-center" aria-hidden>
+                  {feature.icon}
+                </span>
+                <span className={feature.plus ? (plan.highlight ? "font-black text-blue-200" : "font-black") : undefined}>
+                  {feature.text}
+                  {feature.plus && (
+                    <span
+                      className={`ml-1.5 inline-block rounded-full px-1.5 py-0.5 align-middle text-[10px] font-black uppercase ${
+                        plan.highlight ? "bg-blue-500 text-white" : "bg-blue-100 text-blue-700"
+                      }`}
+                    >
+                      ekstra
+                    </span>
+                  )}
+                </span>
+              </li>
             ))}
           </ul>
 
@@ -196,6 +183,13 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
         </div>
       ))}
     </div>
+
+    {showPaid && (
+      <p className="mt-6 text-center text-xs font-semibold text-slate-600">
+        <span className="mr-1 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-blue-700">Ekstra</span>
+        Gelişim'de Başlangıç'a göre, Zirve'de Gelişim'e göre fazladan gelen avantajlar.
+      </p>
+    )}
 
     {!showPaid && (
       <p className="mx-auto mt-6 max-w-md text-center text-sm leading-6 text-slate-500">
