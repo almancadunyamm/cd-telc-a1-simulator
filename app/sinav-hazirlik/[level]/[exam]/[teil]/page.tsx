@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const short = `${exam.name} ${level} ${teil.title.replace(",", "")}`;
   return {
     title: `${exam.full} ${teil.title} – Übungen als PDF | Almanca Okulum`,
-    description: `${short}: ücretsiz PDF çalışma sayfası (${teil.sets.length} alıştırma) – ${teil.desc}. Gerçek sınav formatında, strateji ipuçları; dijital çözüm ve Türkçe açıklamalar ücretsiz üyelikte.`,
+    description: `${short}: ücretsiz PDF çalışma sayfası – ${teil.desc}. Gerçek sınav formatında, strateji ipuçları; dijital çözüm ve Türkçe açıklamalar ücretsiz üyelikte.`,
     alternates: { canonical: url },
     openGraph: { title: `${short} – Übungen als PDF`, url, type: "article" },
   };
@@ -67,7 +67,7 @@ export default async function TeilPage({ params }: { params: Params }) {
           <span className="text-2xl">📄</span>
           <span className="mt-1 font-black text-slate-900">Çalışma sayfası (PDF)</span>
           <span className="text-xs leading-5 text-slate-600">
-            {teil.sets.length} alıştırma, yazdırılabilir. Cevaplar ve açıklamalar dijital panelde.
+            Yazdırılabilir örnek alıştırma. {teil.sets.length} alıştırmanın tamamı, cevap anahtarları ve açıklamalar dijital panelde.
           </span>
           <span className="mt-auto pt-3 text-sm font-black text-emerald-700">⬇ Ücretsiz indir</span>
         </a>

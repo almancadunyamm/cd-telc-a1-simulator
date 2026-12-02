@@ -165,11 +165,13 @@ async function build() {
         const slug = teilSlug(teil);
         const pageUrl = `https://www.almancaokulum.com/sinav-hazirlik/${level.toLowerCase()}/${exam.key}/${slug}`;
         const qr = await QRCode.toString(pageUrl, { type: "svg", margin: 0, color: { dark: "#0f172a", light: "#ffffff" } });
-        const sets = teil.sets as any[];
+        const allSets = teil.sets as any[];
+        // Herkese açık PDF'te yalnızca 1. alıştırma; tamamı dijital panelde.
+        const sets = allSets.slice(0, 1);
         const body = sets
           .map(
             (set, i) => `<section class="set">
-  <div class="sethead"><b>Übung ${i + 1}/${sets.length} · ${esc(set.title)}</b><span>${esc(exam.full)} · ${esc(teil.title)} · almancaokulum.com</span></div>
+  <div class="sethead"><b>Übung ${i + 1} · ${esc(set.title)}</b><span>${esc(exam.full)} · ${esc(teil.title)} · almancaokulum.com</span></div>
   <div class="instr">${teil.instructions.de.map(esc).join("<br>")}</div>
   ${renderSet(teil, set)}
 </section>`
@@ -179,20 +181,21 @@ async function build() {
         const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body>
 <div class="band"><span>Almanca Okulum · Sınav Hazırlık</span><span>${level} · ${esc(exam.name)} · ${esc(teil.title)}</span></div>
 <h1>${esc(exam.full)} · ${esc(teil.title)}</h1>
-<p class="sub">Çalışma sayfası · ${sets.length} alıştırma · gerçek sınav formatında${teil.points ? ` · Sınavda: ${esc(teil.points)}` : ""}</p>
+<p class="sub">Ücretsiz örnek çalışma sayfası · gerçek sınav formatında${teil.points ? ` · Sınavda: ${esc(teil.points)}` : ""}</p>
 <div class="name"><span>Ad Soyad:</span><span>Tarih:</span></div>
 ${body}
 <section class="end">
-  <h2>Cevaplar ve Türkçe açıklamalar</h2>
-  <p>Bu çalışma sayfasının cevapları, her soru için Türkçe açıklamalar ve anında puanlama <b>dijital panelimizde</b>.</p>
-  <p>Ücretsiz üye ol, alıştırmaları dijital olarak çöz; ${level} video dersleri ve diğer çalışma sayfaları da seni bekliyor. Kredi kartı gerekmez.</p>
+  <h2>Daha fazla ${esc(teil.title)} alıştırması ister misin?</h2>
+  <p>Dijital panelimizde <b>${allSets.length} adet ${esc(teil.title)}</b> alıştırması ve ${esc(exam.full)} sınavının bütün bölümleri seni bekliyor.</p>
+  <p>Her alıştırmada <b>cevap anahtarı</b>, her soru için <b>Türkçe açıklama</b> ve anında puan var. Bu sayfanın cevaplarını da panelde bulabilirsin.</p>
+  <p>Ücretsiz üye ol: ${level} video dersleri, çalışma sayfaları ve Kelime Arenası da hediye. Kredi kartı gerekmez.</p>
   <div class="qr">${qr}</div>
-  <p class="url">almancaokulum.com</p>
+  <p class="url">almancaokulum.com · Ücretsiz kaydol</p>
 </section>
 </body></html>`;
         const file = `${level.toLowerCase()}-${exam.key}-${slug}`;
         fs.writeFileSync(path.join(outDir, `${file}.html`), html);
-        manifest.push({ file, level, exam: exam.key, teil: slug, sets: sets.length });
+        manifest.push({ file, level, exam: exam.key, teil: slug, sets: allSets.length });
       }
     }
   }
