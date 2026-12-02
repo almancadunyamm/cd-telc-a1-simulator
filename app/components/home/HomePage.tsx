@@ -93,20 +93,20 @@ export default function HomePage() {
   return (
     <main className="min-h-screen w-full overflow-x-hidden bg-[#F5F8FD] text-[#121D34]" style={{ color: C.ink }}>
       <header className="border-b border-[#E3E9F5] bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4">
           <a href="/" className="shrink-0" aria-label="Almanca Okulum ana sayfa">
-            <img src="/images/logo.png" alt="Almanca Okulum" className="h-12 w-auto object-contain sm:h-16" />
+            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-9 w-auto object-contain max-[380px]:h-8 sm:h-11" />
           </a>
           <nav aria-label="Ana menü" className="flex items-center gap-1 sm:gap-3">
             <a href="/sinav-hazirlik" className="hidden rounded-xl px-3 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] md:inline-flex">
               Sınav hazırlığı
             </a>
-            <a href="/fiyatlar" className="rounded-xl px-2.5 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] sm:px-3">
+            <a href="/fiyatlar" className="rounded-xl px-2.5 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] max-[380px]:px-1.5 max-[380px]:text-sm sm:px-3">
               Fiyatlar
             </a>
             <a
               href="/login"
-              className="whitespace-nowrap rounded-xl border border-[#DCE4F5] px-3.5 py-2 text-[15px] font-bold text-[#224DE2] hover:border-[#224DE2] sm:px-5"
+              className="whitespace-nowrap rounded-xl border border-[#DCE4F5] px-3.5 py-2 text-[15px] font-bold text-[#224DE2] hover:border-[#224DE2] max-[380px]:px-2.5 max-[380px]:text-sm sm:px-5"
             >
               Giriş yap
             </a>
