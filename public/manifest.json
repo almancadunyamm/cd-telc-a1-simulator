@@ -1,8 +1,10 @@
 {
+  "id": "/dashboard",
   "name": "Almanca Okulum",
   "short_name": "Almanca Okulum",
   "description": "TELC Almanca hazırlık platformu",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#059669",
