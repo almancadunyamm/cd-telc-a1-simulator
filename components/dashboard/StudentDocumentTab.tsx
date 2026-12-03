@@ -5,6 +5,7 @@
 // (lib/documents/pdf.ts → renderStudentDocumentPdf({ sample: true, … }) → pdftoppm → jpg).
 
 import { useState, type ReactNode } from "react";
+import { MyCertificates } from "./CertificateFlow";
 
 const SAMPLES = [
   { lang: "tr", label: "Türkçe", title: "Kursiyer Belgesi" },
@@ -12,12 +13,18 @@ const SAMPLES = [
 ] as const;
 
 // Kurs tamamlama sertifikası örnekleri (kullanıcının gönderdiği tasarımın vektör hâli: lib/documents/certificate-pdf.ts)
-const CERT_SAMPLES: { lang: string; label: string; image: string; pdf: string }[] = [
-  { lang: "tr", label: "Türkçe", image: "/belge/ornek-sertifika-tr.jpg", pdf: "/belge/ornek-sertifika-tr.pdf" },
-  { lang: "de", label: "Almanca", image: "/belge/ornek-sertifika-de.jpg", pdf: "/belge/ornek-sertifika-de.pdf" },
-];
-
-export default function StudentDocumentTab({ children }: { children: ReactNode }) {
+const CERT_LANGS = [
+  { lang: "tr", label: "Türkçe" },
+  { lang: "de", label: "Almanca" },
+] as const;
+export default function StudentDocumentTab({ level, username, children }: { level: string; username: string; children: ReactNode }) {
+  // Örnek sertifika öğrencinin seviyesinde gösterilir (A1 / A2 / B1)
+  const lv = ["A1", "A2", "B1"].includes(level) ? level.toLowerCase() : "a1";
+  const CERT_SAMPLES = CERT_LANGS.map((c) => ({
+    ...c,
+    image: `/belge/ornek-sertifika-${lv}-${c.lang}.jpg`,
+    pdf: `/belge/ornek-sertifika-${lv}-${c.lang}.pdf`,
+  }));
   const [lang, setLang] = useState<(typeof SAMPLES)[number]["lang"] | null>(null);
   const sample = SAMPLES.find((s) => s.lang === lang);
   const [certLang, setCertLang] = useState<string | null>(null);
@@ -126,7 +133,8 @@ export default function StudentDocumentTab({ children }: { children: ReactNode }
             <p className="font-black text-slate-900">Kimler alabilir?</p>
             <ul className="mt-1 space-y-1">
               <li>💎 <b>Gelişim</b> veya <b>Zirve</b> paketi öğrencileri</li>
-              <li>📊 Panelin <b>İlerleme</b> bölümünde o seviyeyi <b>%100</b> tamamlayanlar</li>
+              <li>📊 Panelin <b>İlerleme</b> bölümünde o seviyeyi <b>%100</b> tamamlayanlar <b>belge sınavına</b> girer</li>
+              <li>🏅 Sınavı geçen, sertifikasını buradan <b>Türkçe veya Almanca</b> indirir</li>
             </ul>
           </div>
           <div className="rounded-2xl bg-white p-3.5 text-sm leading-6 text-slate-700 ring-1 ring-amber-100">
@@ -141,9 +149,10 @@ export default function StudentDocumentTab({ children }: { children: ReactNode }
           <b>Bilmen gerekenler:</b> Sertifika, dil kursu aldığını gösterir; vize başvurularında istenen telc veya Goethe gibi sınav
           sertifikalarının yerine geçmez.
         </p>
+        <MyCertificates username={username} />
         {CERT_SAMPLES.length > 0 && (
           <div className="mt-4">
-            <p className="text-sm font-black text-slate-900">Örnek sertifika</p>
+            <p className="text-sm font-black text-slate-900">Örnek {level} sertifikası</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {CERT_SAMPLES.map((c) => (
                 <button

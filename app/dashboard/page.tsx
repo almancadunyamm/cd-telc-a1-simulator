@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
 import StudentDocumentTab from "@/components/dashboard/StudentDocumentTab";
+import { CertificateExamCard } from "@/components/dashboard/CertificateFlow";
 import FinoTour from "@/components/FinoTour";
 import PackageFeatureList from "@/components/PackageFeatureList";
 import PackagePickerModal from "@/components/PackagePickerModal";
@@ -669,107 +670,6 @@ function SpeakingClubAccessCard({
         </p>
       </div>
     </div>
-  );
-}
-
-// ── Seviye Belge Sınavı (altyapı) ────────────────────────────────────────
-// İlerleme %100 olduğunda öğrenci seviye belge sınavına girmeye hak kazanır.
-// Sınav soruları ve belge tasarımı daha sonra eklenecek; şimdilik giriş
-// ekranı ve %100'e ulaşınca bir kez otomatik açılan davet hazır.
-function CertificateExamCard({
-  level,
-  percent,
-  username,
-}: {
-  level: string;
-  percent: number;
-  username: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const eligible = percent >= 100;
-
-  useEffect(() => {
-    if (!eligible || !username) return;
-    const key = `certificate_exam_prompt_shown_${username}_${level}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, new Date().toISOString());
-    } catch {
-      // tarayıcı depolaması kapalıysa davet yine de bir kez gösterilir
-    }
-    setOpen(true);
-  }, [eligible, username, level]);
-
-  return (
-    <>
-      {eligible ? (
-        <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-black text-emerald-800">
-              🎓 Tebrikler! {level} Belge Sınavı'na girmeye hak kazandın.
-            </p>
-            <p className="mt-1 text-sm text-emerald-700">
-              Sınavı başarıyla geçersen {level} belgen otomatik olarak oluşturulur.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="shrink-0 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-700"
-          >
-            Belge Sınavına Gir
-          </button>
-        </div>
-      ) : (
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-          🎓 İlerlemen <strong>%100</strong> olduğunda <strong>{level} Belge Sınavı</strong>'na
-          girmeye hak kazanırsın. Sınavı geçersen {level} belgen otomatik olarak oluşturulur.
-        </div>
-      )}
-
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${level} Belge Sınavı`}
-        >
-          <div className="w-full max-w-lg rounded-[32px] bg-white p-8 text-center shadow-2xl">
-            <div className="text-5xl">🎓</div>
-            <p className="mt-4 text-xs font-black uppercase tracking-widest text-emerald-700">
-              {level} Belge Sınavı
-            </p>
-            <h3 className="mt-2 text-2xl font-black text-slate-900">
-              {level} seviyesini %100 tamamladın!
-            </h3>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Ustalık testleri, Kelime Arenası ve Konuşma Kulübü'nü bitirdin. Şimdi
-              kelime, gramer ve konuşma becerilerini ölçen genel belge sınavına
-              girebilirsin. Başarılı olursan {level} belgen otomatik olarak oluşturulur.
-            </p>
-            <div className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
-              Belge sınavı çok yakında burada açılacak. Hazır olduğunda sana haber vereceğiz.
-            </div>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="flex-1 rounded-2xl border-2 border-slate-200 py-3 text-sm font-black text-slate-600 hover:bg-slate-50"
-              >
-                Kapat
-              </button>
-              <button
-                type="button"
-                disabled
-                className="flex-1 cursor-not-allowed rounded-2xl bg-slate-300 py-3 text-sm font-black text-white"
-              >
-                Sınava Başla (yakında)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
   );
 }
 
@@ -5714,7 +5614,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
   </>
 )}
 {activeDashboardTab === "document" && (
-  <StudentDocumentTab>
+  <StudentDocumentTab level={selectedLevel} username={String(currentUser?.username || "").trim().toLowerCase()}>
     <StudentDocumentCard
       username={String(currentUser?.username || "").trim().toLowerCase()}
       onUpgrade={() => setPackagePicker({ mode: "choose", level: selectedLevel })}
@@ -8372,6 +8272,11 @@ if (!isPreviousThemeCompleted) {
         level={shownLevel}
         percent={overallPercent}
         username={String(currentUser?.username || "").trim().toLowerCase()}
+        onUpgrade={() => setPackagePicker({ mode: "choose", level: shownLevel as Level })}
+        onOpenDocuments={() => {
+          setActiveDashboardTab("document");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
       />
     )}
 

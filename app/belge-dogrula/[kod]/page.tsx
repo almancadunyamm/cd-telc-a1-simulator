@@ -40,6 +40,36 @@ async function findDocument(code: string): Promise<Row | null | "unavailable"> {
   return (data as Row) || null;
 }
 
+type CertRow = {
+  participant_no: string;
+  first_name: string;
+  last_name: string;
+  birth_date: string;
+  level: string;
+  total: number;
+  grade: string;
+  exam_date: string;
+  status: string;
+  issued_at: string | null;
+  revoked_at: string | null;
+};
+
+// Kurs tamamlama sertifikası (level_certificates). Tablo yoksa / hata olursa sessizce null.
+async function findCertificate(code: string): Promise<CertRow | null> {
+  if (!isDocumentSystemConfigured() || code.length !== 12) return null;
+  const { data, error } = await getServiceSupabase()
+    .from("level_certificates")
+    .select("participant_no, first_name, last_name, birth_date, level, total, grade, exam_date, status, issued_at, revoked_at")
+    .eq("verify_code", code)
+    .in("status", ["issued", "revoked"])
+    .maybeSingle();
+  if (error) {
+    console.error("[belge-dogrula sertifika]", error);
+    return null;
+  }
+  return (data as CertRow) || null;
+}
+
 // Doğum tarihi KVKK gereği kısmen gizlenir: **.**.1995
 function maskBirthDate(iso: string) {
   return `**.**.${String(iso).slice(0, 4)}`;
@@ -60,6 +90,8 @@ export default async function BelgeDogrulaPage({ params }: { params: Promise<{ k
   const { kod } = await params;
   const code = normalizeVerifyCode(decodeURIComponent(kod || ""));
   const result = await findDocument(code);
+  const cert = result === null ? await findCertificate(code) : null;
+  const certValid = cert?.status === "issued";
   const checkedAt = new Intl.DateTimeFormat("tr-TR", {
     timeZone: "Europe/Istanbul",
     dateStyle: "short",
@@ -95,7 +127,7 @@ export default async function BelgeDogrulaPage({ params }: { params: Promise<{ k
           </div>
         )}
 
-        {result === null && (
+        {result === null && !cert && (
           <div className="mt-8 rounded-3xl border border-slate-300 bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-3xl">?</div>
             <h1 className="mt-4 text-xl font-black text-slate-900">Belge bulunamadı</h1>
@@ -173,6 +205,58 @@ export default async function BelgeDogrulaPage({ params }: { params: Promise<{ k
               <p className="mt-2 text-slate-500">
                 Die Angaben auf dem Dokument müssen mit dieser Seite übereinstimmen. Kein Sprachzertifikat und kein
                 Prüfungsnachweis.
+              </p>
+            </div>
+          </>
+        )}
+
+        {cert && (
+          <>
+            <div
+              className={`mt-8 flex items-center gap-4 rounded-3xl border p-6 ${
+                certValid ? "border-emerald-200 bg-emerald-50" : "border-red-200 bg-red-50"
+              }`}
+            >
+              <div
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl font-black text-white ${
+                  certValid ? "bg-emerald-600" : "bg-red-600"
+                }`}
+                aria-hidden
+              >
+                {certValid ? "✓" : "✕"}
+              </div>
+              <div>
+                <h1 className={`text-xl font-black ${certValid ? "text-emerald-900" : "text-red-900"}`}>
+                  {certValid ? "Bu sertifika geçerlidir" : "Bu sertifika iptal edilmiştir"}
+                </h1>
+                <p className={`text-sm font-semibold ${certValid ? "text-emerald-800" : "text-red-800"}`}>
+                  {certValid ? "Dieses Zertifikat ist gültig und wurde von Almanca Okulum ausgestellt." : "Dieses Zertifikat wurde widerrufen und ist ungültig."}
+                </p>
+              </div>
+            </div>
+            <dl className="mt-6 rounded-3xl border border-slate-200 bg-white px-6 py-2 shadow-sm">
+              <Detail tr="Belge türü" de="Dokumentart" value="Kurs Tamamlama Sertifikası / Zertifikat" />
+              <Detail tr="Katılımcı no" de="Teilnehmernummer" value={cert.participant_no} />
+              <Detail tr="Adı soyadı" de="Name" value={`${cert.first_name} ${cert.last_name}`} />
+              <Detail tr="Doğum tarihi" de="Geburtsdatum" value={maskBirthDate(cert.birth_date)} />
+              <Detail tr="Seviye" de="Niveau" value={`Almanca / Deutsch ${cert.level}`} />
+              <Detail tr="Toplam puan" de="Summe" value={`${String(Number(cert.total).toFixed(1)).replace(".", ",")} / 300`} />
+              <Detail tr="Sınav tarihi" de="Datum der Prüfung" value={formatDateDot(cert.exam_date)} />
+              <Detail
+                tr="Düzenlenme tarihi"
+                de="Ausstellungsdatum"
+                value={cert.issued_at ? formatDateDot(toIstanbulDate(cert.issued_at)) : "—"}
+              />
+              <Detail tr="Doğrulama kodu" de="Prüfcode" value={formatVerifyCode(code)} />
+            </dl>
+            <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 text-xs leading-5 text-slate-600">
+              <p>
+                Sertifika üzerindeki bilgiler bu sayfadakilerle birebir aynı olmalıdır. Bu sertifika Almanca Okulum'un kurs
+                tamamlama sertifikasıdır; telc, Goethe gibi sınav kurumlarının dil sertifikası değildir.
+              </p>
+              <p className="mt-2 text-slate-500">
+                Die Angaben auf dem Zertifikat müssen mit dieser Seite übereinstimmen. Kursabschlusszertifikat von Almanca Okulum,
+                kein Sprachzertifikat einer Prüfungsinstitution.
               </p>
             </div>
           </>

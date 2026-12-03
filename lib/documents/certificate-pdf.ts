@@ -1,5 +1,6 @@
 // Kurs tamamlama sertifikası (Zertifikat / Sertifika) — kullanıcının gönderdiği tasarımın vektör hâli.
-// Şimdilik yalnızca örnek sertifika üretmek için kullanılıyor (public/belge/ornek-sertifika-*.pdf).
+// Örnek sertifikalar (public/belge/ornek-sertifika-*.pdf) ve sınavı geçen öğrencinin gerçek sertifikası
+// (lib/certificate/server.ts → renderCertificateRow) bu şablondan üretilir.
 
 import fs from "fs/promises";
 import path from "path";
@@ -25,6 +26,7 @@ export type CertificateData = {
   issueDate: string;
   verifyUrl: string;
   sample?: boolean;
+  revoked?: boolean;
 };
 
 const ASSETS = path.join(process.cwd(), "lib", "documents", "assets");
@@ -302,6 +304,16 @@ export async function renderCertificatePdf(d: CertificateData): Promise<Uint8Arr
   });
 
   // ── İmza alanı (örnekte imza yok)
+  if (!d.sample) {
+    try {
+      const bytes = await fs.readFile(path.join(ASSETS, "imza.png"));
+      const img = await doc.embedPng(bytes);
+      const sc = Math.min(120 / img.width, 44 / img.height);
+      page.drawImage(img, { x: 120, y: Y(781), width: img.width * sc, height: img.height * sc });
+    } catch {
+      /* imza dosyası yoksa boş */
+    }
+  }
   page.drawLine({ start: { x: 115, y: Y(783) }, end: { x: 246, y: Y(783) }, thickness: 0.7, color: NAVY });
   text(page, t.signRole[0], 115, 796, f.reg, 9.2, TEXT);
   text(page, t.signRole[1], 115, 808, f.reg, 9.2, TEXT);
@@ -326,6 +338,18 @@ export async function renderCertificatePdf(d: CertificateData): Promise<Uint8Arr
 
   // ── Alt not
   textCenter(page, t.footer, W / 2 + 18, 830, f.reg, 7, MUTED);
+
+  if (d.revoked) {
+    page.drawText(d.language === "de" ? "UNGÜLTIG" : "İPTAL EDİLDİ", {
+      x: 110,
+      y: 300,
+      size: 64,
+      font: f.bold,
+      color: rgb(0.85, 0.1, 0.1),
+      opacity: 0.25,
+      rotate: degrees(35),
+    });
+  }
 
   if (d.sample) {
     const size = 120;
