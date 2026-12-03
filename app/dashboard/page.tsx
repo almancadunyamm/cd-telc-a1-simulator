@@ -271,6 +271,11 @@ function isLiveCourseSlug(slug?: string) {
   return String(slug || "").startsWith("live-");
 }
 
+// B1 Rifat Hoca 2026 sınıfı: bu sınıftaki öğrencilerin B1 erişimi süre dolsa da kullanıcı onayı
+// olmadan kapanmaz. Kapatılması onaylanan öğrencilerin e-postası buraya eklenir.
+const B1_PROTECTED_CLASS_NAME = "B1 Kursu 2026 (Rifat Hoca)";
+const B1_CLOSE_APPROVED: string[] = [];
+
 // Bölüme girince tilkinin söylediği kısa yönlendirme
 const SECTION_TIPS: Record<string, string> = {
   fino: "Benimle adım adım öğren! Her durakta 3–5 yeni kelime, bazen de kısa bir kural var. Sıradaki durağa dokun, ünite sonunda seni sınav yapacağım.",
@@ -2477,6 +2482,70 @@ const isFutureLiveCourseLevel =
     );
   });
 }, [currentUser, selectedLevel, firstActiveLiveLevel]);
+  // ── Seviye seviye erişim bitiş tarihleri (tek kaynak) ─────────────────
+  // Sipariş varsa: o seviyeyi kapsayan siparişlerin en geç biteni (Başlangıç 3, Gelişim/canlı 6, Zirve 12 ay).
+  // Hiç süreli siparişi yoksa: hesabın kayıt tarihinden (canlı sınıf 6 ay, diğer 3 ay).
+  // Siparişi var ama bu seviyede yoksa (örn. yalnızca sınıfa eklenmiş seviye): süre sınırı yok (null).
+  // Süresi dolan seviyenin paketi kapanır: dersler, çalışma sayfaları, denemeler, Fino, Ustalık,
+  // Kelime Arenası, Sınav Hazırlık o seviyede kilitlenir (kullanıcı kararı, 3 Aralık 2026).
+  // İstisna: "B1 Kursu 2026 (Rifat Hoca)" sınıfındaki öğrencilerin B1'i, kullanıcı onayı olmadan
+  // otomatik kapanmaz; onaylananlar B1_CLOSE_APPROVED listesine eklenir.
+  const levelAccessEnd = useMemo(() => {
+    const out: Record<Level, string | null> = { A1: null, A2: null, B1: null };
+    if (!currentUser) return out;
+    const username = String(currentUser.username || "").trim().toLowerCase();
+    const months = (slug: string): number | null => {
+      const v = slug.toLowerCase();
+      if (v.startsWith("konusma-") || v.startsWith("ozel-test")) return null;
+      if (v.includes("master") || v.includes("zirve")) return 12;
+      if (isLiveCourseSlug(v)) return 6;
+      if (v.includes("practice") || v.includes("gelisim")) return 6;
+      if (v.includes("starter")) return 3;
+      return null;
+    };
+    const timed = dbActiveOrders.filter(
+      (o: any) =>
+        String(o.username || "").trim().toLowerCase() === username &&
+        ["completed", "active"].includes(o.status) &&
+        months(String(o.product_slug || o.productSlug || "")) &&
+        (o.created_at || o.createdAt)
+    );
+    if (timed.length === 0) {
+      if (!userRegisteredAt) return out;
+      const start = new Date(userRegisteredAt);
+      if (Number.isNaN(start.getTime())) return out;
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + (userClasses.some((c) => c.classType === "live") ? 6 : 3));
+      (["A1", "A2", "B1"] as Level[]).forEach((lv) => (out[lv] = end.toISOString()));
+      return out;
+    }
+    timed.forEach((o: any) => {
+      const slug = String(o.product_slug || o.productSlug || "");
+      const start = new Date(o.created_at || o.createdAt);
+      if (Number.isNaN(start.getTime())) return;
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + (months(slug) as number));
+      getLevelsFromSlug(slug).forEach((lv) => {
+        if (!out[lv] || end.toISOString() > (out[lv] as string)) out[lv] = end.toISOString();
+      });
+    });
+    return out;
+  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses]);
+
+  const expiredLevels: Level[] = useMemo(() => {
+    const username = String(currentUser?.username || "").trim().toLowerCase();
+    const protectedB1 = classes
+      .filter((c) => c.name === B1_PROTECTED_CLASS_NAME)
+      .some((c) => accessibleClassIds.includes(c.id));
+    const now = Date.now();
+    return (["A1", "A2", "B1"] as Level[]).filter((lv) => {
+      const end = levelAccessEnd[lv];
+      if (!end || new Date(end).getTime() > now) return false;
+      if (lv === "B1" && protectedB1 && !B1_CLOSE_APPROVED.includes(username)) return false;
+      return true;
+    });
+  }, [levelAccessEnd, classes, accessibleClassIds, currentUser]);
+
   const activeAccessLevels: string[] = useMemo(() => {
   if (!currentUser) return [selectedLevel];
 
@@ -2496,9 +2565,19 @@ const isFutureLiveCourseLevel =
     .filter(Boolean) as string[];
 
   const allLevels = Array.from(new Set([...levelsFromOrders, ...levelsFromAccess]));
+  const openLevels = allLevels.filter((lv) => !expiredLevels.includes(lv as Level));
 
-  return allLevels.length > 0 ? allLevels : [selectedLevel];
-}, [currentUser, selectedLevel, dbActiveOrders, accessibleClassIds, classes]);
+  if (allLevels.length === 0) return [selectedLevel];
+  return openLevels;
+}, [currentUser, selectedLevel, dbActiveOrders, accessibleClassIds, classes, expiredLevels]);
+
+// Seçili seviyenin süresi dolduysa ve açık başka bir seviye varsa panel o seviyeye geçer
+useEffect(() => {
+  if (!expiredLevels.includes(selectedLevel as Level)) return;
+  const firstOpen = (["A1", "A2", "B1"] as Level[]).find((lv) => activeAccessLevels.includes(lv));
+  if (firstOpen && firstOpen !== selectedLevel) setSelectedLevel(firstOpen);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [expiredLevels.join(","), activeAccessLevels.join(",")]);
 
 // Ustalık testleri: öğrencinin paketinin kapsadığı seviye doğrudan açıktır
 // (önceki seviyeyi bitirme şartı yok). Erişim bilgisi yüklendiğinde seçili
@@ -2661,69 +2740,14 @@ useEffect(() => {
       ? 180
       : 90;
 
-  const activeAccessEndDate = useMemo(() => {
-    if (!currentUser) return null;
-
-    const username = String(currentUser.username || "").trim().toLowerCase();
-
-    function getOrderDurationMonths(slug: string): number | null {
-      const value = slug.toLowerCase();
-      if (value.startsWith("konusma-") || value.startsWith("ozel-test")) return null;
-      if (value.includes("master") || value.includes("zirve")) return 12;
-      if (isLiveCourseSlug(value)) return 6;
-      if (value.includes("practice") || value.includes("gelisim")) return 6;
-      if (value.includes("starter")) return 3;
-      return null;
-    }
-
-    let latestEnd: Date | null = null;
-    let hasAnyTimedOrder = false;
-
-    dbActiveOrders.forEach((order: any) => {
-      const anySlug = String(order.product_slug || order.productSlug || "");
-      if (["completed", "active"].includes(order.status) && getOrderDurationMonths(anySlug)) hasAnyTimedOrder = true;
-    });
-
-    // Hiç süreli siparişi olmayan öğrenci (örn. öğretmenin sınıfa eklediği): süre kayıt tarihinden
-    // paket süresine göre sayılır ve dolunca içerik kilitlenir (kullanıcı kararı, 3 Aralık 2026).
-    if (!hasAnyTimedOrder) {
-      if (!userRegisteredAt) return null;
-      const start = new Date(userRegisteredAt);
-      if (Number.isNaN(start.getTime())) return null;
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + (packageDefaultDays >= 365 ? 12 : packageDefaultDays >= 180 ? 6 : 3));
-      return end.toISOString();
-    }
-
-    dbActiveOrders.forEach((order: any) => {
-      const slug = String(order.product_slug || order.productSlug || "");
-      if (String(order.username || "").trim().toLowerCase() !== username) return;
-      if (!["completed", "active"].includes(order.status)) return;
-      if (!getLevelsFromSlug(slug).includes(selectedLevel)) return;
-
-      const months = getOrderDurationMonths(slug);
-      const startRaw = order.created_at || order.createdAt;
-      if (!months || !startRaw) return;
-
-      const start = new Date(startRaw);
-      if (Number.isNaN(start.getTime())) return;
-
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + months);
-
-      if (!latestEnd || end > latestEnd) latestEnd = end;
-    });
-
-    return latestEnd ? (latestEnd as Date).toISOString() : null;
-  }, [currentUser, dbActiveOrders, selectedLevel, userRegisteredAt, packageDefaultDays]);
+  const activeAccessEndDate = levelAccessEnd[selectedLevel as Level] ?? null;
 
 const remainingDays =
   activeAccessEndDate
     ? getRemainingDays(activeAccessEndDate)
     : packageDefaultDays;
 
-const accessExpired =
-  activeAccessEndDate ? isAccessExpired(activeAccessEndDate) : false;
+const accessExpired = expiredLevels.includes(selectedLevel as Level);
 
 paymentNoticeRefreshKey;  
 const pendingOrders =
@@ -3937,14 +3961,16 @@ const levelPackages = (() => {
       if (!result[lvl] || rank[result[lvl]!] < rank.practice) result[lvl] = "practice";
     });
 
+  // Süresi dolan seviyenin paketi kapalı
+  expiredLevels.forEach((lv) => delete result[lv]);
   return result;
 })();
 // Fino ile Öğren'de de panelin paket mantığı geçerli (seviye seviye):
 // paketi yok → o seviyenin yolu kapalı · Başlangıç → Ünite 1–6 · Gelişim / Zirve / canlı kurs → 1–12
 // (Sınıfa atanarak erişim verilen seviyeler de açık sayılır — ders listesindeki gibi.)
-const finoClassLevels = accessibleClassIds
+const finoClassLevels = (accessibleClassIds
   .map((classId) => classes.find((c) => c.id === classId)?.level)
-  .filter(Boolean) as string[];
+  .filter(Boolean) as string[]).filter((lv) => !expiredLevels.includes(lv as Level));
 const finoHasLevel = (lv: "A1" | "A2" | "B1") => !!levelPackages[lv] || finoClassLevels.includes(lv);
 const finoLevelAccess = { A1: finoHasLevel("A1"), A2: finoHasLevel("A2"), B1: finoHasLevel("B1") };
 const finoPremium = canAccessLessonPackage(levelPackages[finoLevel] ?? undefined, "practice");
@@ -5228,7 +5254,13 @@ const isOpen =
       <p className="text-sm opacity-80">⏱ Kalan Süre</p>
 
       <p className="mt-2 text-3xl font-extrabold">
-        {accessExpired ? "Süre doldu" : `${remainingDays} gün`}
+        {accessExpired
+          ? "Süre doldu"
+          : !activeAccessEndDate
+          ? "Süre sınırı yok"
+          : new Date(activeAccessEndDate).getTime() <= Date.now()
+          ? "Kurs devam ediyor"
+          : `${remainingDays} gün`}
       </p>
 
       <div className="mt-4 h-2 rounded-full bg-white/20">
