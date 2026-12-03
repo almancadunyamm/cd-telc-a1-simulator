@@ -40,7 +40,8 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
           price: "Ücretsiz",
           badge: `${starterLevel} Başlangıç`,
           highlight: false,
-          features: getDigitalPackageFeatures("starter", starterLevel),
+          // Herkese açık fiyat sayfasında Başlangıç'ın erişim süresi yazılmaz (panelde yazıyor)
+      features: getDigitalPackageFeatures("starter", starterLevel).filter((f) => f.icon !== "⏳"),
         },
         {
           name: "Gelişim",
