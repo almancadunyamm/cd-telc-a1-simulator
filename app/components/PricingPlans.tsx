@@ -3,6 +3,7 @@
 // Dijital paket kartları (Başlangıç ücretsiz, Gelişim, Zirve). /digital-simulation ve /fiyatlar kullanır.
 import { useState } from "react";
 import { getDigitalPackageFeatures } from "@/lib/billing/package-features";
+import { MASKOT } from "@/lib/maskot";
 
 // Paket fiyatları (ana sayfadaki fiyat şeridi de buradan okur).
 export const PLAN_PRICES = { practice: "₺1.890", master: "₺2.490" };
@@ -72,6 +73,15 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
             <div className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-blue-600 px-5 py-2 text-xs font-black text-white shadow-lg">
               En Popüler
             </div>
+          )}
+          {plan.name === "Başlangıç" && (
+            <img
+              src={MASKOT.foxImage}
+              alt=""
+              aria-hidden
+              draggable={false}
+              className="pointer-events-none absolute right-4 top-6 h-24 w-auto select-none drop-shadow-md sm:right-6 sm:h-32"
+            />
           )}
 
           <p

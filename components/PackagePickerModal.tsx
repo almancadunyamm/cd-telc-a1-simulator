@@ -1,5 +1,6 @@
 "use client";
 
+import { MASKOT } from "@/lib/maskot";
 import { DIGITAL_TIER_SUBTITLE, getDigitalPackageFeatures, type PackageFeature } from "@/lib/billing/package-features";
 import { useEffect, useState } from "react";
 import { getPricedProduct } from "@/lib/billing/pricing";
@@ -64,6 +65,7 @@ function PlanCard({
   cta,
   onSelect,
   disabled,
+  mascot,
 }: {
   label: string;
   name: string;
@@ -75,6 +77,8 @@ function PlanCard({
   cta: string;
   onSelect?: () => void;
   disabled?: boolean;
+  /** Başlık alanının sağında büyük Fino */
+  mascot?: boolean;
 }) {
   return (
     <div
@@ -88,6 +92,15 @@ function PlanCard({
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-orange-500 px-4 py-1 text-xs font-black text-white shadow-lg">
           En Çok Tercih Edilen
         </span>
+      )}
+      {mascot && (
+        <img
+          src={MASKOT.foxImage}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="pointer-events-none absolute right-4 top-5 h-24 w-auto select-none drop-shadow-md sm:right-5 sm:h-28"
+        />
       )}
 
       <p
@@ -312,6 +325,7 @@ export default function PackagePickerModal({
                 label={`${starterLevel} Başlangıç`}
                 name="Başlangıç"
                 price="Ücretsiz"
+                mascot
                 subtitle={DIGITAL_TIER_SUBTITLE.starter}
                 toggle={<LevelToggle options={levels} value={starterLevel} onChange={setStarterLevel} />}
                 features={getDigitalPackageFeatures("starter", starterLevel)}
