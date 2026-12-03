@@ -56,6 +56,7 @@ export function getDigitalPackageFeatures(tier: DigitalTier, level: PackageLevel
     },
     { icon: "🏆", text: masteryText(level, full), plus: full && !!MASTERY_THEMES[level] },
     { icon: "🎮", text: full ? "Kelime Arenası (12 tema)" : "Kelime Arenası", plus: full },
+    { icon: "✍️", text: "Cümle çalışmaları" },
   ];
 
   if (full) {
