@@ -20,7 +20,9 @@ export type FinoExercise =
   | { type: "dialog"; line: string; lineTr?: string; context?: string; options: string[]; answer: string; hint: string }
   | { type: "gap"; sentence: string; tr: string; options: string[]; answer: string; hint: string }
   | { type: "build"; tr: string; answer: string; extra: string[]; hint: string }
-  | { type: "match"; pairs: [string, string][] };
+  | { type: "match"; pairs: [string, string][] }
+  /** Sesli cevap: öğrenci cümleyi Almanca söyler, konuşma tanıma ile kontrol edilir */
+  | { type: "speak"; de: string; tr: string; hint: string };
 
 export type FinoStation = {
   id: string;

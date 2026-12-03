@@ -4,6 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
 import { speakGerman, stopSpeaking } from "@/lib/fino/speak";
 import type { FinoExam, FinoExercise, FinoStation } from "@/lib/fino/types";
+import {
+  checkSpeech,
+  listenGerman,
+  speakExerciseFor,
+  speechPassed,
+  speechRecognitionSupported,
+  stopListening,
+  type SpeechCheck,
+} from "@/lib/fino/speech";
 
 type Step =
   | { kind: "intro" }
@@ -43,6 +52,7 @@ export default function FinoRunner({
   onOpenLesson?: (lessonNo: number) => void;
 }) {
   const isExam = !!exam;
+  const speakEx = useMemo(() => (station && !exam ? speakExerciseFor(station) : null), [station, exam]);
   const steps: Step[] = useMemo(() => {
     if (exam) return [{ kind: "examIntro" }, ...exam.questions.map((ex) => ({ kind: "ex" as const, ex })), { kind: "examResult" }];
     if (!station) return [];
@@ -50,9 +60,11 @@ export default function FinoRunner({
       { kind: "intro" },
       ...(station.rule ? [{ kind: "rule" as const }] : []),
       ...station.exercises.map((ex) => ({ kind: "ex" as const, ex })),
+      // Konuşma: her durağın sonunda bir sesli görev; geçmeden durak bitmez
+      ...(speakEx ? [{ kind: "ex" as const, ex: speakEx }] : []),
       { kind: "outro" },
     ];
-  }, [station, exam]);
+  }, [station, exam, speakEx]);
 
   const [idx, setIdx] = useState(0);
   const [mistakes, setMistakes] = useState(0);
@@ -73,6 +85,13 @@ export default function FinoRunner({
   // Doğru çözülmüş adımlar: geri dönülünce çözülmüş hâliyle gösterilir, puan tekrar sayılmaz
   const [doneSteps, setDoneSteps] = useState<Record<number, boolean>>({});
   const [showNotes, setShowNotes] = useState(false);
+  // sesli görev
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState("");
+  const [speechCheck, setSpeechCheck] = useState<SpeechCheck | null>(null);
+  const [speechAttempts, setSpeechAttempts] = useState(0);
+  const recognitionOK = useMemo(() => speechRecognitionSupported(), []);
+  const [speechError, setSpeechError] = useState<"" | "unsupported" | "denied" | "no-speech" | "network" | "other">("");
 
   const step = steps[idx];
   const ex = step?.kind === "ex" ? step.ex : null;
@@ -84,7 +103,13 @@ export default function FinoRunner({
     setSpeaking(false);
   };
 
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(
+    () => () => {
+      stopSpeaking();
+      stopListening();
+    },
+    []
+  );
 
   // Adım değişince durumu sıfırla, gerekiyorsa sesi otomatik çal
   useEffect(() => {
@@ -98,12 +123,19 @@ export default function FinoRunner({
     setMatchFlash(null);
     setPlaced([]);
     setShowNotes(false);
+    stopListening();
+    setListening(false);
+    setHeard("");
+    setSpeechCheck(null);
+    setSpeechAttempts(0);
+    setSpeechError("");
     topRef.current?.scrollIntoView({ block: "start" });
     if (step?.kind === "ex" && doneSteps[idx]) {
       // Daha önce çözülmüş soru: çözülmüş hâlini göster
       const e = step.ex;
       setAnswered(true);
       if (e.type === "match") setMatched(e.pairs.map((p) => p[0]));
+      else if (e.type === "speak") setHeard(e.de);
       else if (e.type === "build") {
         const used: number[] = [];
         tokens(e.answer).forEach((tok) => {
@@ -117,6 +149,7 @@ export default function FinoRunner({
     } else if (step?.kind === "ex") {
       if (step.ex.type === "listen") say(step.ex.de);
       if (step.ex.type === "dialog") say(step.ex.line);
+      if (step.ex.type === "speak") say(step.ex.de);
     } else {
       stopSpeaking();
       setSpeaking(false);
@@ -125,7 +158,7 @@ export default function FinoRunner({
   }, [idx]);
 
   const options = useMemo(() => {
-    if (!ex || ex.type === "match" || ex.type === "build") return [];
+    if (!ex || ex.type === "match" || ex.type === "build" || ex.type === "speak") return [];
     return shuffle(ex.options, idx);
   }, [ex, idx]);
   const matchLeftList = useMemo(() => (ex?.type === "match" ? shuffle(ex.pairs.map((p) => p[0]), idx) : []), [ex, idx]);
@@ -154,7 +187,7 @@ export default function FinoRunner({
   }
 
   function choose(opt: string) {
-    if (!ex || answered || ex.type === "match" || ex.type === "build") return;
+    if (!ex || answered || ex.type === "match" || ex.type === "build" || ex.type === "speak") return;
     setPicked(opt);
     if (opt === ex.answer) markCorrect(ex);
     else {
@@ -193,6 +226,37 @@ export default function FinoRunner({
     const sentence = placed.map((i) => buildTiles[i]).join(" ");
     if (sentence === ex.answer) markCorrect(ex);
     else markWrong();
+  }
+
+  async function recordSpeech() {
+    if (!ex || ex.type !== "speak" || listening || answered) return;
+    stopSpeaking();
+    setSpeaking(false);
+    setSpeechError("");
+    setSpeechCheck(null);
+    setHeard("");
+    setLastWrong(false);
+    setListening(true);
+    const r = await listenGerman((t) => setHeard(t));
+    setListening(false);
+    if (!r.ok) {
+      if (r.error !== "aborted") setSpeechError(r.error);
+      return;
+    }
+    const attempts = speechAttempts + 1;
+    setSpeechAttempts(attempts);
+    const c = checkSpeech(ex.de, r.alternatives);
+    setSpeechCheck(c);
+    setHeard(c.heard);
+    if (speechPassed(c, attempts)) {
+      setAnswered(true);
+      setLastWrong(false);
+      setPraise(c.score === 1 ? "Telaffuzun çok iyi! 🎉" : "Güzel söyledin! 👏");
+      setDoneSteps((d) => ({ ...d, [idx]: true }));
+    } else {
+      // Konuşma denemeleri yıldızı düşürmez; sadece tekrar denenir
+      setLastWrong(true);
+    }
   }
 
   function prev() {
@@ -238,9 +302,14 @@ export default function FinoRunner({
     if (answered && !lastWrong) bubble = praise || "Bu soruyu çözmüştün. Devam edebilirsin.";
     else if (lastWrong) {
       if (isExam) {
-        const ans = ex.type === "match" ? "" : ex.type === "build" ? ex.answer : ex.answer;
+        const ans = ex.type === "match" ? "" : ex.type === "speak" ? ex.de : ex.answer;
         bubble = `Olmadı. Doğrusu: ${ans}`;
-      } else bubble = `💡 ${ex.type === "match" ? "" : ex.hint}`;
+      } else if (ex.type === "speak")
+        bubble =
+          speechCheck && speechCheck.score > 0
+            ? "Az kaldı! Kırmızı kelimeleri biraz daha net söyleyerek tekrar dene. 💪"
+            : "Seni tam anlayamadım. 🔊 ile bir daha dinle, sonra yavaş ve net söyle.";
+      else bubble = `💡 ${ex.type === "match" ? "" : ex.hint}`;
     } else {
       bubble =
         ex.type === "listen"
@@ -255,6 +324,8 @@ export default function FinoRunner({
           ? "Boşluğa hangisi gelir?"
           : ex.type === "build"
           ? "Kelimelere sırayla dokunarak cümleyi kur."
+          : ex.type === "speak"
+          ? "Şimdi sıra sende! 🎤 Mikrofona dokun ve bu cümleyi Almanca söyle."
           : "Almanca ve Türkçe eşlerini bul. Önce soldan birine dokun.";
     }
   }
@@ -264,7 +335,7 @@ export default function FinoRunner({
     step?.kind === "intro" || step?.kind === "rule" || step?.kind === "examIntro" || (step?.kind === "ex" && answered);
 
   const optionBtn = (opt: string, isGerman: boolean) => {
-    const isRight = answered && ex && "answer" in ex && opt === ex.answer;
+    const isRight = answered && ex && "answer" in ex && opt === (ex as { answer: string }).answer;
     const isWrong = wrongs.includes(opt) || (isExam && answered && picked === opt && !isRight);
     return (
       <button
@@ -488,6 +559,90 @@ export default function FinoRunner({
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {ex && ex.type === "speak" && (
+            <div>
+              <div className="mb-3 flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => say(ex.de)}
+                  aria-label="Örnek söylenişi dinle"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-xl text-white shadow-sm active:scale-95"
+                >
+                  🔊
+                </button>
+                <div className="min-w-0">
+                  <p lang="de" data-role="speak-target" className="text-xl font-black leading-snug text-slate-900">
+                    {speechCheck && !answered
+                      ? speechCheck.words.map((w, k) => (
+                          <span key={k} className={w.ok ? "text-emerald-600" : "text-red-500 underline decoration-wavy"}>
+                            {w.word}{" "}
+                          </span>
+                        ))
+                      : ex.de}
+                  </p>
+                  {ex.tr && <p className="text-sm text-slate-500">{ex.tr}</p>}
+                </div>
+              </div>
+
+              {!recognitionOK || speechError === "unsupported" ? (
+                <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-4 text-sm font-bold text-amber-900">
+                  Bu tarayıcı sesini yazıya çeviremiyor. Sesli kontrol için siteyi <b>Chrome</b> (bilgisayar / Android) ya da <b>Safari</b> (iPhone)
+                  ile aç.
+                  {/* Konuşma tanıma olmayan tarayıcıda öğrenci takılmasın: dinleyip yüksek sesle tekrar ettiğini onaylar */}
+                  {!answered && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAnswered(true);
+                        setPraise("Tamam! Bir dahaki sefere Chrome ya da Safari'de sesini birlikte kontrol edelim. 🎤");
+                        setDoneSteps((d) => ({ ...d, [idx]: true }));
+                      }}
+                      className="mt-3 block w-full rounded-xl bg-white px-4 py-2.5 text-sm font-black text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+                    >
+                      Dinledim ve yüksek sesle söyledim
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center">
+                  <button
+                    type="button"
+                    data-role="mic"
+                    onClick={listening ? stopListening : recordSpeech}
+                    disabled={answered}
+                    aria-label={listening ? "Dinlemeyi bitir" : "Mikrofona dokun ve söyle"}
+                    className={`relative flex h-24 w-24 items-center justify-center rounded-full text-4xl text-white shadow-lg transition active:scale-95 disabled:opacity-60 ${
+                      answered ? "bg-emerald-500" : listening ? "bg-red-500" : "bg-blue-600 hover:bg-blue-700"
+                    }`}
+                  >
+                    {listening && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-red-400 opacity-60" />}
+                    <span className="relative">{answered ? "✓" : listening ? "■" : "🎤"}</span>
+                  </button>
+                  <p className="mt-2 text-sm font-black text-slate-600">
+                    {answered ? "Başardın!" : listening ? "Dinliyorum… söyle, bitince sus." : speechAttempts ? "Tekrar dene" : "Dokun ve söyle"}
+                  </p>
+                  {heard && (
+                    <p className="mt-3 w-full rounded-2xl bg-white px-4 py-3 text-center text-sm text-slate-600 shadow-sm">
+                      <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Duyduğum</span>
+                      <span lang="de" className="text-base font-black text-slate-900">„{heard}“</span>
+                    </p>
+                  )}
+                  {speechError === "denied" && (
+                    <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-900">
+                      Mikrofon izni kapalı. Adres çubuğundaki kilit / mikrofon simgesine dokunup mikrofona izin ver, sonra tekrar dene.
+                    </p>
+                  )}
+                  {speechError === "no-speech" && (
+                    <p className="mt-3 text-center text-sm font-bold text-amber-800">Ses duyamadım. Mikrofona biraz daha yakın, yüksek sesle söyle.</p>
+                  )}
+                  {(speechError === "network" || speechError === "other") && (
+                    <p className="mt-3 text-center text-sm font-bold text-amber-800">Ses tanıma şu an çalışmadı. İnternet bağlantını kontrol edip tekrar dene.</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
