@@ -8,6 +8,8 @@ export const MASKOT = {
   foxImage: "/maskot/fino.svg",
   /** Menüdeki küçük simge: aynı görselin yalnızca kafası (mavi atkılı) */
   headImage: "/maskot/fino-head.svg",
+  /** Başlangıç paket kartında Fino'nun balonundaki slogan */
+  slogan: "Almanca için ihtiyacın olan her şey Almanca Okulum’da!",
   foxAlt: "Fino, Almanca Okulum tilkisi",
   greetingAudio: "",
 };

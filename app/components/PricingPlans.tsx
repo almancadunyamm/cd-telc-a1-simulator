@@ -102,19 +102,23 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
             {plan.price}
           </p>
 
-          <div
-            className={`mt-6 rounded-3xl p-5 ${
-              plan.highlight ? "bg-white/10" : "bg-blue-50"
-            }`}
-          >
-            <p className="text-sm font-black">
-              {plan.name === "Başlangıç"
-                ? `${starterLevel} dijital başlangıç ücretsiz`
-                : plan.name === "Gelişim"
-                ? "Video ders + deneme sistemi"
-                : "Tam dijital hazırlık"}
-            </p>
-          </div>
+          {plan.name === "Başlangıç" ? (
+            // Fino'nun konuşma balonu (ok yukarıdaki Fino'yu gösterir)
+            <div className="relative mt-6 rounded-3xl border-2 border-blue-200 bg-blue-50 p-5">
+              <span aria-hidden className="absolute -top-2 right-12 h-3.5 w-3.5 rotate-45 border-l-2 border-t-2 border-blue-200 bg-blue-50 sm:right-16" />
+              <p className="text-sm font-black text-blue-900">{MASKOT.slogan}</p>
+            </div>
+          ) : (
+            <div
+              className={`mt-6 rounded-3xl p-5 ${
+                plan.highlight ? "bg-white/10" : "bg-blue-50"
+              }`}
+            >
+              <p className="text-sm font-black">
+                {plan.name === "Gelişim" ? "Video ders + deneme sistemi" : "Tam dijital hazırlık"}
+              </p>
+            </div>
+          )}
 
           <div className="mt-5 grid grid-cols-3 gap-2">
   {(["A1", "A2", "B1"] as const).map((level) => {

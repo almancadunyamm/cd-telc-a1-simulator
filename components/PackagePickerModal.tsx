@@ -114,7 +114,13 @@ function PlanCard({
       <p className={`mt-3 text-4xl font-black ${highlight ? "text-white" : "text-orange-500"}`}>
         {price}
       </p>
-      {subtitle && (
+      {mascot ? (
+        // Fino'nun konuşma balonu (ok yukarıdaki Fino'yu gösterir)
+        <p className="relative mt-4 rounded-2xl border-2 border-orange-200 bg-orange-50 px-4 py-3 text-sm font-black text-orange-800">
+          <span aria-hidden className="absolute -top-2 right-14 h-3.5 w-3.5 rotate-45 border-l-2 border-t-2 border-orange-200 bg-orange-50" />
+          {MASKOT.slogan}
+        </p>
+      ) : subtitle ? (
         <p
           className={`mt-3 rounded-2xl px-4 py-3 text-sm font-bold ${
             highlight ? "bg-white/10 text-white" : "bg-orange-50 text-slate-800"
@@ -122,7 +128,7 @@ function PlanCard({
         >
           {subtitle}
         </p>
-      )}
+      ) : null}
 
       {toggle}
 
