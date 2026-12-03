@@ -11,9 +11,17 @@ const SAMPLES = [
   { lang: "de", label: "Almanca", title: "Kursbescheinigung" },
 ] as const;
 
+// Kurs tamamlama sertifikası örnekleri (kullanıcının gönderdiği tasarımın vektör hâli: lib/documents/certificate-pdf.ts)
+const CERT_SAMPLES: { lang: string; label: string; image: string; pdf: string }[] = [
+  { lang: "tr", label: "Türkçe", image: "/belge/ornek-sertifika-tr.jpg", pdf: "/belge/ornek-sertifika-tr.pdf" },
+  { lang: "de", label: "Almanca", image: "/belge/ornek-sertifika-de.jpg", pdf: "/belge/ornek-sertifika-de.pdf" },
+];
+
 export default function StudentDocumentTab({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<(typeof SAMPLES)[number]["lang"] | null>(null);
   const sample = SAMPLES.find((s) => s.lang === lang);
+  const [certLang, setCertLang] = useState<string | null>(null);
+  const cert = CERT_SAMPLES.find((c) => c.lang === certLang);
 
   return (
     <section className="mb-8 space-y-4">
@@ -103,6 +111,73 @@ export default function StudentDocumentTab({ children }: { children: ReactNode }
               </a>
             </figcaption>
           </figure>
+        )}
+      </div>
+
+      {/* Kurs tamamlama sertifikası */}
+      <div className="rounded-3xl bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 shadow-lg ring-1 ring-amber-100 sm:p-6">
+        <p className="text-xs font-black uppercase tracking-widest text-amber-600">Kursu bitirenlere</p>
+        <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">🏅 Kurs tamamlama sertifikası</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-700 sm:text-base">
+          Kursunu tamamlayan öğrencilerimize, o seviyede Almanca kursunu bitirdiklerini gösteren bir sertifika veriyoruz.
+        </p>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="rounded-2xl bg-white p-3.5 text-sm leading-6 text-slate-700 ring-1 ring-amber-100">
+            <p className="font-black text-slate-900">Kimler alabilir?</p>
+            <ul className="mt-1 space-y-1">
+              <li>💎 <b>Gelişim</b> veya <b>Zirve</b> paketi öğrencileri</li>
+              <li>📊 Panelin <b>İlerleme</b> bölümünde o seviyeyi <b>%100</b> tamamlayanlar</li>
+            </ul>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 text-sm leading-6 text-slate-700 ring-1 ring-amber-100">
+            <p className="font-black text-slate-900">Nerede işine yarar?</p>
+            <ul className="mt-1 space-y-1">
+              <li>🎓 Yurt dışı okul başvurularında ön kabul için Almanca kursu aldığını göstermek istediğinde (bazı okullar bunu yeterli görür)</li>
+              <li>🏢 Almanca eğitimi aldığını başka kurumlara belgelemen gerektiğinde</li>
+            </ul>
+          </div>
+        </div>
+        <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+          <b>Bilmen gerekenler:</b> Sertifika, dil kursu aldığını gösterir; vize başvurularında istenen telc veya Goethe gibi sınav
+          sertifikalarının yerine geçmez.
+        </p>
+        {CERT_SAMPLES.length > 0 && (
+          <div className="mt-4">
+            <p className="text-sm font-black text-slate-900">Örnek sertifika</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {CERT_SAMPLES.map((c) => (
+                <button
+                  key={c.lang}
+                  type="button"
+                  data-role="sample-cert"
+                  aria-pressed={certLang === c.lang}
+                  onClick={() => setCertLang(certLang === c.lang ? null : c.lang)}
+                  className={`min-h-12 rounded-2xl border-2 px-2 py-2 text-sm font-black transition ${
+                    certLang === c.lang
+                      ? "border-amber-500 bg-amber-500 text-white"
+                      : "border-amber-200 bg-white text-amber-700 hover:border-amber-400"
+                  }`}
+                >
+                  🏅 {c.label}
+                </button>
+              ))}
+            </div>
+            {cert && (
+              <figure className="mt-4">
+                <img
+                  src={cert.image}
+                  alt={`Örnek kurs tamamlama sertifikası (${cert.label})`}
+                  className="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200 shadow-md"
+                />
+                <figcaption className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-slate-500">
+                  <span>Örnektir; bilgiler temsilîdir.</span>
+                  <a href={cert.pdf} download className="font-black text-amber-700 hover:underline">
+                    ⬇ Örneği indir (PDF)
+                  </a>
+                </figcaption>
+              </figure>
+            )}
+          </div>
         )}
       </div>
 
