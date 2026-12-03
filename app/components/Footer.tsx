@@ -47,7 +47,6 @@ const footerColumns = [
     title: "Öğrenci Merkezi",
     links: [
       "Sınav Hazırlık",
-      "Fiyatlar",
       "Dijital Kurs",
       ...(LIVE_ACADEMY_VISIBLE ? ["Canlı Akademi"] : []),
       "Öğrenci Paneli",
@@ -60,6 +59,7 @@ const footerColumns = [
     title: "Kurumsal",
     links: [
       "Hakkımızda",
+      "Fiyatlar",
       "Almanca Okulum",
       "Başarı Hikayeleri",
       "İletişim",

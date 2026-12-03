@@ -89,11 +89,11 @@ export default function HomePage() {
             <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-9 w-auto object-contain max-[380px]:h-8 sm:h-11" />
           </a>
           <nav aria-label="Ana menü" className="flex items-center gap-1 sm:gap-3">
-            <a href="/sinav-hazirlik" className="hidden rounded-xl px-3 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] md:inline-flex">
-              Sınav hazırlığı
-            </a>
-            <a href="/fiyatlar" className="rounded-xl px-2.5 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] max-[380px]:px-1.5 max-[380px]:text-sm sm:px-3">
-              Fiyatlar
+            <a
+              href="/register"
+              className="whitespace-nowrap rounded-xl px-3 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] max-[380px]:px-2 max-[380px]:text-sm sm:px-4"
+            >
+              Kayıt ol
             </a>
             <a
               href="/login"

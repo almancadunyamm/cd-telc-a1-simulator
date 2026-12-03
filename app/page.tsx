@@ -175,7 +175,6 @@ function ClassicHome() {
     <a href="/register" className="hover:text-blue-600 transition">Kayıt Ol</a>
   </nav>
   <div className="flex items-center gap-1.5 sm:gap-2">
-    <a href="/fiyatlar" className="inline-flex whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:px-4 sm:text-sm">Fiyatlar</a>
     <a href="/register" className="inline-flex whitespace-nowrap rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:px-4 sm:text-sm">Kayıt Ol</a>
     <a href="/login" className="whitespace-nowrap rounded-xl bg-slate-950 px-3 py-2 text-xs font-bold sm:px-4 sm:text-sm text-white shadow-sm hover:bg-slate-800">Giriş Yap</a>
   </div>
