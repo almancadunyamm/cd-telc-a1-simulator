@@ -98,14 +98,14 @@ export default function HomeHero() {
 
   return (
     <section className="bg-[#F5F8FD] text-[#121D34]">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-12 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:items-start lg:gap-14 lg:pb-16">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-4 pt-4 sm:pb-12 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:items-start lg:gap-14 lg:pb-16">
         <div>
-          <h1 className="text-[2.6rem] font-black leading-[1.02] tracking-tight sm:text-6xl">
+          <h1 className="text-[2rem] font-black leading-[1.02] tracking-tight sm:text-6xl">
             Almanca öğren.
             <span className="block text-[#224DE2]">Sınavına hazırlan.</span>
           </h1>
           {/* Maskot: sistemi birkaç cümleyle anlatır */}
-          <div className="mt-5 flex max-w-xl items-end gap-3">
+          <div className="mt-3 flex max-w-xl items-end gap-3 sm:mt-5">
             <style>{`
               @keyframes home-fox-wave {
                 0% { transform: rotate(0deg) translateY(0); }
@@ -125,15 +125,15 @@ export default function HomeHero() {
               width={96}
               height={104}
               draggable={false}
-              className="home-fox h-20 w-auto shrink-0 select-none sm:h-24"
+              className="home-fox h-16 w-auto shrink-0 select-none sm:h-24"
             />
-            <div className="relative mb-2 min-w-0 flex-1 rounded-3xl border border-[#DCE4F5] bg-white px-4 py-3 shadow-[0_12px_30px_-20px_rgba(18,29,52,0.4)]">
+            <div className="relative mb-2 min-w-0 flex-1 rounded-3xl border border-[#DCE4F5] bg-white px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_12px_30px_-20px_rgba(18,29,52,0.4)]">
               <span aria-hidden className="absolute -left-2 bottom-4 h-4 w-4 rotate-45 border-b border-l border-[#DCE4F5] bg-white" />
-              <p className="text-[15px] font-semibold leading-snug text-slate-700 sm:text-base" aria-live="polite">
+              <p className="text-sm font-semibold leading-snug text-slate-700 sm:text-base" aria-live="polite">
                 {effectiveStep === 1 ? (
                   <>
-                    <span className="font-black text-[#224DE2]">Hallo, ben {MASKOT.name}!</span> Seviyeni seç, ücretsiz bir sınav alıştırması
-                    dene.
+                    <span className="font-black text-[#224DE2]">Hallo, ben {MASKOT.name}!</span> Seviyeni seç, ücretsiz{" "}
+                    <span className="hidden sm:inline">bir sınav </span>alıştırma<span className="hidden sm:inline">sı</span> dene.
                   </>
                 ) : choices.length === 0 ? (
                   <>
@@ -150,7 +150,7 @@ export default function HomeHero() {
             </div>
           </div>
 
-          <div className="mt-6 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-5 shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:p-7">
+          <div className="mt-4 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-4 shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:mt-6 sm:p-7">
             {/* Adım göstergesi */}
             <ol className="grid grid-cols-3 gap-3" aria-label="Adımlar">
               {STEP_LABELS.map((label, i) => {
@@ -179,11 +179,11 @@ export default function HomeHero() {
 
             {effectiveStep === 1 && (
               <div key="s1" className={anim}>
-                <h2 ref={headingRef} tabIndex={-1} className="mt-5 text-2xl font-black outline-none sm:text-3xl">
+                <h2 ref={headingRef} tabIndex={-1} className="mt-3 text-xl font-black outline-none sm:mt-5 sm:text-3xl">
                   Seviyeni seç
                 </h2>
-                <p className="mt-1 text-slate-600">Örnek alıştırmayı ücretsiz incele.</p>
-                <div className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-3">
+                <p className="mt-1 hidden text-slate-600 sm:block">Örnek alıştırmayı ücretsiz incele.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2.5 sm:gap-3">
                   {LEVELS.map((lv) => (
                     <button
                       key={lv}
@@ -193,16 +193,16 @@ export default function HomeHero() {
                       type="button"
                       aria-pressed={level === lv}
                       onClick={() => pickLevel(lv)}
-                      className={`rounded-2xl border px-1 py-4 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#224DE2] sm:py-5 ${
+                      className={`rounded-2xl border px-1 py-2 text-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#224DE2] sm:py-5 ${
                         level === lv ? "border-[#224DE2] bg-[#EAF0FE]" : "border-[#DCE4F5] bg-[#F5F8FD] hover:border-[#224DE2]"
                       }`}
                     >
-                      <span className="block text-3xl font-black text-[#224DE2] sm:text-4xl">{lv}</span>
-                      <span className="mt-0.5 block text-sm font-bold text-slate-600">{LEVEL_LABEL[lv]}</span>
+                      <span className="block text-2xl font-black text-[#224DE2] sm:text-4xl">{lv}</span>
+                      <span className="block text-xs font-bold text-slate-600 sm:mt-0.5 sm:text-sm">{LEVEL_LABEL[lv]}</span>
                     </button>
                   ))}
                 </div>
-                <p className="mt-4 text-sm text-slate-600">
+                <p className="mt-3 text-sm text-slate-600 sm:mt-4">
                   Seviyeni bilmiyor musun?{" "}
                   <a href="/almanca-seviye-tespit-sinavi" className="font-black text-[#224DE2] hover:underline">
                     Seviye testi

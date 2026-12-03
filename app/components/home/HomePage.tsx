@@ -84,7 +84,7 @@ export default function HomePage() {
   return (
     <main className="min-h-screen w-full overflow-x-hidden bg-[#F5F8FD] text-[#121D34]" style={{ color: C.ink }}>
       <header className="border-b border-[#E3E9F5] bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:py-4">
           <a href="/" className="shrink-0" aria-label="Almanca Okulum ana sayfa">
             <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-9 w-auto object-contain max-[380px]:h-8 sm:h-11" />
           </a>
