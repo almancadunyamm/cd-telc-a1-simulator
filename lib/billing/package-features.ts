@@ -50,7 +50,7 @@ export function getDigitalPackageFeatures(tier: DigitalTier, level: PackageLevel
       icon: "🦊",
       text: full
         ? "Fino ile Öğren: 12 ünitenin tamamı (kelime, kural, sesli alıştırma, ünite sınavları)"
-        : "Fino ile Öğren: ilk 6 ünite (kelime, kural, sesli alıştırma, ünite sınavları)",
+        : "Fino ile Öğren (kelime, kural, sesli alıştırma, ünite sınavları)",
       plus: full,
     },
     { icon: "🏆", text: masteryText(level, full), plus: full && !!MASTERY_THEMES[level] },

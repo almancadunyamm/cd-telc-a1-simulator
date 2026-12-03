@@ -57,7 +57,10 @@ const FEATURES = [
 // Ücretsiz Başlangıç paketleri: içerik paket kartlarıyla aynı kaynaktan (lib/billing/package-features).
 // Üç seviyede aynı olan maddeler bir kez, farklı olanlar seviye kartında gösterilir.
 const FREE_LEVELS = ["A1", "A2", "B1"] as const;
-const STARTER = Object.fromEntries(FREE_LEVELS.map((lv) => [lv, getDigitalPackageFeatures("starter", lv)])) as Record<
+// Ana sayfada erişim süresi satırı gösterilmez (kullanıcı isteği); süre Fiyatlar sayfasında yazıyor.
+const STARTER = Object.fromEntries(
+  FREE_LEVELS.map((lv) => [lv, getDigitalPackageFeatures("starter", lv).filter((f) => f.icon !== "⏳")])
+) as Record<
   (typeof FREE_LEVELS)[number],
   PackageFeature[]
 >;
