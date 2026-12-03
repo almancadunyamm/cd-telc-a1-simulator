@@ -271,10 +271,10 @@ function isLiveCourseSlug(slug?: string) {
   return String(slug || "").startsWith("live-");
 }
 
-// B1 Rifat Hoca 2026 sınıfı: bu sınıftaki öğrencilerin B1 erişimi süre dolsa da kullanıcı onayı
-// olmadan kapanmaz. Kapatılması onaylanan öğrencilerin e-postası buraya eklenir.
+// B1 Rifat Hoca 2026 sınıfı: bu sınıftaki öğrencilerin B1 web erişimi Şubat 2027 sonunda kapanır
+// (kullanıcı kararı, 3 Aralık 2026). Siparişe göre daha geç biten varsa o geçerli kalır.
 const B1_PROTECTED_CLASS_NAME = "B1 Kursu 2026 (Rifat Hoca)";
-const B1_CLOSE_APPROVED: string[] = [];
+const B1_CLASS_ACCESS_END = "2027-02-28T23:59:59+03:00";
 
 // Bölüme girince tilkinin söylediği kısa yönlendirme
 const SECTION_TIPS: Record<string, string> = {
@@ -2485,11 +2485,10 @@ const isFutureLiveCourseLevel =
   // ── Seviye seviye erişim bitiş tarihleri (tek kaynak) ─────────────────
   // Sipariş varsa: o seviyeyi kapsayan siparişlerin en geç biteni (Başlangıç 3, Gelişim/canlı 6, Zirve 12 ay).
   // Hiç süreli siparişi yoksa: hesabın kayıt tarihinden (canlı sınıf 6 ay, diğer 3 ay).
-  // Siparişi var ama bu seviyede yoksa (örn. yalnızca sınıfa eklenmiş seviye): süre sınırı yok (null).
+  // Siparişi olmayan seviye (örn. yalnızca sınıfa eklenmiş): kayıt tarihinden. Süresiz seviye yok.
   // Süresi dolan seviyenin paketi kapanır: dersler, çalışma sayfaları, denemeler, Fino, Ustalık,
   // Kelime Arenası, Sınav Hazırlık o seviyede kilitlenir (kullanıcı kararı, 3 Aralık 2026).
-  // İstisna: "B1 Kursu 2026 (Rifat Hoca)" sınıfındaki öğrencilerin B1'i, kullanıcı onayı olmadan
-  // otomatik kapanmaz; onaylananlar B1_CLOSE_APPROVED listesine eklenir.
+  // "B1 Kursu 2026 (Rifat Hoca)" sınıfındaki öğrencilerin B1'i 28 Şubat 2027'de kapanır.
   const levelAccessEnd = useMemo(() => {
     const out: Record<Level, string | null> = { A1: null, A2: null, B1: null };
     if (!currentUser) return out;
@@ -2503,48 +2502,52 @@ const isFutureLiveCourseLevel =
       if (v.includes("starter")) return 3;
       return null;
     };
-    const timed = dbActiveOrders.filter(
-      (o: any) =>
-        String(o.username || "").trim().toLowerCase() === username &&
-        ["completed", "active"].includes(o.status) &&
-        months(String(o.product_slug || o.productSlug || "")) &&
-        (o.created_at || o.createdAt)
-    );
-    if (timed.length === 0) {
-      if (!userRegisteredAt) return out;
-      const start = new Date(userRegisteredAt);
-      if (Number.isNaN(start.getTime())) return out;
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + (userClasses.some((c) => c.classType === "live") ? 6 : 3));
-      (["A1", "A2", "B1"] as Level[]).forEach((lv) => (out[lv] = end.toISOString()));
-      return out;
-    }
-    timed.forEach((o: any) => {
+    const addMonths = (iso: string, m: number) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return null;
+      d.setMonth(d.getMonth() + m);
+      return d.toISOString();
+    };
+    // 1) Siparişi olan seviye: sipariş tarihinden, en geç biten sipariş
+    dbActiveOrders.forEach((o: any) => {
+      if (String(o.username || "").trim().toLowerCase() !== username) return;
+      if (!["completed", "active"].includes(o.status)) return;
       const slug = String(o.product_slug || o.productSlug || "");
-      const start = new Date(o.created_at || o.createdAt);
-      if (Number.isNaN(start.getTime())) return;
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + (months(slug) as number));
+      const m = months(slug);
+      const startRaw = o.created_at || o.createdAt;
+      if (!m || !startRaw) return;
+      const end = addMonths(startRaw, m);
+      if (!end) return;
       getLevelsFromSlug(slug).forEach((lv) => {
-        if (!out[lv] || end.toISOString() > (out[lv] as string)) out[lv] = end.toISOString();
+        if (!out[lv] || end > (out[lv] as string)) out[lv] = end;
       });
     });
-    return out;
-  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses]);
-
-  const expiredLevels: Level[] = useMemo(() => {
-    const username = String(currentUser?.username || "").trim().toLowerCase();
-    const protectedB1 = classes
+    // 2) Siparişi olmayan seviye (örn. yalnızca sınıfa eklenmiş): hesabın kayıt tarihinden
+    //    (canlı sınıf 6 ay, diğer 3 ay). Hiç kimsede "süresiz" kalmaz.
+    if (userRegisteredAt) {
+      const regEnd = addMonths(userRegisteredAt, userClasses.some((c) => c.classType === "live") ? 6 : 3);
+      (["A1", "A2", "B1"] as Level[]).forEach((lv) => {
+        if (!out[lv]) out[lv] = regEnd;
+      });
+    }
+    // 3) B1 Rifat Hoca 2026 sınıfı: B1 Şubat 2027 sonuna kadar (siparişe göre daha geç bitiyorsa o)
+    const inB1Class = classes
       .filter((c) => c.name === B1_PROTECTED_CLASS_NAME)
       .some((c) => accessibleClassIds.includes(c.id));
+    if (inB1Class) {
+      const fixed = new Date(B1_CLASS_ACCESS_END).toISOString();
+      if (!out.B1 || (out.B1 as string) < fixed) out.B1 = fixed;
+    }
+    return out;
+  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds]);
+
+  const expiredLevels: Level[] = useMemo(() => {
     const now = Date.now();
     return (["A1", "A2", "B1"] as Level[]).filter((lv) => {
       const end = levelAccessEnd[lv];
-      if (!end || new Date(end).getTime() > now) return false;
-      if (lv === "B1" && protectedB1 && !B1_CLOSE_APPROVED.includes(username)) return false;
-      return true;
+      return !!end && new Date(end).getTime() <= now;
     });
-  }, [levelAccessEnd, classes, accessibleClassIds, currentUser]);
+  }, [levelAccessEnd]);
 
   const activeAccessLevels: string[] = useMemo(() => {
   if (!currentUser) return [selectedLevel];
@@ -5254,13 +5257,7 @@ const isOpen =
       <p className="text-sm opacity-80">⏱ Kalan Süre</p>
 
       <p className="mt-2 text-3xl font-extrabold">
-        {accessExpired
-          ? "Süre doldu"
-          : !activeAccessEndDate
-          ? "Süre sınırı yok"
-          : new Date(activeAccessEndDate).getTime() <= Date.now()
-          ? "Kurs devam ediyor"
-          : `${remainingDays} gün`}
+        {accessExpired ? "Süre doldu" : activeAccessEndDate ? `${remainingDays} gün` : "…"}
       </p>
 
       <div className="mt-4 h-2 rounded-full bg-white/20">
