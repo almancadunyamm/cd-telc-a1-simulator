@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { ACCESS_LEVELS, B1_PROTECTED_CLASS_NAME, computeLevelAccessEnds, daysLeft, levelsOfSlug } from "@/lib/access/level-access";
 
 type Level = "A1" | "A2" | "B1";
 type Pkg = "starter" | "practice" | "master";
@@ -136,6 +137,60 @@ const getStudentType = (student: User) => {
 
   return "Belirsiz";
 };
+
+// Kalan erişim günü (öğrenci panelindeki "Kalan Süre" ile aynı hesap: lib/access/level-access.ts)
+function getRemainingAccess(student: User) {
+  const email = String(student.email || student.username || "").trim().toLowerCase();
+  const rows = classAccess.filter((a) => String(a.username || "").trim().toLowerCase() === email);
+  const classIds = new Set<string>();
+  rows.forEach((a) => {
+    if (a.main_class_id) classIds.add(a.main_class_id);
+    (Array.isArray(a.extra_class_access) ? a.extra_class_access : []).forEach((id: string) => id && classIds.add(id));
+  });
+  const myClasses = classes.filter((c) => classIds.has(c.id));
+  const studentOrders = getStudentOrders(student);
+  const ends = computeLevelAccessEnds({
+    username: email,
+    orders: studentOrders,
+    registeredAt: student.created_at,
+    hasLiveClass: myClasses.some((c) => (c.class_type || "live") === "live"),
+    inB1Class: myClasses.some((c) => c.name === B1_PROTECTED_CLASS_NAME),
+  });
+  // Öğrencinin sahip olduğu seviyeler: siparişler + sınıflar (hiçbiri yoksa A1)
+  const owned = new Set<string>();
+  studentOrders
+    .filter((o) => ["completed", "active"].includes(o.status) && !String(o.product_slug || "").startsWith("konusma-"))
+    .forEach((o) => levelsOfSlug(String(o.product_slug || "")).forEach((lv) => owned.add(lv)));
+  myClasses.forEach((c) => c.level && owned.add(c.level));
+  if (owned.size === 0) owned.add("A1");
+  return ACCESS_LEVELS.filter((lv) => owned.has(lv)).map((lv) => ({ level: lv, end: ends[lv], days: daysLeft(ends[lv]) }));
+}
+
+function RemainingAccess({ student }: { student: User }) {
+  const list = getRemainingAccess(student);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs" data-role="remaining-access">
+      <span className="font-black text-slate-500">Kalan erişim:</span>
+      {list.map((r) => (
+        <span
+          key={r.level}
+          className={`rounded-full px-2.5 py-1 font-black ${
+            r.days === null
+              ? "bg-slate-100 text-slate-500"
+              : r.days === 0
+              ? "bg-red-50 text-red-700"
+              : r.days <= 14
+              ? "bg-amber-50 text-amber-700"
+              : "bg-emerald-50 text-emerald-700"
+          }`}
+        >
+          {r.level} · {r.days === null ? "?" : r.days === 0 ? "Süre doldu" : `${r.days} gün`}
+          {r.end ? ` · ${new Date(r.end).toLocaleDateString("tr-TR")}` : ""}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 // Öğrencinin panelde neleri gördüğünü özetler (öğrenci panelindeki ders
 // erişim kurallarının sadeleştirilmiş hâli): sınıfları, seviye başına paket
@@ -629,6 +684,7 @@ return (
               <p className="mt-0.5 text-sm text-slate-600">{student.name || student.full_name || "-"}</p>
               <div className="mt-3 rounded-xl bg-slate-50 p-3">
                 <AccessInfo student={student} />
+                <div className="mt-1.5"><RemainingAccess student={student} /></div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-black">
                 <span className={student.is_active ? "rounded-full bg-emerald-50 px-3 py-1 text-emerald-700" : "rounded-full bg-red-50 px-3 py-1 text-red-700"}>
@@ -678,6 +734,7 @@ return (
                   </td>
                   <td className="min-w-[260px] p-4">
                     <AccessInfo student={student} />
+                    <div className="mt-1.5"><RemainingAccess student={student} /></div>
                   </td>
                   <td className="whitespace-nowrap p-4 text-sm text-slate-500">
                     {student.created_at ? new Date(student.created_at).toLocaleDateString("tr-TR") : "-"}

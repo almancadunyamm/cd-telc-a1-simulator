@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
 import StudentDocumentTab from "@/components/dashboard/StudentDocumentTab";
+import { B1_PROTECTED_CLASS_NAME, computeLevelAccessEnds } from "@/lib/access/level-access";
 import { CertificateExamCard } from "@/components/dashboard/CertificateFlow";
 import FinoTour from "@/components/FinoTour";
 import PackageFeatureList from "@/components/PackageFeatureList";
@@ -271,10 +272,6 @@ function isLiveCourseSlug(slug?: string) {
   return String(slug || "").startsWith("live-");
 }
 
-// B1 Rifat Hoca 2026 sınıfı: bu sınıftaki öğrencilerin B1 web erişimi Şubat 2027 sonunda kapanır
-// (kullanıcı kararı, 3 Aralık 2026). Siparişe göre daha geç biten varsa o geçerli kalır.
-const B1_PROTECTED_CLASS_NAME = "B1 Kursu 2026 (Rifat Hoca)";
-const B1_CLASS_ACCESS_END = "2027-02-28T23:59:59+03:00";
 
 // Bölüme girince tilkinin söylediği kısa yönlendirme
 const SECTION_TIPS: Record<string, string> = {
@@ -2490,55 +2487,14 @@ const isFutureLiveCourseLevel =
   // Kelime Arenası, Sınav Hazırlık o seviyede kilitlenir (kullanıcı kararı, 3 Aralık 2026).
   // "B1 Kursu 2026 (Rifat Hoca)" sınıfındaki öğrencilerin B1'i 28 Şubat 2027'de kapanır.
   const levelAccessEnd = useMemo(() => {
-    const out: Record<Level, string | null> = { A1: null, A2: null, B1: null };
-    if (!currentUser) return out;
-    const username = String(currentUser.username || "").trim().toLowerCase();
-    const months = (slug: string): number | null => {
-      const v = slug.toLowerCase();
-      if (v.startsWith("konusma-") || v.startsWith("ozel-test")) return null;
-      if (v.includes("master") || v.includes("zirve")) return 12;
-      if (isLiveCourseSlug(v)) return 6;
-      if (v.includes("practice") || v.includes("gelisim")) return 6;
-      if (v.includes("starter")) return 3;
-      return null;
-    };
-    const addMonths = (iso: string, m: number) => {
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return null;
-      d.setMonth(d.getMonth() + m);
-      return d.toISOString();
-    };
-    // 1) Siparişi olan seviye: sipariş tarihinden, en geç biten sipariş
-    dbActiveOrders.forEach((o: any) => {
-      if (String(o.username || "").trim().toLowerCase() !== username) return;
-      if (!["completed", "active"].includes(o.status)) return;
-      const slug = String(o.product_slug || o.productSlug || "");
-      const m = months(slug);
-      const startRaw = o.created_at || o.createdAt;
-      if (!m || !startRaw) return;
-      const end = addMonths(startRaw, m);
-      if (!end) return;
-      getLevelsFromSlug(slug).forEach((lv) => {
-        if (!out[lv] || end > (out[lv] as string)) out[lv] = end;
-      });
-    });
-    // 2) Siparişi olmayan seviye (örn. yalnızca sınıfa eklenmiş): hesabın kayıt tarihinden
-    //    (canlı sınıf 6 ay, diğer 3 ay). Hiç kimsede "süresiz" kalmaz.
-    if (userRegisteredAt) {
-      const regEnd = addMonths(userRegisteredAt, userClasses.some((c) => c.classType === "live") ? 6 : 3);
-      (["A1", "A2", "B1"] as Level[]).forEach((lv) => {
-        if (!out[lv]) out[lv] = regEnd;
-      });
-    }
-    // 3) B1 Rifat Hoca 2026 sınıfı: B1 Şubat 2027 sonuna kadar (siparişe göre daha geç bitiyorsa o)
-    const inB1Class = classes
-      .filter((c) => c.name === B1_PROTECTED_CLASS_NAME)
-      .some((c) => accessibleClassIds.includes(c.id));
-    if (inB1Class) {
-      const fixed = new Date(B1_CLASS_ACCESS_END).toISOString();
-      if (!out.B1 || (out.B1 as string) < fixed) out.B1 = fixed;
-    }
-    return out;
+    if (!currentUser) return { A1: null, A2: null, B1: null } as Record<Level, string | null>;
+    return computeLevelAccessEnds({
+      username: String(currentUser.username || ""),
+      orders: dbActiveOrders,
+      registeredAt: userRegisteredAt,
+      hasLiveClass: userClasses.some((c) => c.classType === "live"),
+      inB1Class: classes.filter((c) => c.name === B1_PROTECTED_CLASS_NAME).some((c) => accessibleClassIds.includes(c.id)),
+    }) as Record<Level, string | null>;
   }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds]);
 
   const expiredLevels: Level[] = useMemo(() => {
