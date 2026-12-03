@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Footer from "../components/Footer";
+import { MASKOT } from "@/lib/maskot";
 import { supabase } from "@/lib/supabase";
 import { LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
 import { scoreLevelTest, type ScoredAnswer, type CefrLevel } from "@/lib/level-test/scoring";
@@ -244,46 +246,56 @@ export default function LevelTestPage() {
   // ─────────────────────────────────────────────────────────
   if (stage === "intro") {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-amber-50 px-4 py-12">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-700">
-            Ücretsiz · Üyelik gerektirmez
-          </p>
-          <h1 className="mt-4 text-4xl font-black leading-tight text-slate-950 md:text-5xl">
-            Almanca Seviyenizi Öğrenin 🇩🇪
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-600">
-            Almanca seviyenizi A1–B2 arasında ölçmek için hazırlanan ücretsiz seviye
-            tespit sınavına katılın. Sorular ilerledikçe zorlaşacaktır. Sınav
-            sonucunda mevcut seviyeniz ve size önerilen eğitim seviyesi gösterilecektir.
-          </p>
-
-          <div className="mx-auto mt-8 grid max-w-md grid-cols-2 gap-3 text-sm font-bold text-slate-700">
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">📝 40 Soru</div>
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">⏱️ 15–20 Dakika</div>
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">🎯 A1 – A2 – B1 – B2</div>
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">🆓 Ücretsiz</div>
+      <Shell>
+        <section className="mx-auto max-w-3xl px-4 pt-10 sm:pt-14">
+          <div className="text-center">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#224DE2]">Ücretsiz · Üyelik gerektirmez</p>
+            <h1 className="mt-3 text-[2rem] font-black leading-tight sm:text-5xl">Almanca seviyeni öğren</h1>
+            <p className="mx-auto mt-4 max-w-xl text-[15px] leading-7 text-slate-600 sm:text-base">
+              A1–B2 arasında seviyeni ölçen ücretsiz sınav. Sorular ilerledikçe zorlaşır; sonunda mevcut
+              seviyeni ve sana önerilen eğitim seviyesini görürsün.
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={startTest}
-            disabled={loading}
-            className="mt-9 rounded-full bg-blue-600 px-10 py-4 text-base font-black text-white shadow-xl shadow-blue-600/25 hover:bg-blue-700 disabled:opacity-60"
-          >
-            {loading ? "Yükleniyor..." : "Sınava Başla"}
-          </button>
+          <div className="mt-8 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-5 shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:p-7">
+            <FinoSays size="lg" mood="wave">
+              <span className="font-black text-[#224DE2]">Hallo, ben {MASKOT.name}!</span> Sınav boyunca yanındayım.
+              Emin olmadığın soruda en yakın cevabı işaretle, acele etme.
+            </FinoSays>
 
-          <p className="mx-auto mt-6 max-w-md text-xs leading-5 text-slate-400">
-            Bu sınav resmî Goethe, TELC veya ÖSD sınavı değildir. Sonuçlar mevcut
-            Almanca seviyenizi tahmini olarak belirlemek amacıyla hazırlanmıştır.
+            <div className="mt-6 grid grid-cols-2 gap-2.5 text-sm font-bold sm:grid-cols-4">
+              {[
+                ["📝", "40 soru"],
+                ["⏱️", "15–20 dakika"],
+                ["🎯", "A1 – B2"],
+                ["🆓", "Ücretsiz"],
+              ].map(([ic, t]) => (
+                <div key={t} className="flex items-center gap-2 rounded-2xl border border-[#E3E9F5] bg-[#F5F8FD] px-3.5 py-3">
+                  <span aria-hidden>{ic}</span>
+                  {t}
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={startTest}
+              disabled={loading}
+              data-role="start-level-test"
+              className="mt-6 w-full rounded-2xl bg-[#224DE2] px-6 py-4 text-base font-black text-white shadow-[0_14px_30px_-14px_rgba(34,77,226,0.8)] transition hover:bg-[#1B3FBD] disabled:opacity-60"
+            >
+              {loading ? "Yükleniyor..." : "Sınava başla"}
+            </button>
+          </div>
+
+          <p className="mx-auto mt-5 max-w-md text-center text-xs leading-5 text-slate-400">
+            Bu sınav resmî Goethe, TELC veya ÖSD sınavı değildir. Sonuçlar mevcut Almanca seviyeni tahmini olarak
+            belirlemek amacıyla hazırlanmıştır.
           </p>
-        </div>
-
-        <HomeLink />
+        </section>
 
         <SeoSection />
-      </main>
+      </Shell>
     );
   }
 
@@ -294,6 +306,7 @@ export default function LevelTestPage() {
     const q = questions[currentIndex];
     const selected = answers[q.id];
     const progress = Math.round(((currentIndex + 1) / questions.length) * 100);
+    const remaining = questions.length - currentIndex - 1;
 
     const options: Array<{ key: "a" | "b" | "c" | "d"; text: string }> = [
       { key: "a", text: q.option_a },
@@ -302,81 +315,87 @@ export default function LevelTestPage() {
       { key: "d", text: q.option_d },
     ];
 
+    let tip: React.ReactNode;
+    if (currentIndex === 0) tip = <><b className="text-[#224DE2]">Viel Erfolg!</b> İlk sorular kolay, ısınma turu.</>;
+    else if (q.passage_text) tip = <>Önce metni dikkatlice oku, sonra soruya geç. 📖</>;
+    else if (remaining === 0) tip = <><b className="text-[#224DE2]">Son soru!</b> Bitirince sonucunu hemen göstereceğim.</>;
+    else if (remaining <= 4) tip = <><b className="text-[#224DE2]">Fast fertig!</b> Sadece {remaining + 1} soru kaldı.</>;
+    else if (progress >= 50 && progress < 60) tip = <><b className="text-[#224DE2]">Super!</b> Yarıyı geçtin, böyle devam.</>;
+    else if (selected) tip = <>Tamam, cevabını aldım. Hazırsan ileri. 👍</>;
+    else tip = <>Sorular zorlaşıyor; bilmediğin yerde tahminini işaretlemen yeterli.</>;
+
     return (
-      <main className="min-h-screen bg-slate-50 px-4 py-10">
-        <div className="mx-auto max-w-2xl">
-          <div className="mb-6">
-            <div className="flex items-center justify-between text-sm font-bold text-slate-500">
-              <span>Soru {currentIndex + 1} / {questions.length}</span>
-              <span>{progress}%</span>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-              <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
-            </div>
+      <Shell>
+        <section className="mx-auto max-w-2xl px-4 pt-8">
+          <div className="flex items-center justify-between text-sm font-bold text-slate-500">
+            <span>Soru {currentIndex + 1} / {questions.length}</span>
+            <span>%{progress}</span>
+          </div>
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#E3E9F5]">
+            <div className="h-full rounded-full bg-[#224DE2] transition-all" style={{ width: `${progress}%` }} />
+          </div>
+
+          <div className="mt-5">
+            <FinoSays size="sm" key={`tip-${currentIndex}-${selected ? 1 : 0}`}>{tip}</FinoSays>
           </div>
 
           {q.passage_text && (
-            <div className="mb-4 rounded-3xl border border-blue-100 bg-blue-50 p-6">
+            <div className="mt-4 rounded-[1.5rem] border border-[#DCE4F5] bg-[#EAF0FE] p-5 sm:p-6">
               {q.passage_title && (
-                <p className="mb-2 text-xs font-black uppercase tracking-widest text-blue-700">
-                  {q.passage_title}
-                </p>
+                <p className="mb-2 text-xs font-black uppercase tracking-widest text-[#224DE2]">{q.passage_title}</p>
               )}
-              <p className="text-sm leading-7 text-slate-700 whitespace-pre-line">
-                {q.passage_text}
-              </p>
+              <p className="whitespace-pre-line text-sm leading-7 text-slate-700">{q.passage_text}</p>
             </div>
           )}
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-xl">
-            <h2 className="text-xl font-black leading-relaxed text-slate-950">
-              {q.question_text}
-            </h2>
+          <div className="mt-4 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-5 shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:p-7">
+            <h2 className="text-lg font-black leading-relaxed sm:text-xl">{q.question_text}</h2>
 
-            <div className="mt-6 grid gap-3">
+            <div className="mt-5 grid gap-2.5">
               {options.map((opt) => (
                 <button
                   key={opt.key}
                   type="button"
                   onClick={() => selectAnswer(opt.key)}
-                  className={`rounded-2xl border-2 px-5 py-4 text-left text-sm font-bold transition ${
+                  className={`flex items-start gap-3 rounded-2xl border-2 px-4 py-3.5 text-left text-[15px] font-bold transition ${
                     selected === opt.key
-                      ? "border-blue-600 bg-blue-50 text-blue-800"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-slate-50"
+                      ? "border-[#224DE2] bg-[#EAF0FE] text-[#1B3FBD]"
+                      : "border-[#E3E9F5] bg-white text-slate-700 hover:border-[#B9C9F5] hover:bg-[#F5F8FD]"
                   }`}
                 >
-                  <span className="mr-2 font-black uppercase text-slate-400">{opt.key})</span>
-                  {opt.text}
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black uppercase ${
+                      selected === opt.key ? "bg-[#224DE2] text-white" : "bg-[#F5F8FD] text-slate-500"
+                    }`}
+                  >
+                    {opt.key}
+                  </span>
+                  <span className="pt-0.5">{opt.text}</span>
                 </button>
               ))}
             </div>
 
-            <div className="mt-8 flex items-center justify-between">
+            <div className="mt-7 flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={goPrev}
                 disabled={currentIndex === 0}
-                className="rounded-full border border-slate-200 px-5 py-3 text-sm font-black text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-2xl border border-[#DCE4F5] px-5 py-3 text-sm font-black text-slate-600 hover:bg-[#F5F8FD] disabled:opacity-40"
               >
                 ← Geri
               </button>
-
               <button
                 type="button"
                 onClick={goNext}
                 disabled={!selected || loading}
-                className="rounded-full bg-blue-600 px-7 py-3 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-40"
+                className="rounded-2xl bg-[#224DE2] px-7 py-3 text-sm font-black text-white hover:bg-[#1B3FBD] disabled:opacity-40"
               >
-                {loading
-                  ? "Hesaplanıyor..."
-                  : currentIndex + 1 === questions.length
-                  ? "Sınavı Bitir"
-                  : "İleri →"}
+                {loading ? "Hesaplanıyor..." : currentIndex + 1 === questions.length ? "Sınavı bitir" : "İleri →"}
               </button>
             </div>
           </div>
-        </div>
-      </main>
+        </section>
+      </Shell>
     );
   }
 
@@ -384,70 +403,51 @@ export default function LevelTestPage() {
   // LEAD CAPTURE
   // ─────────────────────────────────────────────────────────
   if (stage === "lead") {
+    const input =
+      "w-full rounded-2xl border border-[#DCE4F5] bg-[#F5F8FD] px-4 py-3 text-[15px] outline-none focus:border-[#224DE2] focus:bg-white";
     return (
-      <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-amber-50 px-4 py-12">
-        <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl">
-          <h2 className="text-2xl font-black text-slate-950">
-            Sonucunuzu kaydetmek ister misiniz?
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Bu adım isteğe bağlıdır. Bilgilerinizi bırakırsanız eğitim danışmanımız
-            sizinle iletişime geçebilir.
-          </p>
+      <Shell>
+        <section className="mx-auto max-w-md px-4 pt-10">
+          <FinoSays size="md" mood="wave">
+            <b className="text-[#224DE2]">Geschafft!</b> Sınavı bitirdin. Sonucunu göstermeden önce bir şey sorayım.
+          </FinoSays>
 
-          <div className="mt-6 space-y-3">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ad Soyad"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
-            />
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Telefon"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
-            />
-            <input
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="E-posta"
-              type="email"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
-            />
+          <div className="mt-5 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-6 shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:p-7">
+            <h2 className="text-xl font-black">Sonucunu kaydetmek ister misin?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              Bu adım isteğe bağlı. Bilgilerini bırakırsan eğitim danışmanımız seninle iletişime geçebilir.
+            </p>
 
-            <label className="flex items-start gap-2 pt-1 text-xs leading-5 text-slate-500">
-              <input
-                type="checkbox"
-                checked={wantsContact}
-                onChange={(e) => setWantsContact(e.target.checked)}
-                className="mt-0.5"
-              />
-              Eğitim danışmanımızın benimle iletişime geçmesini istiyorum. Bilgilerimin
-              bu amaçla işlenmesini kabul ediyorum.
-            </label>
+            <div className="mt-5 space-y-3">
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ad Soyad" className={input} />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefon" className={input} />
+              <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-posta" type="email" className={input} />
+              <label className="flex items-start gap-2 pt-1 text-xs leading-5 text-slate-500">
+                <input type="checkbox" checked={wantsContact} onChange={(e) => setWantsContact(e.target.checked)} className="mt-0.5" />
+                Eğitim danışmanımızın benimle iletişime geçmesini istiyorum. Bilgilerimin bu amaçla işlenmesini kabul
+                ediyorum.
+              </label>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={saveLead}
+                className="w-full rounded-2xl bg-[#224DE2] px-5 py-4 text-sm font-black text-white hover:bg-[#1B3FBD]"
+              >
+                Kaydet ve sonucu gör
+              </button>
+              <button
+                type="button"
+                onClick={skipLead}
+                className="w-full rounded-2xl border border-[#DCE4F5] px-5 py-4 text-sm font-black text-slate-600 hover:bg-[#F5F8FD]"
+              >
+                Geç, sadece sonucu göster
+              </button>
+            </div>
           </div>
-
-          <div className="mt-6 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={saveLead}
-              className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white hover:bg-blue-700"
-            >
-              Kaydet ve Sonucu Gör
-            </button>
-            <button
-              type="button"
-              onClick={skipLead}
-              className="w-full rounded-2xl border border-slate-200 px-5 py-4 text-sm font-black text-slate-600 hover:bg-slate-50"
-            >
-              Geç, sadece sonucu göster
-            </button>
-          </div>
-        </div>
-
-        <HomeLink />
-      </main>
+        </section>
+      </Shell>
     );
   }
 
@@ -458,18 +458,22 @@ export default function LevelTestPage() {
     const pct = scoring.percentages;
 
     return (
-      <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-amber-50 px-4 py-12">
-        <div className="mx-auto max-w-2xl">
-          <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-2xl">
-            <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-700">
-              🇩🇪 Almanca Seviye Tespit Sonucunuz
-            </p>
-            <h2 className="mt-3 text-6xl font-black text-blue-700">{scoring.resultSublevel}</h2>
-            <p className="mt-2 text-sm font-bold text-slate-500">
-              Tahmini mevcut seviyeniz: {scoring.resultLevel}
-            </p>
+      <Shell>
+        <section className="mx-auto max-w-2xl px-4 pt-10">
+          <FinoSays size="md" mood="wave">
+            <b className="text-[#224DE2]">Glückwunsch!</b> Seviyen belli oldu:{" "}
+            <b>{scoring.resultSublevel}</b>.{" "}
+            {scoring.resultLevel === "B2"
+              ? "Çok iyi bir seviyedesin!"
+              : `${scoring.resultLevel} ile ücretsiz başlayıp seninle birlikte ilerleyebiliriz.`}
+          </FinoSays>
 
-            <div className="mx-auto mt-7 grid max-w-sm gap-2 text-left">
+          <div className="mt-5 rounded-[1.75rem] border border-[#DCE4F5] bg-white p-6 text-center shadow-[0_20px_60px_-35px_rgba(18,29,52,0.35)] sm:p-8">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#224DE2]">Seviye tespit sonucun</p>
+            <h2 className="mt-3 text-6xl font-black text-[#224DE2]">{scoring.resultSublevel}</h2>
+            <p className="mt-2 text-sm font-bold text-slate-500">Tahmini mevcut seviyen: {scoring.resultLevel}</p>
+
+            <div className="mx-auto mt-7 grid max-w-sm gap-3 text-left">
               {(["A1", "A2", "B1", "B2"] as CefrLevel[]).map((lvl) => {
                 const val = pct[lvl];
                 if (val === null) return null;
@@ -479,71 +483,116 @@ export default function LevelTestPage() {
                       <span>{lvl} yeterliliği</span>
                       <span>%{val}</span>
                     </div>
-                    <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-blue-500" style={{ width: `${val}%` }} />
+                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-[#E3E9F5]">
+                      <div className="h-full rounded-full bg-[#224DE2]" style={{ width: `${val}%` }} />
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <p className="mx-auto mt-7 max-w-lg text-sm leading-6 text-slate-600">
-              {scoring.explanation}
-            </p>
+            <p className="mx-auto mt-7 max-w-lg text-sm leading-6 text-slate-600">{scoring.explanation}</p>
 
             {leadSaved && (
-              <p className="mt-4 text-xs font-bold text-emerald-600">
-                ✓ Bilgileriniz kaydedildi, danışmanımız sizinle iletişime geçecek.
-              </p>
+              <p className="mt-4 text-xs font-bold text-emerald-600">✓ Bilgilerin kaydedildi, danışmanımız seninle iletişime geçecek.</p>
             )}
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
               {scoring.resultLevel !== "B2" && (
                 <button
                   type="button"
                   onClick={handleCourseClick}
-                  className="rounded-full bg-blue-600 px-7 py-4 text-sm font-black text-white shadow-lg hover:bg-blue-700"
+                  className="rounded-2xl bg-[#224DE2] px-7 py-4 text-sm font-black text-white shadow-[0_14px_30px_-14px_rgba(34,77,226,0.8)] hover:bg-[#1B3FBD]"
                 >
-                  {LIVE_ACADEMY_VISIBLE ? `${scoring.resultLevel} Kursunu İncele` : `${scoring.resultLevel} ile Ücretsiz Başla`}
+                  {LIVE_ACADEMY_VISIBLE ? `${scoring.resultLevel} kursunu incele` : `${scoring.resultLevel} ile ücretsiz başla`}
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleWhatsappClick}
-                className="rounded-full border border-slate-200 bg-white px-7 py-4 text-sm font-black text-slate-800 hover:bg-slate-50"
+                className="rounded-2xl border border-[#DCE4F5] bg-white px-7 py-4 text-sm font-black hover:bg-[#F5F8FD]"
               >
-                💬 WhatsApp'tan Bilgi Al
+                💬 WhatsApp'tan bilgi al
               </button>
             </div>
           </div>
-        </div>
-
-        <HomeLink />
+        </section>
 
         <SeoSection />
-      </main>
+      </Shell>
     );
   }
 
   return null;
 }
 
-function HomeLink() {
+// Ana sayfayla aynı çerçeve: beyaz üst bar (logo · Kayıt ol · Giriş yap), açık mavi zemin, alt menü
+function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto mt-8 flex max-w-3xl justify-center">
-      <a
-        href="/"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-black text-slate-800 shadow-sm transition hover:border-blue-300 hover:bg-blue-50"
-      >
-        ← Ana Sayfaya Dön
-      </a>
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#F5F8FD] text-[#121D34]">
+      <header className="border-b border-[#E3E9F5] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4">
+          <a href="/" className="shrink-0" aria-label="Almanca Okulum ana sayfa">
+            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-9 w-auto object-contain max-[380px]:h-8 sm:h-11" />
+          </a>
+          <nav aria-label="Ana menü" className="flex items-center gap-1 sm:gap-3">
+            <a href="/register" className="whitespace-nowrap rounded-xl px-3 py-2 text-[15px] font-bold hover:bg-[#F5F8FD] max-[380px]:px-2 max-[380px]:text-sm sm:px-4">
+              Kayıt ol
+            </a>
+            <a
+              href="/login"
+              className="whitespace-nowrap rounded-xl border border-[#DCE4F5] px-3.5 py-2 text-[15px] font-bold text-[#224DE2] hover:border-[#224DE2] max-[380px]:px-2.5 max-[380px]:text-sm sm:px-5"
+            >
+              Giriş yap
+            </a>
+          </nav>
+        </div>
+      </header>
+      <div className="pb-16">{children}</div>
+      <Footer />
+    </main>
+  );
+}
+
+// Fino + konuşma balonu
+function FinoSays({
+  children,
+  size = "md",
+  mood,
+}: {
+  children: React.ReactNode;
+  size?: "sm" | "md" | "lg";
+  mood?: "wave";
+}) {
+  const img = size === "lg" ? "h-20 sm:h-24" : size === "md" ? "h-16 sm:h-20" : "h-12 sm:h-14";
+  return (
+    <div className="flex items-end gap-2.5 sm:gap-3" data-role="fino-says">
+      <style>{`
+        @keyframes lt-fino-wave { 0%{transform:rotate(0)} 30%{transform:rotate(-7deg) translateY(-3px)} 60%{transform:rotate(4deg) translateY(-1px)} 100%{transform:rotate(0)} }
+        @keyframes lt-fino-pop { 0%{transform:scale(.85);opacity:0} 100%{transform:scale(1);opacity:1} }
+        .lt-fino-wave { animation: lt-fino-wave 1.4s ease-in-out .2s 1 both; transform-origin: 50% 90%; }
+        .lt-bubble { animation: lt-fino-pop .25s ease-out both; transform-origin: 0 100%; }
+        @media (prefers-reduced-motion: reduce) { .lt-fino-wave, .lt-bubble { animation: none; } }
+      `}</style>
+      <img
+        src={MASKOT.foxImage}
+        alt={MASKOT.foxAlt}
+        draggable={false}
+        className={`${img} w-auto shrink-0 select-none ${mood === "wave" ? "lt-fino-wave" : ""}`}
+      />
+      <div className="lt-bubble relative mb-1.5 min-w-0 flex-1 rounded-3xl border border-[#DCE4F5] bg-white px-4 py-3 shadow-[0_12px_30px_-20px_rgba(18,29,52,0.4)]">
+        <span aria-hidden className="absolute -left-2 bottom-4 h-4 w-4 rotate-45 border-b border-l border-[#DCE4F5] bg-white" />
+        <p className={`${size === "sm" ? "text-sm" : "text-[15px] sm:text-base"} font-semibold leading-snug text-slate-700`} aria-live="polite">
+          {children}
+        </p>
+      </div>
     </div>
   );
 }
 
 function SeoSection() {
   return (
-    <div className="mx-auto mt-16 max-w-3xl px-2 text-left">
+    <div className="mx-auto mt-16 max-w-3xl px-6 text-left">
       <h2 className="text-2xl font-black text-slate-900">Almanca seviyeleri nelerdir?</h2>
       <p className="mt-3 text-sm leading-7 text-slate-600">
         Almanca dil seviyeleri Avrupa Ortak Diller Çerçevesi'ne (CEFR) göre A1, A2, B1,
