@@ -3,6 +3,8 @@
 // Herkese açık ana sayfa (2 Aralık 2026 tasarımı): kırık beyaz zemin, lacivert metin, marka mavisi.
 import Footer from "../Footer";
 import HomeHero from "./HomeHero";
+import FinoBand from "./FinoBand";
+import { MASKOT } from "@/lib/maskot";
 import { registerHref } from "./samples";
 
 const C = { bg: "#F5F8FD", ink: "#121D34", brand: "#224DE2" };
@@ -116,6 +118,8 @@ export default function HomePage() {
 
       <HomeHero />
 
+      <FinoBand />
+
       <section aria-labelledby="panel-baslik" className="mx-auto max-w-6xl px-4 pb-12">
         <h2 id="panel-baslik" className="text-2xl font-black sm:text-3xl">
           Öğrenci panelinde neler var?
@@ -137,11 +141,20 @@ export default function HomePage() {
         </h2>
         <p className="mt-1 text-slate-600">Kredi kartı gerekmez. Her seviyede Başlangıç paketi ücretsiz.</p>
         <div className="mt-5 grid gap-3 lg:grid-cols-3">
-          <div className="flex flex-col rounded-2xl border-2 border-[#224DE2] bg-white p-5">
+          <div className="group relative flex flex-col rounded-2xl border-2 border-[#224DE2] bg-white p-5">
+            {/* Fino kartın köşesinden göz atar */}
+            <img
+              src={MASKOT.headImage}
+              alt=""
+              aria-hidden
+              draggable={false}
+              className="pointer-events-none absolute -top-5 right-4 h-12 w-12 select-none drop-shadow transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:rotate-6"
+            />
             <p className="text-sm font-black text-[#224DE2]">A1 · Başlangıç</p>
             <p className="mt-1 text-xl font-black">A1 Başlangıç paketi ücretsiz</p>
             <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
               <li>✓ Video dersler</li>
+              <li>✓ Fino ile Öğren (ilk 6 ünite)</li>
               <li>✓ Çalışma sayfaları</li>
               <li>✓ Kelime Arenası</li>
               <li>✓ Ustalık testleri</li>
@@ -160,6 +173,7 @@ export default function HomePage() {
               <p className="mt-1 text-xl font-black">{lv} Başlangıç ücretsiz</p>
               <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
                 <li>✓ Video dersler</li>
+                <li>✓ Fino ile Öğren (ilk 6 ünite)</li>
                 <li>✓ Çalışma sayfaları</li>
                 <li>✓ Kelime Arenası</li>
                 <li>✓ Sınav Hazırlık alıştırmaları (telc · Goethe · ÖSD)</li>

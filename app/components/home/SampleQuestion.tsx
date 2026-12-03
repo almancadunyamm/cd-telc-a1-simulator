@@ -5,10 +5,11 @@
 
 import { useEffect, useId, useState } from "react";
 import type { ExamChoice, Lvl } from "./samples";
+import { MASKOT } from "@/lib/maskot";
 
-type Props = { level: Lvl; choice: ExamChoice; label?: string };
+type Props = { level: Lvl; choice: ExamChoice; label?: string; /** Cevap kontrol edilince Fino tepki verir */ withFino?: boolean };
 
-export default function SampleQuestion({ level, choice, label = "Örnek soru" }: Props) {
+export default function SampleQuestion({ level, choice, label = "Örnek soru", withFino = false }: Props) {
   const s = choice.sample!;
   const [picked, setPicked] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
@@ -104,6 +105,21 @@ export default function SampleQuestion({ level, choice, label = "Örnek soru" }:
       </div>
 
       <div aria-live="polite">
+        {checked && withFino && (
+          <div className="sample-fino mt-4 flex items-end gap-2">
+            <style>{`
+              @keyframes sample-fino-pop { 0%{transform:translateY(10px) scale(.7);opacity:0} 60%{transform:translateY(-4px) scale(1.05);opacity:1} 100%{transform:none} }
+              @keyframes sample-fino-shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)} }
+              .sample-fino img { animation: sample-fino-pop .55s ease-out both; transform-origin: 50% 90%; }
+              .sample-fino img.miss { animation: sample-fino-pop .55s ease-out both, sample-fino-shake .5s ease-in-out .55s 1; }
+              @media (prefers-reduced-motion: reduce) { .sample-fino img, .sample-fino img.miss { animation: none; } }
+            `}</style>
+            <img src={MASKOT.foxImage} alt={MASKOT.name} draggable={false} className={`h-14 w-auto shrink-0 select-none ${ok ? "" : "miss"}`} />
+            <p className="relative mb-1 rounded-2xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-black text-orange-800">
+              {ok ? "Doğru! 🎉 Panelde bunun gibi yüzlerce soru seni bekliyor." : "Bir daha bak! 😉 Doğrusu yeşil olan; panelde benimle tekrar ederiz."}
+            </p>
+          </div>
+        )}
         {checked ? (
           <p className={`mt-4 rounded-2xl px-4 py-3 text-sm font-bold leading-6 ${ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>
             {ok ? "Doğru." : `Doğru cevap: ${correctText}.`} <span className="font-semibold">{s.explanation}</span>

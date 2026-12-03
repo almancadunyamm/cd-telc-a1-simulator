@@ -270,7 +270,7 @@ export default function HomeHero() {
         {/* Masaüstü: öğrenci panelinden örnek */}
         <aside aria-label="Öğrenci panelinden bir örnek" className="hidden rounded-[2rem] bg-[#121D34] p-5 shadow-[0_30px_80px_-30px_rgba(18,29,52,0.6)] lg:block">
           <p className="px-1 pb-4 pt-1 font-bold text-white">Öğrenci panelinden bir örnek</p>
-          <SampleQuestion level={previewLevel} choice={preview} label="Örnek alıştırma" />
+          <SampleQuestion level={previewLevel} choice={preview} label="Örnek alıştırma" withFino />
         </aside>
       </div>
     </section>
