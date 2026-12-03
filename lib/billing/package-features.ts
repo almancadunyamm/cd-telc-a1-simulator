@@ -36,7 +36,8 @@ function lessonsText(level: PackageLevel, full: boolean) {
 function masteryText(level: PackageLevel, full: boolean) {
   const total = MASTERY_THEMES[level];
   if (!total) return "Ustalık Testleri (yakında)";
-  return `Ustalık Testleri (${full ? total : Math.min(6, total)} tema)`;
+  // Başlangıç'ta tema sayısı yazılmaz ("yetmez" algısı olmasın diye, kullanıcı isteği)
+  return full ? `Ustalık Testleri (${total} tema)` : "Ustalık Testleri";
 }
 
 export function getDigitalPackageFeatures(tier: DigitalTier, level: PackageLevel): PackageFeature[] {
@@ -53,7 +54,7 @@ export function getDigitalPackageFeatures(tier: DigitalTier, level: PackageLevel
       plus: full,
     },
     { icon: "🏆", text: masteryText(level, full), plus: full && !!MASTERY_THEMES[level] },
-    { icon: "🎮", text: `Kelime Arenası (${full ? 12 : 6} tema)`, plus: full },
+    { icon: "🎮", text: full ? "Kelime Arenası (12 tema)" : "Kelime Arenası", plus: full },
   ];
 
   if (full) {
