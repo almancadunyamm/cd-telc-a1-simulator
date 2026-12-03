@@ -9,27 +9,25 @@ export type Crumb = { label: string; href?: string };
 export default function PublicShell({ crumbs, children }: { crumbs: Crumb[]; children: ReactNode }) {
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 text-slate-950">
-      <header className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4">
-        <a href="/" className="flex items-center gap-3">
-          <img src="/images/icon.png" alt="Almanca Okulum" className="h-12 w-auto" />
-          <div className="hidden sm:block">
-            <p className="text-base font-black">Almanca Okulum</p>
-            <p className="text-xs text-slate-500">telc · Goethe · ÖSD Sınav Hazırlık</p>
-          </div>
-        </a>
-        <nav className="flex items-center gap-2">
-          <a href="/sinav-hazirlik" className="hidden rounded-full px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 md:inline-flex">
-            Sınav Hazırlık
+      <header className="mb-6 border-b border-[#E3E9F5] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:py-4">
+          <a href="/" className="shrink-0" aria-label="Almanca Okulum ana sayfa">
+            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-9 w-auto object-contain max-[380px]:h-8 sm:h-11" />
           </a>
-          <a href="/register?adim=secim" className="rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-black text-blue-700 hover:bg-blue-50">
-            Ücretsiz Başla
-          </a>
-          <a href="/login" className="rounded-full bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800">
-            Giriş Yap
-          </a>
-        </nav>
+          <nav aria-label="Ana menü" className="flex items-center gap-1 sm:gap-3">
+            <a href="/register" className="whitespace-nowrap rounded-xl px-3 py-2 text-[15px] font-bold text-[#121D34] hover:bg-[#F5F8FD] max-[380px]:px-2 max-[380px]:text-sm sm:px-4">
+              Kayıt ol
+            </a>
+            <a
+              href="/login"
+              className="whitespace-nowrap rounded-xl border border-[#DCE4F5] px-3.5 py-2 text-[15px] font-bold text-[#224DE2] hover:border-[#224DE2] max-[380px]:px-2.5 max-[380px]:text-sm sm:px-5"
+            >
+              Giriş yap
+            </a>
+          </nav>
+        </div>
       </header>
-      <div className="mx-auto max-w-7xl px-4 pb-10">
+      <div className="mx-auto max-w-6xl px-4 pb-10">
         <nav aria-label="breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-xs font-bold text-slate-500">
           {crumbs.map((c, i) => (
             <span key={i} className="flex items-center gap-1">

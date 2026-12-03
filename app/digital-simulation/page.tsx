@@ -8,16 +8,8 @@ export default function DigitalSimulationPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(59,130,246,0.18),transparent_30%),radial-gradient(circle_at_85%_20%,rgba(14,165,233,0.14),transparent_28%)]" />
 
         <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between">
-          <a href="/" className="flex items-center gap-3">
-            <img
-  src="/images/icon.png"
-  alt="Almanca Okulum"
-  className="h-16 w-auto"
-/>
-            <div>
-              <p className="text-lg font-black">Almanca Okulum</p>
-              <p className="text-xs text-slate-500">TELC Digital Simulator</p>
-            </div>
+          <a href="/" className="shrink-0" aria-label="Almanca Okulum ana sayfa">
+            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-9 w-auto object-contain max-[380px]:h-8 sm:h-11" />
           </a>
 
           <a
