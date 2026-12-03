@@ -1047,6 +1047,8 @@ const getWeekIndex = () => {
   const [dbPendingOrders, setDbPendingOrders] = useState<any[]>([]);
   const [dashboardDataLoaded, setDashboardDataLoaded] = useState(false);
   const [dbActiveOrders, setDbActiveOrders] = useState<any[]>([]);
+  // Hesabın kayıt tarihi (siparişi olmayan öğrencide erişim süresi buradan sayılır)
+  const [userRegisteredAt, setUserRegisteredAt] = useState<string | null>(null);
   const [classes, setClasses] = useState<AdminClass[]>([]);
   const [teachers, setTeachers] = useState<any[]>([]);
   const [lessons, setLessons] = useState<TeacherLesson[]>([]);
@@ -2022,6 +2024,7 @@ const { data: activeUsers } = await supabase
   .limit(1);
 
 const activeStudent = activeUsers?.[0];
+setUserRegisteredAt(activeStudent?.created_at || null);
 
 if (!activeStudent || activeStudent.is_active !== true) {
   setIsStudentActive(false);
@@ -2674,6 +2677,23 @@ useEffect(() => {
     }
 
     let latestEnd: Date | null = null;
+    let hasAnyTimedOrder = false;
+
+    dbActiveOrders.forEach((order: any) => {
+      const anySlug = String(order.product_slug || order.productSlug || "");
+      if (["completed", "active"].includes(order.status) && getOrderDurationMonths(anySlug)) hasAnyTimedOrder = true;
+    });
+
+    // Hiç süreli siparişi olmayan öğrenci (örn. öğretmenin sınıfa eklediği): süre kayıt tarihinden
+    // paket süresine göre sayılır ve dolunca içerik kilitlenir (kullanıcı kararı, 3 Aralık 2026).
+    if (!hasAnyTimedOrder) {
+      if (!userRegisteredAt) return null;
+      const start = new Date(userRegisteredAt);
+      if (Number.isNaN(start.getTime())) return null;
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + (packageDefaultDays >= 365 ? 12 : packageDefaultDays >= 180 ? 6 : 3));
+      return end.toISOString();
+    }
 
     dbActiveOrders.forEach((order: any) => {
       const slug = String(order.product_slug || order.productSlug || "");
@@ -2695,7 +2715,7 @@ useEffect(() => {
     });
 
     return latestEnd ? (latestEnd as Date).toISOString() : null;
-  }, [currentUser, dbActiveOrders, selectedLevel]);
+  }, [currentUser, dbActiveOrders, selectedLevel, userRegisteredAt, packageDefaultDays]);
 
 const remainingDays =
   activeAccessEndDate
