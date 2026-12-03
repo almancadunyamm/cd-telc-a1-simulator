@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Almanca öğrenme ve TELC hazırlık platformu",
   icons: {
     icon: "/images/icon.png",
-    apple: "/images/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
   },
   manifest: "/manifest.json",
   themeColor: "#059669",
