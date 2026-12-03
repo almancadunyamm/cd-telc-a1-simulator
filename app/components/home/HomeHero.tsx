@@ -1,5 +1,7 @@
 "use client";
 
+import "@fontsource/nunito/800.css";
+
 // Ana sayfa giriş alanı: Seviye → Sınav → (sınavın Teil 1 bölüm sayfası).
 // Sınav satırı doğrudan bölüm sayfasına gider (PDF indir / dijital çöz / video dersler).
 // Masaüstünde sağda "Öğrenci panelinden bir örnek" (gerçek içerikten tek örnek soru).
@@ -100,9 +102,12 @@ export default function HomeHero() {
     <section className="bg-[#F5F8FD] text-[#121D34]">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-4 pt-4 sm:pb-12 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:items-start lg:gap-14 lg:pb-16">
         <div>
-          <h1 className="text-[2rem] font-black leading-[1.02] tracking-tight sm:text-6xl">
-            Almanca öğren.
-            <span className="block text-[#224DE2]">Sınavına hazırlan.</span>
+          <h1
+            className="text-[2.15rem] leading-[1.05] tracking-tight sm:text-6xl"
+            style={{ fontFamily: "'Nunito', ui-rounded, system-ui, sans-serif", fontWeight: 800 }}
+          >
+            Almanca öğren,
+            <span className="block text-[#224DE2]">sınavına hazırlan</span>
           </h1>
           {/* Maskot: sistemi birkaç cümleyle anlatır */}
           <div className="mt-3 flex max-w-xl items-end gap-3 sm:mt-5">
