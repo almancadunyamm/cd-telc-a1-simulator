@@ -28,7 +28,8 @@ const MASTERY_THEMES: Record<PackageLevel, number | null> = { A1: 12, A2: 12, B1
 const EXAM_PREP_SETS: Record<PackageLevel, string | null> = { A1: null, A2: "5'er", B1: "3–4" };
 
 function lessonsText(level: PackageLevel, full: boolean) {
-  if (!full) return "İlk 18 video ders ve çalışma sayfaları";
+  // Başlangıç'ta ders sayısı yazılmaz (kullanıcı isteği)
+  if (!full) return `${level} seviyesindeki konularla ilgili video dersler ve çalışma sayfaları`;
   if (level === "B1") return "Bütün B1 video dersleri ve çalışma sayfaları (yeni dersler eklendikçe açılır)";
   return "56 video dersin tamamı (bütün konular) ve tüm çalışma sayfaları";
 }
