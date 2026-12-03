@@ -4613,7 +4613,8 @@ if (!currentUser) {
     Ana Sayfa
   </button>
 )}
-{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && SECTION_TIPS[activeDashboardTab] && (
+{/* Ders açıkken üstteki genel balon gösterilmez; Fino videonun altında çalışma sayfasını gösterir */}
+{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && !(activeDashboardTab === "lessons" && selectedLesson) && SECTION_TIPS[activeDashboardTab] && (
   <MaskotTip
     key={activeDashboardTab}
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
@@ -4671,6 +4672,17 @@ if (!currentUser) {
                 <p className="mt-1 text-sm text-emerald-600 font-semibold">
                   Ders Paketi: {getPackageLabel(selectedLesson.packageType)}
                 </p>
+
+                {(selectedLesson.pdfUrl ||
+                  (selectedLesson.worksheets && selectedLesson.worksheets.length > 0) ||
+                  selectedLesson.worksheetUrl) && (
+                  <MaskotTip
+                    key={`lesson-tip-${selectedLesson.id}`}
+                    className="mb-2 mt-5"
+                    pointDown
+                    message="Dersi izledikten sonra aşağıdaki çalışma sayfasını çöz; konuyu böyle pekiştirirsin."
+                  />
+                )}
 
                 <div className="mt-5 grid gap-3 md:grid-cols-2">
                   {selectedLesson.pdfUrl && (
