@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublicShell, { SITE_URL } from "@/components/exam-prep/PublicShell";
 import PanelLink from "@/components/exam-prep/PanelLink";
-import LibraryShowcase from "@/components/exam-prep/LibraryShowcase";
 import MaskotTip from "@/components/MaskotTip";
 import { findPublicExam, teilSlug } from "@/components/exam-prep/exams-config";
 
@@ -36,7 +35,7 @@ export default async function TeilPage({ params }: { params: Params }) {
   if (!r) notFound();
   const { level, exam, teil, teilIndex } = r;
   const examHref = `/sinav-hazirlik/${level.toLowerCase()}/${exam.key}`;
-  const pdfHref = `/calisma-sayfalari/sinav/${level.toLowerCase()}-${exam.key}-${teilSlug(teil)}.pdf`;
+  const panelHref = `/dashboard?sekme=sinav-hazirlik&seviye=${level}&sinav=${exam.key}&bolum=${teilIndex}`;
 
   return (
     <PublicShell
@@ -60,13 +59,13 @@ export default async function TeilPage({ params }: { params: Params }) {
 
       <MaskotTip
         greeting="Hallo! 👋"
-        message={`Bu bölümü üç yoldan çalışabilirsin: örnek alıştırmayı PDF olarak indir, ücretsiz üye olup ${teil.sets.length} alıştırmanın hepsini dijital çöz ya da ${level} video derslerine göz at.`}
+        message={`Ücretsiz üye ol; bu bölümün çalışma sayfasını indir, ${teil.sets.length} alıştırmanın hepsini dijital çöz ve ${level} video derslerini izle.`}
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <a
-          href={pdfHref}
-          download
+        <PanelLink
+          level={level}
+          next={panelHref}
           className="group flex flex-col rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <span className="text-2xl">📄</span>
@@ -74,11 +73,11 @@ export default async function TeilPage({ params }: { params: Params }) {
           <span className="text-xs leading-5 text-slate-600">
             Yazdırılabilir örnek alıştırma. {teil.sets.length} alıştırmanın tamamı, cevap anahtarları ve açıklamalar dijital panelde.
           </span>
-          <span className="mt-auto pt-3 text-sm font-black text-emerald-700">⬇ Ücretsiz indir</span>
-        </a>
+          <span className="mt-auto pt-3 text-sm font-black text-emerald-700">⬇ Ücretsiz üye ol ve indir</span>
+        </PanelLink>
         <PanelLink
           level={level}
-          next={`/dashboard?sekme=sinav-hazirlik&seviye=${level}&sinav=${exam.key}&bolum=${teilIndex}`}
+          next={panelHref}
           className="group flex flex-col rounded-3xl border-2 border-blue-300 bg-blue-50 p-4 transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <span className="text-2xl">💻</span>
@@ -88,15 +87,13 @@ export default async function TeilPage({ params }: { params: Params }) {
           </span>
           <span className="mt-auto pt-3 text-sm font-black text-blue-700">▶ Ücretsiz üye ol ve çöz</span>
         </PanelLink>
-        <a href="#panel" className="group flex flex-col rounded-3xl border-2 border-violet-300 bg-violet-50 p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <PanelLink level={level} next="/dashboard" className="group flex flex-col rounded-3xl border-2 border-violet-300 bg-violet-50 p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
           <span className="text-2xl">🎬</span>
           <span className="mt-1 font-black text-slate-900">{level} video dersler</span>
           <span className="text-xs leading-5 text-slate-600">{level} seviyesinin bütün konularını anlatan video dersler ve çalışma sayfaları.</span>
-          <span className="mt-auto pt-3 text-sm font-black text-violet-700">🎁 Ücretsiz üyelikle</span>
-        </a>
+          <span className="mt-auto pt-3 text-sm font-black text-violet-700">🎁 Ücretsiz üye ol ve izle</span>
+        </PanelLink>
       </div>
-
-      <LibraryShowcase level={level} />
 
       <section className="mt-10">
         <h2 className="text-lg font-black text-slate-900">{exam.full}: diğer bölümler</h2>
