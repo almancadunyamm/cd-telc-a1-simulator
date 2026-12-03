@@ -12,7 +12,8 @@ export type DocumentPdfData = {
   fullName: string;
   birthDate: string; // YYYY-MM-DD
   birthPlace: string;
-  language: DocumentLanguage;
+  /** "en" yalnızca örnek belgede kullanılır (satın alınan belgede TR/DE) */
+  language: DocumentLanguage | "en";
   level: string;
   courseType: "live" | "digital";
   courseStart: string;
@@ -20,6 +21,8 @@ export type DocumentPdfData = {
   weeklyHours: number | null;
   verifyUrl: string;
   revoked?: boolean;
+  /** Örnek belge: çapraz "ÖRNEK" damgası, imza yok */
+  sample?: boolean;
 };
 
 const ASSETS = path.join(process.cwd(), "lib", "documents", "assets");
@@ -98,7 +101,42 @@ const T = {
     footer: "Kein Sprachzertifikat und kein Prüfungsnachweis.",
     revoked: "UNGÜLTIG",
   },
+  en: {
+    subtitleBrand: "ONLINE GERMAN COURSES",
+    tagline: ["Learn German for", "a better future."],
+    title: "CERTIFICATE OF ENROLMENT",
+    subtitle: "Enrolment and Attendance Confirmation for an Online German Course",
+    issued: "Date of Issue",
+    docNo: "Document No.",
+    name: "Full Name",
+    birthDate: "Date of Birth",
+    birthPlace: "Place of Birth",
+    statement:
+      "This is to certify that the person named above is enrolled in an online German course organised by Almanca Okulum and is attending classes as of the date of issue.",
+    section: "Course Details",
+    course: "Course",
+    courseValue: "General German",
+    level: "Level",
+    mode: "Mode of Study",
+    modeLive: "Live online classes",
+    modeDigital: "Digital online course",
+    start: "Start Date",
+    end: "End Date",
+    weekly: "Weekly Hours",
+    weeklyValue: (h: number) => `${h} lessons per week`,
+    weeklySub: "(1 lesson = 45 minutes)" as string | null,
+    purpose: "This certificate is issued at the request of the participant as proof of course enrolment and current attendance.",
+    signRole: "Course Management",
+    signLabel: "Signature",
+    contactTitle: "Contact and Document Verification",
+    contactText: "You can verify the authenticity of this document by scanning the QR code or entering the code at the address below.",
+    qrLabel: "Verification Code",
+    footer: "This is not a language proficiency certificate or proof of passing an exam.",
+    revoked: "REVOKED",
+  },
 };
+
+const SAMPLE_STAMP = { tr: "ÖRNEK", de: "MUSTER", en: "SAMPLE" } as const;
 
 const SIGNER_NAME = "Sultan Sağlam";
 const CONTACT_EMAIL = "info@almancaokulum.com";
@@ -246,7 +284,7 @@ export async function renderStudentDocumentPdf(data: DocumentPdfData): Promise<U
   doc.setProducer("almancaokulum.com");
 
   const f = await loadFonts(doc);
-  const signature = await loadSignature(doc);
+  const signature = data.sample ? null : await loadSignature(doc);
   const page = doc.addPage([595.28, 841.89]);
   const W = page.getWidth();
   const M = 40;
@@ -268,13 +306,14 @@ export async function renderStudentDocumentPdf(data: DocumentPdfData): Promise<U
   page.drawLine({ start: { x: M, y: 738 }, end: { x: W - M, y: 738 }, thickness: 1, color: NAVY });
 
   // ── Başlık
-  centered(page, t.title, 694, f.serifBlack, 32, NAVY);
-  const subSize = data.language === "de" ? 12.5 : 14;
+  const titleSize = f.serifBlack.widthOfTextAtSize(t.title, 32) > W - 2 * M ? 26 : 32;
+  centered(page, t.title, 694, f.serifBlack, titleSize, NAVY);
+  const subSize = data.language === "de" ? 12.5 : data.language === "en" ? 12 : 14;
   centered(page, t.subtitle, 671, f.serifBold, subSize, NAVY);
   page.drawRectangle({ x: W / 2 - 18, y: 658, width: 36, height: 2.4, color: TEAL });
 
   // ── Belge tarihi / no
-  const colon1 = data.language === "de" ? 170 : 152;
+  const colon1 = data.language === "tr" ? 152 : 170;
   drawLabelRows(
     page,
     [
@@ -394,6 +433,22 @@ export async function renderStudentDocumentPdf(data: DocumentPdfData): Promise<U
   // ── En alt satır
   page.drawLine({ start: { x: M, y: 34 }, end: { x: W - M, y: 34 }, thickness: 1, color: NAVY });
   centered(page, t.footer, 20, f.sans, 8, MUTED);
+
+  if (data.sample) {
+    const stamp = SAMPLE_STAMP[data.language] || SAMPLE_STAMP.tr;
+    const size = 110;
+    const w = f.sansBold.widthOfTextAtSize(stamp, size);
+    const a = (35 * Math.PI) / 180;
+    page.drawText(stamp, {
+      x: W / 2 - (w / 2) * Math.cos(a),
+      y: 841.89 / 2 - (w / 2) * Math.sin(a) - 20,
+      size,
+      font: f.sansBold,
+      color: rgb(0.85, 0.1, 0.1),
+      opacity: 0.18,
+      rotate: degrees(35),
+    });
+  }
 
   if (data.revoked) {
     page.drawText(t.revoked, {

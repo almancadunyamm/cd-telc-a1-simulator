@@ -2,6 +2,7 @@
 import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
+import StudentDocumentTab from "@/components/dashboard/StudentDocumentTab";
 import FinoTour from "@/components/FinoTour";
 import PackageFeatureList from "@/components/PackageFeatureList";
 import PackagePickerModal from "@/components/PackagePickerModal";
@@ -280,6 +281,7 @@ const SECTION_TIPS: Record<string, string> = {
   examprep: "Gireceğin sınavı seç ve gerçek sınavla aynı formattaki alıştırmaları çöz. Hören'de resmî kaydı dinleyip soruları burada cevaplayabilirsin.",
   classleague: "Sınıfındaki yerini gör. Ustalık testlerini çözdükçe yukarı çıkarsın!",
   exams: "Deneme sınavını gerçek sınav gibi çöz: süreyi başlat ve ara verme.",
+  document: "Almanca kursu gördüğünü gösteren belgeni buradan alabilirsin. Önce ne işe yaradığını oku, örnek belgeye bak.",
   progress: "Ustalık, Kelime Arenası ve Konuşma Kulübü'nde ne kadar ilerlediğini burada görürsün. Eksik kalan bölüme dokunup devam et.",
   settings: "Profil bilgilerini ve şifreni buradan güncelleyebilirsin.",
 };
@@ -4504,6 +4506,7 @@ if (!currentUser) {
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
+  { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ].map((item) => (
     <button
@@ -4567,6 +4570,7 @@ if (!currentUser) {
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
+  { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ].map((item) => (
         <button
@@ -5709,6 +5713,15 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     </div>
   </>
 )}
+{activeDashboardTab === "document" && (
+  <StudentDocumentTab>
+    <StudentDocumentCard
+      username={String(currentUser?.username || "").trim().toLowerCase()}
+      onUpgrade={() => setPackagePicker({ mode: "choose", level: selectedLevel })}
+    />
+  </StudentDocumentTab>
+)}
+
 {activeDashboardTab === "settings" && (
   <section className="mb-8 grid gap-6 lg:grid-cols-2">
     {/* PROFİL */}
@@ -8362,10 +8375,6 @@ if (!isPreviousThemeCompleted) {
       />
     )}
 
-    <StudentDocumentCard
-      username={String(currentUser?.username || "").trim().toLowerCase()}
-      onUpgrade={() => setPackagePicker({ mode: "choose", level: selectedLevel })}
-    />
   </section>
 
   {/* AYRINTILAR */}
