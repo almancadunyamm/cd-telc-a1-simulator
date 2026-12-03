@@ -132,8 +132,8 @@ export default function HomeHero() {
               <p className="text-[15px] font-semibold leading-snug text-slate-700 sm:text-base" aria-live="polite">
                 {effectiveStep === 1 ? (
                   <>
-                    <span className="font-black text-[#224DE2]">Hallo, ben {MASKOT.name}!</span> Video derslerle ve benimle adım adım
-                    öğren, sınav alıştırmalarıyla hazırlan. Önce aşağıdan seviyeni seç.
+                    <span className="font-black text-[#224DE2]">Hallo, ben {MASKOT.name}!</span> Seviyeni seç, ücretsiz bir sınav alıştırması
+                    dene.
                   </>
                 ) : choices.length === 0 ? (
                   <>

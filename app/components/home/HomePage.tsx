@@ -6,6 +6,8 @@ import HomeHero from "./HomeHero";
 import FinoBand from "./FinoBand";
 import { MASKOT } from "@/lib/maskot";
 import { registerHref } from "./samples";
+import FinoDemoButton from "./FinoDemoButton";
+import { getDigitalPackageFeatures, type PackageFeature } from "@/lib/billing/package-features";
 
 const C = { bg: "#F5F8FD", ink: "#121D34", brand: "#224DE2" };
 
@@ -15,10 +17,11 @@ const icon = (d: React.ReactNode) => (
   </span>
 );
 
+// Ana sayfada öğrenci panelinden dört öne çıkan özellik (açıklamalar tek cümle)
 const FEATURES = [
   {
     title: "Video dersler",
-    desc: "Seviyenin bütün konuları, kendi hızında.",
+    desc: "Seviyenin bütün konularını kendi hızında öğren.",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M8 5v14l11-7-11-7Z" strokeLinejoin="round" />
@@ -26,32 +29,8 @@ const FEATURES = [
     ),
   },
   {
-    title: "Çalışma sayfaları",
-    desc: "İndir, yazdır, tekrar et.",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="6" y="3" width="12" height="18" rx="2" />
-        <path d="M9 8h6M9 12h6M9 16h4" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    title: "Sınav alıştırmaları",
-    desc: "telc, Goethe ve ÖSD formatında çöz.",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M5 7h14M5 12h14M5 17h14" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    title: "Kelime Arenası",
-    desc: "Kelimeleri oyunla öğren.",
-    icon: <span className="text-sm font-black">Aa</span>,
-  },
-  {
-    title: "Dijital sınav simülatörü",
-    desc: "Orijinal sınavla birebir aynı formatta deneme sınavı.",
+    title: "Sınav hazırlığı",
+    desc: "telc, Goethe ve ÖSD alıştırmalarını ve orijinaliyle birebir aynı dijital denemeleri çöz.",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
         <rect x="3" y="4" width="18" height="12" rx="2" />
@@ -60,18 +39,8 @@ const FEATURES = [
     ),
   },
   {
-    title: "Ustalık testleri",
-    desc: "Her temayı bitirince kendini sına.",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="12" r="9" />
-      </svg>
-    ),
-  },
-  {
     title: "Konuşma pratiği",
-    desc: "Konuşma görevleriyle sınava hazırlan.",
+    desc: "Konuşma görevleri ve sesli alıştırmalarla konuşmaya alış.",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M4 5h16v10H9l-5 4V5Z" strokeLinejoin="round" />
@@ -79,15 +48,32 @@ const FEATURES = [
     ),
   },
   {
-    title: "İlerleme takibi",
-    desc: "Nerede olduğunu her zaman gör.",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M5 19V11M12 19V5M19 19v-6" strokeLinecap="round" />
-      </svg>
-    ),
+    title: "Kelime Arenası",
+    desc: "Kelimeleri oyun oynayarak öğren.",
+    icon: <span className="text-sm font-black">Aa</span>,
   },
 ];
+
+// Ücretsiz Başlangıç paketleri: içerik paket kartlarıyla aynı kaynaktan (lib/billing/package-features).
+// Üç seviyede aynı olan maddeler bir kez, farklı olanlar seviye kartında gösterilir.
+const FREE_LEVELS = ["A1", "A2", "B1"] as const;
+const STARTER = Object.fromEntries(FREE_LEVELS.map((lv) => [lv, getDigitalPackageFeatures("starter", lv)])) as Record<
+  (typeof FREE_LEVELS)[number],
+  PackageFeature[]
+>;
+const STARTER_COMMON = STARTER.A1.filter((f) => FREE_LEVELS.every((lv) => STARTER[lv].some((g) => g.text === f.text)));
+const STARTER_ONLY = Object.fromEntries(
+  FREE_LEVELS.map((lv) => [lv, STARTER[lv].filter((f) => !STARTER_COMMON.some((c) => c.text === f.text))])
+) as Record<(typeof FREE_LEVELS)[number], PackageFeature[]>;
+const LEVEL_NAME = { A1: "Başlangıç", A2: "Temel", B1: "Orta" } as const;
+// Ana sayfada kısa gösterim: uzun açıklama parantezleri ve tekrar eden sınav simülatörü cümlesi kısaltılır
+function homeText(f: PackageFeature) {
+  if (f.icon === "🎯") {
+    const part = f.text.split(" — ")[1];
+    return part ? `Sınav hazırlığı: ${part}` : "Sınav hazırlığı: yakında";
+  }
+  return f.text.replace(/\s*\([^)]*,[^)]*\)/g, "");
+}
 
 const WHATSAPP = `https://wa.me/905013434419?text=${encodeURIComponent("Merhaba, Almanca kurslarınız hakkında bilgi almak istiyorum.")}`;
 
@@ -124,72 +110,80 @@ export default function HomePage() {
         <h2 id="panel-baslik" className="text-2xl font-black sm:text-3xl">
           Öğrenci panelinde neler var?
         </h2>
-        <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {FEATURES.map((f) => (
-            <li key={f.title} className="rounded-2xl border border-[#DCE4F5] bg-white p-4 sm:p-5">
+            <li key={f.title} className="min-w-0 rounded-2xl border border-[#DCE4F5] bg-white p-3.5 sm:p-5">
               {icon(f.icon)}
-              <p className="mt-3 font-black">{f.title}</p>
-              <p className="mt-0.5 text-sm text-slate-600">{f.desc}</p>
+              <p className="mt-2.5 font-black leading-tight sm:mt-3">{f.title}</p>
+              <p className="mt-1 text-[13px] leading-snug text-slate-600 sm:text-sm">{f.desc}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="paket-baslik" className="mx-auto max-w-6xl px-4 pb-12">
+      <section aria-labelledby="paket-baslik" className="mx-auto max-w-6xl scroll-mt-4 px-4 pb-12">
         <h2 id="paket-baslik" className="text-2xl font-black sm:text-3xl">
           Ücretsiz başla
         </h2>
         <p className="mt-1 text-slate-600">Kredi kartı gerekmez. Her seviyede Başlangıç paketi ücretsiz.</p>
-        <div className="mt-5 grid gap-3 lg:grid-cols-3">
-          <div className="group relative flex flex-col rounded-2xl border-2 border-[#224DE2] bg-white p-5">
-            {/* Fino kartın köşesinden göz atar */}
-            <img
-              src={MASKOT.headImage}
-              alt=""
-              aria-hidden
-              draggable={false}
-              className="pointer-events-none absolute -top-5 right-4 h-12 w-12 select-none drop-shadow transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:rotate-6"
-            />
-            <p className="text-sm font-black text-[#224DE2]">A1 · Başlangıç</p>
-            <p className="mt-1 text-xl font-black">A1 Başlangıç paketi ücretsiz</p>
-            <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
-              <li>✓ Video dersler</li>
-              <li>✓ Fino ile Öğren (ilk 6 ünite)</li>
-              <li>✓ Çalışma sayfaları</li>
-              <li>✓ Kelime Arenası</li>
-              <li>✓ Ustalık testleri</li>
-              <li>✓ 3 ay erişim</li>
-            </ul>
-            <a
-              href={registerHref("A1")}
-              className="mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#224DE2] px-5 text-sm font-black text-white hover:bg-[#1B3FBD]"
-            >
-              A1 ile ücretsiz başla
-            </a>
-          </div>
-          {(["A2", "B1"] as const).map((lv) => (
-            <div key={lv} className="flex flex-col rounded-2xl border border-[#DCE4F5] bg-white p-5">
-              <p className="text-sm font-black text-[#224DE2]">{lv === "A2" ? "A2 · Temel" : "B1 · Orta"}</p>
-              <p className="mt-1 text-xl font-black">{lv} Başlangıç ücretsiz</p>
-              <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
-                <li>✓ Video dersler</li>
-                <li>✓ Fino ile Öğren (ilk 6 ünite)</li>
-                <li>✓ Çalışma sayfaları</li>
-                <li>✓ Kelime Arenası</li>
-                <li>✓ Sınav Hazırlık alıştırmaları (telc · Goethe · ÖSD)</li>
-                <li>✓ 3 ay erişim</li>
-              </ul>
 
-              <div className="mt-auto flex flex-wrap gap-2 pt-4">
+        {/* Üç seviyede ortak içerik (bir kez) */}
+        <div className="relative mt-5 rounded-2xl border border-[#DCE4F5] bg-white p-4 sm:p-5">
+          <img
+            src={MASKOT.headImage}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="pointer-events-none absolute -top-5 right-4 h-12 w-12 select-none drop-shadow"
+          />
+          <p className="text-sm font-black text-[#224DE2]">Her seviyede</p>
+          <ul className="mt-2 grid gap-x-6 gap-y-1.5 text-sm text-slate-700 sm:grid-cols-2">
+            {STARTER_COMMON.map((f) => (
+              <li key={f.text} className="flex gap-2">
+                <span aria-hidden className="w-5 shrink-0 text-center">
+                  {f.icon}
+                </span>
+                <span className="min-w-0">{homeText(f)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Seviye kartları: yalnızca o seviyeye özgü maddeler + kayıt */}
+        <div className="mt-3 grid gap-3 lg:grid-cols-3">
+          {FREE_LEVELS.map((lv) => (
+            <div key={lv} className="flex flex-col rounded-2xl border border-[#DCE4F5] bg-white p-4 sm:p-5">
+              <p className="flex items-baseline gap-2">
+                <span className="text-2xl font-black text-[#224DE2]">{lv}</span>
+                <span className="text-sm font-bold text-slate-500">{LEVEL_NAME[lv]}</span>
+              </p>
+              <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+                {STARTER_ONLY[lv].map((f) => (
+                  <li key={f.text} className="flex gap-2">
+                    <span aria-hidden className="w-5 shrink-0 text-center">
+                      {f.icon}
+                    </span>
+                    <span className="min-w-0">{homeText(f)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-4">
                 <a
                   href={registerHref(lv)}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#224DE2] px-4 text-sm font-black text-white hover:bg-[#1B3FBD]"
+                  data-role="free-start"
+                  className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#224DE2] px-5 text-sm font-black text-white hover:bg-[#1B3FBD]"
                 >
                   {lv} ile ücretsiz başla
                 </a>
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="mt-4 flex flex-col items-center gap-1 text-center">
+          <p className="text-sm text-slate-600">Önce denemek mi istiyorsun?</p>
+          <FinoDemoButton className="inline-flex min-h-11 items-center rounded-2xl border-2 border-orange-300 bg-orange-50 px-5 text-sm font-black text-orange-700 hover:bg-orange-100" />
+          <span className="text-xs font-semibold text-slate-500">Kayıt gerekmez</span>
         </div>
       </section>
 
