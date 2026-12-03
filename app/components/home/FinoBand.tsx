@@ -3,7 +3,14 @@
 // Ana sayfa: "Fino ile Öğren" tanıtım bandı (panelin duraklı öğrenme bölümü).
 // Sağdaki küçük yol, paneldeki Fino yolunun sadeleştirilmiş bir görüntüsüdür.
 
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { MASKOT } from "@/lib/maskot";
+import { FINO_DEMO_STATION } from "@/lib/fino/demo";
+import { registerHref } from "./samples";
+
+// Deneme durağı: paneldeki durak oynatıcının aynısı (yalnızca açılınca yüklenir)
+const FinoRunner = dynamic(() => import("@/components/fino/FinoRunner"), { ssr: false });
 
 const PATH = [
   { icon: "👋", label: "Kelimeler", state: "done" },
@@ -21,6 +28,7 @@ const POINTS = [
 ];
 
 export default function FinoBand() {
+  const [demo, setDemo] = useState(false);
   return (
     <section aria-labelledby="fino-baslik" className="mx-auto max-w-6xl px-4 pb-12">
       <style>{`
@@ -65,12 +73,22 @@ export default function FinoBand() {
                 </li>
               ))}
             </ul>
-            <a
-              href="#paket-baslik"
-              className="mt-5 inline-flex min-h-12 items-center rounded-2xl bg-white px-5 text-sm font-black text-orange-600 shadow-sm transition hover:bg-orange-50 active:scale-[.98]"
-            >
-              Ücretsiz başla, Fino seni bekliyor →
-            </a>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDemo(true)}
+                className="inline-flex min-h-12 items-center rounded-2xl bg-blue-600 px-5 text-sm font-black text-white shadow-md transition hover:bg-blue-700 active:scale-[.98]"
+              >
+                ▶ Fino&apos;yla 30 saniye dene
+              </button>
+              <a
+                href="#paket-baslik"
+                className="inline-flex min-h-12 items-center rounded-2xl bg-white px-5 text-sm font-black text-orange-600 shadow-sm transition hover:bg-orange-50 active:scale-[.98]"
+              >
+                Ücretsiz başla →
+              </a>
+            </div>
+            <p className="mt-2 text-xs font-bold text-white/85">Kayıt gerekmez · 3 kısa adım · sesli söyleme dahil</p>
           </div>
 
           {/* Paneldeki yolun küçük görüntüsü */}
@@ -103,6 +121,14 @@ export default function FinoBand() {
           </div>
         </div>
       </div>
+      {demo && (
+        <FinoRunner
+          station={FINO_DEMO_STATION}
+          onClose={() => setDemo(false)}
+          onFinish={() => {}}
+          finishCta={{ label: "Devamı panelde: ücretsiz başla →", href: registerHref("A1") }}
+        />
+      )}
     </section>
   );
 }

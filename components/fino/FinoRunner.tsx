@@ -44,12 +44,15 @@ export default function FinoRunner({
   onClose,
   onFinish,
   onOpenLesson,
+  finishCta,
 }: {
   station?: FinoStation;
   exam?: FinoExam;
   onClose: () => void;
   onFinish: (stars: number, score?: number) => void;
   onOpenLesson?: (lessonNo: number) => void;
+  /** Bitişte "Devam et" yerine gösterilecek bağlantı (ana sayfadaki deneme durağı) */
+  finishCta?: { label: string; href: string };
 }) {
   const isExam = !!exam;
   const speakEx = useMemo(() => (station && !exam ? speakExerciseFor(station) : null), [station, exam]);
@@ -761,6 +764,22 @@ export default function FinoRunner({
             >
               Kontrol et
             </button>
+          ) : step?.kind === "outro" && finishCta ? (
+            <>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-14 shrink-0 rounded-2xl border-2 border-orange-200 bg-white px-4 text-base font-black text-orange-600 hover:bg-orange-50"
+              >
+                Kapat
+              </button>
+              <a
+                href={finishCta.href}
+                className="flex min-h-14 flex-1 items-center justify-center rounded-2xl bg-emerald-600 px-5 py-3 text-center text-base font-black text-white shadow-sm hover:bg-emerald-700"
+              >
+                {finishCta.label}
+              </a>
+            </>
           ) : step?.kind === "outro" || step?.kind === "examResult" ? (
             <button
               type="button"
