@@ -4264,7 +4264,7 @@ if (!currentUser) {
       {pwaGoster && (
   <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 9999, background: "#0f172a", color: "#fff", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, boxShadow: "0 -4px 24px rgba(0,0,0,0.3)" }}>
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <img src="/images/icon-192.png" style={{ width: 44, height: 44, borderRadius: 10 }} alt="ikon" />
+      <img src="/images/app-icon-192.png" style={{ width: 44, height: 44, borderRadius: 10 }} alt="ikon" />
       <div>
         <div style={{ fontWeight: 900, fontSize: 14 }}>Almanca Okulum</div>
         <div style={{ fontSize: 12, color: "#94a3b8" }}>Ana ekrana ekle, uygulamayı kullan</div>
@@ -4284,7 +4284,7 @@ if (!currentUser) {
 )}
       {pwaKuruldu && (
   <div role="status" className="fixed inset-x-3 bottom-3 z-[9999] flex items-start gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-2xl sm:left-auto sm:max-w-sm">
-    <img src="/images/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
+    <img src="/images/app-icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
     <div className="min-w-0 flex-1 text-sm leading-5">
       <p className="font-black">Uygulama yükleniyor 🎉</p>
       <p className="mt-0.5 text-slate-300">

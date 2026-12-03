@@ -2,16 +2,17 @@ export const dynamic = "force-dynamic";
 import "./globals.css";
 import type { Metadata } from "next";
 import WhatsAppButton from "./components/WhatsAppButton";
+import AppSplash from "./components/AppSplash";
 
 export const metadata: Metadata = {
   title: "Almanca Okulum",
   description: "Almanca öğrenme ve TELC hazırlık platformu",
   icons: {
     icon: "/images/icon.png",
-    apple: "/images/icon-192.png",
+    apple: "/images/apple-touch-icon.png",
   },
   manifest: "/manifest.json",
-  themeColor: "#059669",
+  themeColor: "#0052FD",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -27,6 +28,7 @@ export default function RootLayout({
   return (
     <html lang="tr">
       <body>
+        <AppSplash />
         {children}
         <WhatsAppButton />
       </body>
