@@ -1,6 +1,6 @@
 "use client";
 
-// Panel → "Öğrenci Belgesi" sekmesi: belgenin ne işe yaradığı, 3 dilde örnek belge ve talep kartı.
+// Panel → "Öğrenci Belgesi" sekmesi: belgenin ne işe yaradığı, Türkçe / Almanca örnek belge ve talep kartı.
 // Örnek görseller/PDF'ler public/belge/ altında; şablon değişirse yeniden üretilmeli
 // (lib/documents/pdf.ts → renderStudentDocumentPdf({ sample: true, … }) → pdftoppm → jpg).
 
@@ -9,7 +9,6 @@ import { useState, type ReactNode } from "react";
 const SAMPLES = [
   { lang: "tr", label: "Türkçe", title: "Kursiyer Belgesi" },
   { lang: "de", label: "Almanca", title: "Kursbescheinigung" },
-  { lang: "en", label: "İngilizce", title: "Certificate of Enrolment" },
 ] as const;
 
 export default function StudentDocumentTab({ children }: { children: ReactNode }) {
@@ -64,7 +63,7 @@ export default function StudentDocumentTab({ children }: { children: ReactNode }
       <div className="rounded-3xl bg-white p-5 shadow-lg sm:p-6">
         <h2 className="text-lg font-black text-slate-900 sm:text-xl">Örnek belge</h2>
         <p className="mt-1 text-sm text-slate-600">Hangi dilde görmek istiyorsan ona dokun.</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {SAMPLES.map((s) => (
             <button
               key={s.lang}
@@ -94,11 +93,6 @@ export default function StudentDocumentTab({ children }: { children: ReactNode }
             />
             <figcaption className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-slate-500">
               <span>Örnektir; bilgiler temsilîdir. Gerçek belgede senin bilgilerin ve imza yer alır.</span>
-              {sample.lang === "en" && (
-                <span className="basis-full font-bold text-amber-700">
-                  İngilizce belge talebi henüz açılmadı; şu an Türkçe veya Almanca belge alabilirsin.
-                </span>
-              )}
               <a
                 href={`/belge/ornek-belge-${sample.lang}.pdf`}
                 target="_blank"

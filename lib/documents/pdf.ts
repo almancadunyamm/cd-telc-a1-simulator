@@ -12,8 +12,7 @@ export type DocumentPdfData = {
   fullName: string;
   birthDate: string; // YYYY-MM-DD
   birthPlace: string;
-  /** "en" yalnızca örnek belgede kullanılır (satın alınan belgede TR/DE) */
-  language: DocumentLanguage | "en";
+  language: DocumentLanguage;
   level: string;
   courseType: "live" | "digital";
   courseStart: string;
@@ -101,42 +100,9 @@ const T = {
     footer: "Kein Sprachzertifikat und kein Prüfungsnachweis.",
     revoked: "UNGÜLTIG",
   },
-  en: {
-    subtitleBrand: "ONLINE GERMAN COURSES",
-    tagline: ["Learn German for", "a better future."],
-    title: "CERTIFICATE OF ENROLMENT",
-    subtitle: "Enrolment and Attendance Confirmation for an Online German Course",
-    issued: "Date of Issue",
-    docNo: "Document No.",
-    name: "Full Name",
-    birthDate: "Date of Birth",
-    birthPlace: "Place of Birth",
-    statement:
-      "This is to certify that the person named above is enrolled in an online German course organised by Almanca Okulum and is attending classes as of the date of issue.",
-    section: "Course Details",
-    course: "Course",
-    courseValue: "General German",
-    level: "Level",
-    mode: "Mode of Study",
-    modeLive: "Live online classes",
-    modeDigital: "Digital online course",
-    start: "Start Date",
-    end: "End Date",
-    weekly: "Weekly Hours",
-    weeklyValue: (h: number) => `${h} lessons per week`,
-    weeklySub: "(1 lesson = 45 minutes)" as string | null,
-    purpose: "This certificate is issued at the request of the participant as proof of course enrolment and current attendance.",
-    signRole: "Course Management",
-    signLabel: "Signature",
-    contactTitle: "Contact and Document Verification",
-    contactText: "You can verify the authenticity of this document by scanning the QR code or entering the code at the address below.",
-    qrLabel: "Verification Code",
-    footer: "This is not a language proficiency certificate or proof of passing an exam.",
-    revoked: "REVOKED",
-  },
 };
 
-const SAMPLE_STAMP = { tr: "ÖRNEK", de: "MUSTER", en: "SAMPLE" } as const;
+const SAMPLE_STAMP = { tr: "ÖRNEK", de: "MUSTER" } as const;
 
 const SIGNER_NAME = "Sultan Sağlam";
 const CONTACT_EMAIL = "info@almancaokulum.com";
@@ -308,12 +274,12 @@ export async function renderStudentDocumentPdf(data: DocumentPdfData): Promise<U
   // ── Başlık
   const titleSize = f.serifBlack.widthOfTextAtSize(t.title, 32) > W - 2 * M ? 26 : 32;
   centered(page, t.title, 694, f.serifBlack, titleSize, NAVY);
-  const subSize = data.language === "de" ? 12.5 : data.language === "en" ? 12 : 14;
+  const subSize = data.language === "de" ? 12.5 : 14;
   centered(page, t.subtitle, 671, f.serifBold, subSize, NAVY);
   page.drawRectangle({ x: W / 2 - 18, y: 658, width: 36, height: 2.4, color: TEAL });
 
   // ── Belge tarihi / no
-  const colon1 = data.language === "tr" ? 152 : 170;
+  const colon1 = data.language === "de" ? 170 : 152;
   drawLabelRows(
     page,
     [
