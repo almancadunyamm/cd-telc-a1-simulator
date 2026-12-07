@@ -8,17 +8,13 @@ const nextConfig = {
     "/api/belge/*": ["./lib/documents/assets/**/*"],
     "/api/admin/belge": ["./lib/documents/assets/**/*"],
   },
-  // AO Partner ön izleme sayfası arama motorlarında indekslenmesin.
+  // AO Partner demo sayfası (yalnızca yönetici, henüz aktif değil) arama motorlarında indekslenmesin.
   async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
     return [
-      {
-        source: "/partner-preview/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
-      },
-      {
-        source: "/partner-preview",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
-      },
+      { source: "/ao-partner-preview", headers: noindex },
+      { source: "/ao-partner-preview/:path*", headers: noindex },
+      { source: "/api/ao-partner-preview", headers: noindex },
     ]
   },
 }

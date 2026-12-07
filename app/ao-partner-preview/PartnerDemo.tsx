@@ -1,0 +1,794 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
+import "@fontsource/nunito/800.css";
+import {
+  AO_PACKAGES,
+  COMMISSION_RATE,
+  DEMO_REF_CODE,
+  DEMO_REF_LINK,
+  FIRST_PAYOUT_MIN_STUDENTS,
+  GELISIM_COMMISSION,
+  PAYOUT_STATUS_LABEL,
+  QUICK_COUNTS,
+  REFUND_DAYS,
+  SCENARIOS,
+  STATUS_LABEL,
+  ZIRVE_COMMISSION,
+  CALC_MAX,
+  applyDemoRequest,
+  calcEarnings,
+  formatIban,
+  isValidTrIban,
+  num,
+  referralCommission,
+  refundEnds,
+  saleAmount,
+  sanitizeCount,
+  summarize,
+  tl,
+  trDate,
+  type PackageKey,
+  type Payout,
+  type Referral,
+  type ReferralStatus,
+  type ScenarioKey,
+} from "@/lib/ao-partner/demo";
+
+// Renkler ana sayfayla aynı: kırık beyaz zemin, lacivert metin, marka mavisi (#224DE2).
+// Koyu tema cihaz ayarına göre (prefers-color-scheme) otomatik uygulanır.
+const card = "min-w-0 rounded-2xl border border-[#E3E9F5] bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900";
+const muted = "text-sm text-slate-500 dark:text-slate-400";
+const nunito = { fontFamily: "'Nunito', ui-rounded, system-ui, sans-serif", fontWeight: 800 } as const;
+const btn = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors";
+const btnPrimary = `${btn} bg-[#224DE2] text-white hover:bg-[#1b3fc0] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400`;
+const btnGhost = `${btn} border border-[#DCE4F5] bg-white hover:border-[#224DE2] dark:border-slate-700 dark:bg-slate-900`;
+
+const SECTIONS = [
+  { id: "genel-bakis", label: "Genel Bakış" },
+  { id: "hesaplayici", label: "Kazanç Hesaplayıcı" },
+  { id: "davet", label: "Davet Bağlantım" },
+  { id: "ogrenciler", label: "Kazandırdığım Öğrenciler" },
+  { id: "kazanclar", label: "Kazançlarım" },
+  { id: "odemeler", label: "Ödeme Geçmişi" },
+  { id: "sss", label: "Sıkça Sorulan Sorular" },
+];
+
+const STATUS_STYLE: Record<ReferralStatus, string> = {
+  free: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  pending: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300",
+  approved: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+  requested: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
+  paid: "bg-[#EAF0FE] text-[#224DE2] dark:bg-blue-500/15 dark:text-blue-200",
+  cancelled: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
+};
+
+const TERMS =
+  "%50 komisyon oranı Almanca Okulum'un tanıtım dönemine özel olarak sunulmaktadır. Kampanya koşulları ve komisyon oranları ilerleyen dönemlerde güncellenebilir. Değişiklikler, daha önce hak edilmiş komisyonları etkilemez.";
+
+const SHARE_TEXT =
+  "Almanca öğrenmek istiyorsan Almanca Okulum'a bir bak: ders videoları, alıştırmalar, kelime çalışmaları ve sınav hazırlığı tek yerde. Ücretsiz Başlangıç paketiyle deneyebilirsin:";
+
+export default function PartnerDemo() {
+  const [scenario, setScenario] = useState<ScenarioKey>("active");
+  const [referrals, setReferrals] = useState<Referral[]>(SCENARIOS.active.referrals);
+  const [payouts, setPayouts] = useState<Payout[]>(SCENARIOS.active.payouts);
+  const s = useMemo(() => summarize(referrals, payouts), [referrals, payouts]);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  function switchScenario(k: ScenarioKey) {
+    setScenario(k);
+    setReferrals(SCENARIOS[k].referrals);
+    setPayouts(SCENARIOS[k].payouts);
+  }
+
+  function flash(msg: string) {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2600);
+  }
+
+  return (
+    <div className="min-h-screen overflow-x-clip bg-[#F5F8FD] text-[#121D34] dark:bg-slate-950 dark:text-slate-100">
+      {/* Üst bar */}
+      <header className="border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:py-4">
+          <a href="/" aria-label="Almanca Okulum ana sayfa" className="shrink-0 rounded-lg dark:bg-white dark:px-2 dark:py-1">
+            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-7 w-auto object-contain min-[380px]:h-8 sm:h-10" />
+          </a>
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              data-role="demo-badge"
+              className="min-w-0 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-center text-[11px] font-bold leading-tight text-amber-800 sm:px-3 sm:text-xs dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
+            >
+              Demo – Henüz Aktif Değil
+            </span>
+            <form method="post" action="/api/ao-partner-preview">
+              <input type="hidden" name="action" value="logout" />
+              <button type="submit" className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:text-[#224DE2] dark:text-slate-400" title="Ön izlemeden çık">
+                Çıkış
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      {/* Tanıtım */}
+      <section className="border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center">
+          <div className="min-w-0">
+            <p className="text-sm font-bold uppercase tracking-wider text-[#224DE2] dark:text-blue-400">AO Partner · Tavsiye ve Kazanç Programı</p>
+            <h1 className="mt-2 text-[28px] leading-tight min-[380px]:text-3xl sm:text-4xl" style={nunito}>
+              Almanca Okulum büyürken siz de kazanın.
+            </h1>
+            <div className="mt-4 space-y-3 text-base leading-relaxed text-slate-600 sm:text-[17px] dark:text-slate-300">
+              <p>
+                Almanca öğrenmek isteyen herkesin platformumuzdan faydalanabileceğine inanıyoruz. Ders videoları, alıştırmalar,
+                kelime çalışmaları, okuma metinleri ve sınav hazırlık araçları öğretmen desteğiyle tek bir yerde. Şu anda
+                hedefimiz Almanca Okulum&apos;u daha fazla insanla buluşturmak.
+              </p>
+              <p>
+                Bu nedenle reklama ayıracağımız tanıtım bütçesinin bir kısmını, bizi tavsiye eden kullanıcılarımızla paylaşmaya
+                karar verdik. Almanca Okulum&apos;u arkadaşlarınıza tavsiye edin, sizin aracılığınızla satın alınan{" "}
+                <strong className="text-[#121D34] dark:text-white">ilk ücretli paketin %50&apos;sini</strong> kazanın.
+              </p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Bu program, büyüme ve tanıtım dönemimize özel bir kampanyadır.</p>
+            </div>
+          </div>
+
+          <ol className="grid min-w-0 gap-3" aria-label="Nasıl çalışır">
+            {[
+              ["1", "Bağlantınızı paylaşın", "Size özel davet bağlantınızı arkadaşlarınıza gönderin."],
+              ["2", "Arkadaşınız ilk ücretli paketini alır", "Gelişim veya Zirve paketini satın aldığında komisyonunuz oluşur."],
+              ["3", "İade süresinden sonra onaylanır", `${REFUND_DAYS} günlük iade süresi dolunca komisyon çekilebilir bakiyenize geçer.`],
+            ].map(([n, t, d]) => (
+              <li key={n} className="flex gap-3 rounded-xl border border-[#E3E9F5] bg-[#F9FBFE] p-4 dark:border-slate-800 dark:bg-slate-950/40">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF0FE] text-sm font-black text-[#224DE2] dark:bg-blue-500/15 dark:text-blue-300">{n}</span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-bold">{t}</span>
+                  <span className="mt-0.5 block text-sm text-slate-500 dark:text-slate-400">{d}</span>
+                </span>
+              </li>
+            ))}
+            <li className="rounded-xl bg-[#F5F8FD] px-4 py-3 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+              Yalnızca <strong>sizin doğrudan kazandırdığınız</strong> öğrenciler sayılır. Ekip kurma, alt kuşak veya başkalarının
+              satışlarından gelir yoktur.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {/* Bölüm menüsü */}
+      <nav aria-label="Bölümler" className="sticky top-0 z-30 border-b border-[#E3E9F5] bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto max-w-6xl px-2 sm:px-4">
+          <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {SECTIONS.map((x) => (
+              <li key={x.id} className="shrink-0">
+                <a href={`#${x.id}`} className="block whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-[#F5F8FD] hover:text-[#224DE2] dark:text-slate-300 dark:hover:bg-slate-800">
+                  {x.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-28 pt-6 sm:gap-6 sm:pb-16 sm:pt-8">
+        {/* GENEL BAKIŞ */}
+        <section id="genel-bakis" className={`${card} scroll-mt-16`} aria-labelledby="gb-title">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="gb-title" className="text-lg font-black">Genel Bakış</h2>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Demo görünümü:</span>
+              <div className="flex rounded-xl border border-[#DCE4F5] p-0.5 dark:border-slate-700" role="radiogroup" aria-label="Demo görünümü">
+                {(Object.keys(SCENARIOS) as ScenarioKey[]).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={scenario === k}
+                    data-role={`scenario-${k}`}
+                    onClick={() => switchScenario(k)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold ${scenario === k ? "bg-[#224DE2] text-white" : "text-slate-600 dark:text-slate-300"}`}
+                  >
+                    {SCENARIOS[k].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className={`mt-1 ${muted}`}>Aşağıdaki rakamlar örnek verilerle hazırlanmıştır.</p>
+
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+            <Stat label="Toplam kazandırılan kullanıcı" value={num(s.totalReferred)} hint="Ücretsiz kayıtlar dahil" role="sum-referred" />
+            <Stat
+              label="Ücretli öğrenciye dönüşen"
+              value={num(s.paidConverted)}
+              hint={s.cancelledCount ? `${s.cancelledCount} iade hariç` : "İadeler hariç"}
+              role="sum-paid"
+            />
+            <Stat label="Toplam kazanılan komisyon" value={tl(s.totalEarned)} hint="Onaylanmış komisyonlar" role="sum-earned" />
+            <Stat label="Bekleyen komisyon" value={tl(s.pending)} hint="İade süresi dolmadı" role="sum-pending" />
+            <Stat label="Çekilebilir bakiye" value={tl(s.withdrawable)} hint="Talep edilebilir" role="sum-withdrawable" accent />
+            <Stat label="Bugüne kadar alınan ödeme" value={tl(s.paidOut)} hint={`${payouts.filter((p) => p.status === "paid").length} ödeme`} role="sum-paidout" />
+          </div>
+
+          <h3 className="mt-6 text-[15px] font-bold">Paket başına kazancınız</h3>
+          <div className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
+            <table className="w-full text-left text-[13px] sm:text-sm" data-role="package-table">
+              <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                <tr>
+                  <th className="px-2 py-2 sm:px-3 font-semibold">Paket</th>
+                  <th className="px-2 py-2 sm:px-3 text-right font-semibold">Fiyat</th>
+                  <th className="px-2 py-2 text-right font-semibold max-[379px]:hidden sm:px-3">Oran</th>
+                  <th className="px-2 py-2 sm:px-3 text-right font-semibold"><span className="sm:hidden">Kazanç</span><span className="hidden sm:inline">Kazancınız</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {(Object.keys(AO_PACKAGES) as PackageKey[]).map((k) => {
+                  const free = AO_PACKAGES[k].price === 0;
+                  return (
+                    <tr key={k} className="border-t border-[#EEF2FA] dark:border-slate-800">
+                      <td className="px-2 py-2.5 font-semibold sm:px-3">{AO_PACKAGES[k].name}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums sm:px-3">{free ? "Ücretsiz" : tl(AO_PACKAGES[k].price)}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums max-[379px]:hidden sm:px-3">%{free ? 0 : COMMISSION_RATE * 100}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-bold tabular-nums sm:px-3">{free ? "0 TL" : tl(AO_PACKAGES[k].price * COMMISSION_RATE)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className={`mt-2 text-xs ${muted}`}>
+            Komisyon yalnızca yeni öğrencinin ilk ücretli paket satın alımından hesaplanır. Ücretsiz kayıtlar, mevcut öğrencilerin
+            tekrar kayıtları ve iptal veya iade edilen satışlar komisyon oluşturmaz.
+          </p>
+        </section>
+
+        {/* HESAPLAYICI */}
+        <Calculator />
+
+        {/* DAVET BAĞLANTISI */}
+        <InviteLink onCopied={() => flash("Bağlantı kopyalandı")} />
+
+        {/* KAZANDIRDIĞIM ÖĞRENCİLER */}
+        <section id="ogrenciler" className={`${card} scroll-mt-16`} aria-labelledby="og-title">
+          <h2 id="og-title" className="text-lg font-black">Kazandırdığım Öğrenciler</h2>
+          <p className={`mt-1 ${muted}`}>
+            Bağlantınızla kaydolan kişilerin kimlik bilgileri gizlidir; yalnızca referans numarası ve kısaltılmış ad gösterilir.
+          </p>
+
+          {referrals.length === 0 ? (
+            <p className="mt-4 text-sm">Henüz kayıt yok.</p>
+          ) : (
+            <>
+              {/* Mobil: kart listesi */}
+              <ul className="mt-4 grid gap-2.5 sm:hidden" data-role="referrals-mobile">
+                {[...referrals].reverse().map((r) => (
+                  <li key={r.ref} className="rounded-xl border border-[#E3E9F5] p-3 dark:border-slate-800">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold">{r.ref} <span className="font-normal text-slate-500 dark:text-slate-400">· {r.alias}</span></p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{trDate(r.date)} · {AO_PACKAGES[r.pkg].name}</p>
+                      </div>
+                      <StatusChip status={r.status} />
+                    </div>
+                    <div className="mt-2 flex justify-between text-sm">
+                      <span className="text-slate-500 dark:text-slate-400">Satış: {saleAmount(r) ? tl(saleAmount(r)) : "Ücretsiz"}</span>
+                      <span className="font-bold tabular-nums">{tl(referralCommission(r))}</span>
+                    </div>
+                    {r.status === "pending" && (
+                      <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">İade süresi {trDate(refundEnds(r.date))} tarihinde doluyor.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              {/* Tablet/masaüstü: tablo */}
+              <div className="mt-4 hidden overflow-hidden rounded-xl border border-[#E3E9F5] sm:block dark:border-slate-800">
+                <table className="w-full text-left text-sm" data-role="referrals-table">
+                  <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                    <tr>
+                      <th className="px-3 py-2 font-semibold">Referans</th>
+                      <th className="px-3 py-2 font-semibold">Kayıt tarihi</th>
+                      <th className="px-3 py-2 font-semibold">Paket</th>
+                      <th className="px-3 py-2 text-right font-semibold">Satış</th>
+                      <th className="px-3 py-2 text-right font-semibold">Komisyon</th>
+                      <th className="px-3 py-2 font-semibold">Durum</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...referrals].reverse().map((r) => (
+                      <tr key={r.ref} className="border-t border-[#EEF2FA] dark:border-slate-800">
+                        <td className="px-3 py-2.5"><span className="font-semibold">{r.ref}</span> <span className="text-slate-500 dark:text-slate-400">{r.alias}</span></td>
+                        <td className="px-3 py-2.5 tabular-nums">{trDate(r.date)}</td>
+                        <td className="px-3 py-2.5">{AO_PACKAGES[r.pkg].name}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{saleAmount(r) ? tl(saleAmount(r)) : "Ücretsiz"}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{tl(referralCommission(r))}</td>
+                        <td className="px-3 py-2.5">
+                          <StatusChip status={r.status} />
+                          {r.status === "pending" && <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{trDate(refundEnds(r.date))} tarihine kadar</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* KAZANÇLARIM */}
+        <section id="kazanclar" className={`${card} scroll-mt-16`} aria-labelledby="kz-title">
+          <h2 id="kz-title" className="text-lg font-black">Kazançlarım</h2>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="min-w-0 rounded-xl bg-[#F5F8FD] p-4 dark:bg-slate-800/60" data-role="earn-breakdown">
+              <p className="text-sm font-bold">Hak edilmiş komisyonun dağılımı</p>
+              <dl className="mt-3 grid gap-2 text-sm">
+                <Row label="Alınan ödemeler" value={tl(s.paidOut)} />
+                <Row label="Ödeme talebi bekleyen" value={tl(s.requested)} />
+                <Row label="Çekilebilir bakiye" value={tl(s.withdrawable)} />
+                <div className="border-t border-[#DCE4F5] pt-2 dark:border-slate-700">
+                  <Row label="Toplam kazanılan komisyon" value={tl(s.totalEarned)} strong />
+                </div>
+              </dl>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                Ayrıca {tl(s.pending)} komisyon iade süresinin dolmasını bekliyor. Süre dolunca çekilebilir bakiyeye geçer; iade
+                edilen satışlar düşülür.
+              </p>
+            </div>
+
+            <div className="min-w-0 rounded-xl border border-[#E3E9F5] p-4 dark:border-slate-800" data-role="payout-box">
+              <p className="text-sm font-bold">Ödeme talebi</p>
+              {(() => {
+                const done = Math.min(s.confirmedPaid, FIRST_PAYOUT_MIN_STUDENTS);
+                const firstDone = payouts.length > 0;
+                return (
+                  <>
+                    {!firstDone && (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-semibold" data-role="progress-text">
+                            {done}/{FIRST_PAYOUT_MIN_STUDENTS} öğrenci
+                            {done >= FIRST_PAYOUT_MIN_STUDENTS ? " – Ödeme talebinde bulunabilirsiniz." : ""}
+                          </span>
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-1.5" aria-hidden="true">
+                          {[0, 1].map((i) => (
+                            <span key={i} className={`h-2 rounded-full ${i < done ? "bg-emerald-500" : "bg-[#E3E9F5] dark:bg-slate-700"}`} />
+                          ))}
+                        </div>
+                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                          Yalnızca iade süresi dolmuş ücretli satışlar sayılır. Bu şart yalnızca ilk ödeme talebi için geçerlidir.
+                        </p>
+                      </div>
+                    )}
+                    {firstDone && (
+                      <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300" data-role="progress-text">
+                        ✓ İlk ödeme şartını tamamladınız. Onaylanan her komisyonu dilediğiniz zaman talep edebilirsiniz.
+                      </p>
+                    )}
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Çekilebilir bakiye</p>
+                        <p className="text-xl font-black tabular-nums">{tl(s.withdrawable)}</p>
+                      </div>
+                      <button type="button" className={btnPrimary} disabled={!s.canRequest} onClick={() => setRequestOpen(true)} data-role="request-btn">
+                        Ödeme Talep Et
+                      </button>
+                    </div>
+                    {!s.payoutUnlocked && (
+                      <p className="mt-3 text-sm text-slate-600 dark:text-slate-300" data-role="request-locked">
+                        Ödeme talebinde bulunabilmek için en az iki ücretli öğrenci kazandırmanız gerekmektedir.
+                      </p>
+                    )}
+                    {s.payoutUnlocked && s.withdrawable === 0 && (
+                      <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">Şu anda talep edilebilecek onaylanmış komisyon yok.</p>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </section>
+
+        {/* ÖDEME GEÇMİŞİ */}
+        <section id="odemeler" className={`${card} scroll-mt-16`} aria-labelledby="od-title">
+          <h2 id="od-title" className="text-lg font-black">Ödeme Geçmişi</h2>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <span>Alınan: <strong className="tabular-nums">{tl(s.paidOut)}</strong></span>
+            <span>Bekleyen talep: <strong className="tabular-nums">{tl(s.requested)}</strong></span>
+            <span>Mevcut bakiye: <strong className="tabular-nums">{tl(s.withdrawable)}</strong></span>
+          </div>
+          {payouts.length === 0 ? (
+            <p className={`mt-4 ${muted}`} data-role="payouts-empty">Henüz ödeme veya ödeme talebi yok.</p>
+          ) : (
+            <ul className="mt-4 grid gap-2.5" data-role="payouts">
+              {[...payouts].reverse().map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3E9F5] p-3 sm:p-4 dark:border-slate-800">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold tabular-nums">{p.id}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {p.status === "paid" ? "Ödeme tarihi" : "Talep tarihi"}: {trDate(p.date)} · {p.refs.length} satış
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[15px] font-black tabular-nums">{tl(p.amount)}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${p.status === "paid" ? STATUS_STYLE.paid : STATUS_STYLE.requested}`}>
+                      {PAYOUT_STATUS_LABEL[p.status]}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* SSS */}
+        <Faq />
+
+        {/* Koşullar */}
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-sm leading-relaxed text-slate-700 sm:p-5 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-slate-300" data-role="terms">
+          <p className="font-bold text-[#121D34] dark:text-white">Kampanya koşulları</p>
+          <p className="mt-1">{TERMS}</p>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            Bu sayfa bir tasarım ön izlemesidir. Gösterilen bütün kayıtlar, tutarlar ve ödemeler örnektir; gerçek bir referans
+            takibi, komisyon veya ödeme işlemi yapılmaz.
+          </p>
+        </section>
+      </main>
+
+      <footer className="border-t border-[#E3E9F5] py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        © {new Date().getFullYear()} Almanca Okulum · AO Partner demo
+      </footer>
+
+      {requestOpen && (
+        <RequestModal
+          amount={s.withdrawable}
+          onClose={() => setRequestOpen(false)}
+          onSubmit={() => {
+            const next = applyDemoRequest(referrals, payouts);
+            setReferrals(next.referrals);
+            setPayouts(next.payouts);
+          }}
+        />
+      )}
+
+      {toast && (
+        <div role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#121D34] px-4 py-2.5 text-sm font-semibold text-white shadow-lg sm:bottom-8 dark:bg-white dark:text-slate-900">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Parçalar ──────────────────────────────────────────────────────────
+
+function Stat({ label, value, hint, role, accent }: { label: string; value: string; hint?: string; role: string; accent?: boolean }) {
+  return (
+    <div
+      data-role={role}
+      className={`min-w-0 rounded-xl p-3 sm:p-4 ${accent ? "bg-[#224DE2] text-white" : "bg-[#F5F8FD] dark:bg-slate-800/60"}`}
+    >
+      <p className={`text-xs font-semibold leading-snug ${accent ? "text-blue-100" : "text-slate-500 dark:text-slate-400"}`}>{label}</p>
+      <p className="mt-1 break-words text-lg font-black tabular-nums sm:text-xl">{value}</p>
+      {hint && <p className={`mt-0.5 text-[11px] ${accent ? "text-blue-100" : "text-slate-500 dark:text-slate-400"}`}>{hint}</p>}
+    </div>
+  );
+}
+
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className={strong ? "font-bold" : "text-slate-600 dark:text-slate-300"}>{label}</dt>
+      <dd className={`tabular-nums ${strong ? "font-black" : "font-semibold"}`}>{value}</dd>
+    </div>
+  );
+}
+
+function StatusChip({ status }: { status: ReferralStatus }) {
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold sm:text-xs ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
+}
+
+function CountInput({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+  const n = sanitizeCount(value);
+  const bad = value.trim() !== "" && (!/^\d+$/.test(value.trim()) || Number(value) > CALC_MAX);
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-[15px] font-bold">{label}</label>
+      <div className="mt-2 flex items-stretch gap-2">
+        <button type="button" aria-label="Azalt" onClick={() => onChange(String(Math.max(0, n - 1)))} className="w-11 shrink-0 rounded-xl border border-[#DCE4F5] text-lg font-bold hover:border-[#224DE2] dark:border-slate-700">−</button>
+        <input
+          id={id}
+          data-role={id}
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={() => onChange(String(n))}
+          aria-invalid={bad}
+          className="w-full min-w-0 rounded-xl border border-[#DCE4F5] bg-white px-3 py-2.5 text-center text-lg font-bold outline-none focus:border-[#224DE2] focus:ring-2 focus:ring-[#224DE2]/20 dark:border-slate-700 dark:bg-slate-950"
+        />
+        <button type="button" aria-label="Artır" onClick={() => onChange(String(Math.min(CALC_MAX, n + 1)))} className="w-11 shrink-0 rounded-xl border border-[#DCE4F5] text-lg font-bold hover:border-[#224DE2] dark:border-slate-700">+</button>
+      </div>
+      <p className={`mt-1 text-xs ${bad ? "text-red-600 dark:text-red-400" : "text-slate-500 dark:text-slate-400"}`}>
+        {bad ? `0 ile ${num(CALC_MAX)} arasında bir tam sayı girin; hesaplama ${num(n)} ile yapıldı.` : `0 ile ${num(CALC_MAX)} arasında bir tam sayı.`}
+      </p>
+    </div>
+  );
+}
+
+function Calculator() {
+  const [g, setG] = useState("5");
+  const [z, setZ] = useState("3");
+  const r = calcEarnings(sanitizeCount(g), sanitizeCount(z));
+  return (
+    <section id="hesaplayici" className={`${card} scroll-mt-16`} aria-labelledby="hc-title">
+      <h2 id="hc-title" className="text-lg font-black">Kazanç Hesaplayıcı</h2>
+      <p className={`mt-1 ${muted}`}>Sayıları değiştirin, tahmini kazancınız anında güncellensin.</p>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-5">
+          <CountInput id="calc-gelisim" label="Kaç öğrenciye Gelişim paketi kazandırabileceğinizi düşünüyorsunuz?" value={g} onChange={setG} />
+          <CountInput id="calc-zirve" label="Kaç öğrenciye Zirve paketi kazandırabileceğinizi düşünüyorsunuz?" value={z} onChange={setZ} />
+        </div>
+
+        <div className="min-w-0 rounded-xl bg-[#F5F8FD] p-4 dark:bg-slate-800/60" data-role="calc-result">
+          <dl className="grid gap-2 text-sm">
+            <Row label={`Gelişim: ${num(r.g)} × ${tl(GELISIM_COMMISSION)}`} value={tl(r.gTotal)} />
+            <Row label={`Zirve: ${num(r.z)} × ${tl(ZIRVE_COMMISSION)}`} value={tl(r.zTotal)} />
+          </dl>
+          <div className="mt-3 rounded-xl bg-[#224DE2] p-4 text-white">
+            <p className="text-xs font-semibold text-blue-100">Tahmini toplam kazanç</p>
+            <p className="mt-1 break-words text-2xl tabular-nums sm:text-3xl" style={nunito} data-role="calc-total">{tl(r.total)}</p>
+          </div>
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            Bu tutar varsayımsal bir satış hesaplamasıdır; gerçekleşmiş bir kazanç veya gelir garantisi değildir.
+          </p>
+        </div>
+      </div>
+
+      <h3 className="mt-6 text-[15px] font-bold">Hızlı karşılaştırma</h3>
+      <div className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
+        <table className="w-full table-fixed text-left text-[13px] sm:text-sm" data-role="quick-table">
+          <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+            <tr>
+              <th className="px-3 py-2 font-semibold">Öğrenci</th>
+              <th className="px-3 py-2 text-right font-semibold">Gelişim</th>
+              <th className="px-3 py-2 text-right font-semibold">Zirve</th>
+            </tr>
+          </thead>
+          <tbody>
+            {QUICK_COUNTS.map((n) => (
+              <tr key={n} className="border-t border-[#EEF2FA] dark:border-slate-800">
+                <td className="px-3 py-2 font-semibold tabular-nums">{num(n)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{tl(n * GELISIM_COMMISSION)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{tl(n * ZIRVE_COMMISSION)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={`mt-2 text-xs ${muted}`}>Tablodaki tutarlar gerçekleşmiş kazançlar değil, varsayımsal satış hesaplamalarıdır.</p>
+    </section>
+  );
+}
+
+function InviteLink({ onCopied }: { onCopied: () => void }) {
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
+  const [canShare, setCanShare] = useState(false);
+
+  useEffect(() => {
+    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
+  }, []);
+
+  useEffect(() => {
+    if (!qrOpen || qr) return;
+    QRCode.toDataURL(DEMO_REF_LINK, { width: 480, margin: 1, color: { dark: "#121D34", light: "#ffffff" } })
+      .then(setQr)
+      .catch(() => setQr(null));
+  }, [qrOpen, qr]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(DEMO_REF_LINK);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = DEMO_REF_LINK;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    onCopied();
+  }
+
+  async function share() {
+    if (canShare) {
+      try {
+        await navigator.share({ title: "Almanca Okulum", text: SHARE_TEXT, url: DEMO_REF_LINK });
+        return;
+      } catch {
+        return; // kullanıcı paylaşımı kapattı
+      }
+    }
+    copy();
+  }
+
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${DEMO_REF_LINK}`)}`;
+
+  return (
+    <section id="davet" className={`${card} scroll-mt-16`} aria-labelledby="dv-title">
+      <h2 id="dv-title" className="text-lg font-black">Davet Bağlantım</h2>
+      <p className={`mt-1 ${muted}`}>Bu bağlantıyla kaydolan ve ilk ücretli paketini alan her yeni öğrenci için komisyon kazanırsınız.</p>
+
+      <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE4F5] bg-[#F9FBFE] p-2 pl-3 dark:border-slate-700 dark:bg-slate-950">
+        <span className="min-w-0 flex-1 truncate font-mono text-sm" data-role="ref-link">{DEMO_REF_LINK}</span>
+        <button type="button" onClick={copy} className={`${btn} shrink-0 bg-[#224DE2] px-3 py-2 text-white hover:bg-[#1b3fc0]`} data-role="copy-btn">
+          Kopyala
+        </button>
+      </div>
+      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+        Referans kodunuz: <strong className="font-mono">{DEMO_REF_CODE}</strong> · Demo: bağlantı örnektir, kayıtlara bağlı değildir.
+      </p>
+
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <button type="button" onClick={copy} className={btnGhost}>Bağlantıyı kopyala</button>
+        <a href={wa} target="_blank" rel="noopener noreferrer" className={btnGhost} data-role="wa-btn">WhatsApp&apos;ta paylaş</a>
+        <button type="button" onClick={share} className={btnGhost} data-role="share-btn">Bağlantıyı paylaş</button>
+        <button type="button" onClick={() => setQrOpen((v) => !v)} className={btnGhost} aria-expanded={qrOpen} data-role="qr-btn">
+          {qrOpen ? "QR kodu gizle" : "QR kodu göster"}
+        </button>
+      </div>
+
+      {qrOpen && (
+        <div className="mt-4 flex flex-col items-center gap-2 rounded-xl bg-[#F5F8FD] p-4 dark:bg-slate-800/60" data-role="qr-box">
+          {qr ? (
+            <img src={qr} alt="Davet bağlantısı QR kodu" className="h-48 w-48 rounded-lg bg-white p-2" />
+          ) : (
+            <span className="h-48 w-48 animate-pulse rounded-lg bg-white/70" />
+          )}
+          <p className="text-xs text-slate-500 dark:text-slate-400">Telefon kamerasıyla okutulduğunda davet bağlantınız açılır.</p>
+          {qr && (
+            <a href={qr} download={`almanca-okulum-davet-${DEMO_REF_CODE}.png`} className="text-sm font-bold text-[#224DE2] hover:underline dark:text-blue-400">
+              QR kodu indir
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: () => void; onSubmit: () => void }) {
+  const [name, setName] = useState("");
+  const [iban, setIban] = useState("");
+  const [tried, setTried] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const nameOk = name.trim().split(/\s+/).filter(Boolean).length >= 2;
+  const ibanOk = isValidTrIban(iban);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    if (!nameOk || !ibanOk) return;
+    // DEMO: hiçbir veri gönderilmez veya saklanmaz; alanlar hemen temizlenir.
+    onSubmit();
+    setDone(amount);
+    setName("");
+    setIban("");
+  }
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="req-title"
+        data-role="request-modal"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-md sm:rounded-2xl sm:p-6 dark:bg-slate-900"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="req-title" className="text-lg font-black">Ödeme talebi</h2>
+          <button type="button" onClick={onClose} aria-label="Kapat" className="-mr-1 rounded-lg px-2 py-1 text-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+        </div>
+        <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+          Demo: girdiğiniz bilgiler hiçbir yere gönderilmez ve kaydedilmez.
+        </p>
+
+        {done !== null ? (
+          <div className="mt-5" data-role="request-done">
+            <p className="text-[15px] font-bold text-emerald-700 dark:text-emerald-300">✓ Ödeme talebiniz oluşturuldu (demo).</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              {tl(done)} tutarındaki talep, Ödeme Geçmişi bölümünde &quot;İnceleniyor&quot; olarak görünür.
+            </p>
+            <button type="button" onClick={onClose} className={`${btnPrimary} mt-5 w-full`}>Tamam</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-4 grid gap-4" noValidate>
+            <div>
+              <label htmlFor="req-name" className="text-sm font-bold">Ad ve soyad</label>
+              <input
+                id="req-name"
+                data-role="req-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="off"
+                className="mt-1.5 w-full rounded-xl border border-[#DCE4F5] bg-white px-3 py-2.5 text-base outline-none focus:border-[#224DE2] dark:border-slate-700 dark:bg-slate-950"
+              />
+              {tried && !nameOk && <p className="mt-1 text-xs text-red-600 dark:text-red-400">Adınızı ve soyadınızı girin.</p>}
+            </div>
+            <div>
+              <label htmlFor="req-iban" className="text-sm font-bold">IBAN</label>
+              <input
+                id="req-iban"
+                data-role="req-iban"
+                value={iban}
+                onChange={(e) => setIban(formatIban(e.target.value))}
+                placeholder="TR00 0000 0000 0000 0000 0000 00"
+                autoComplete="off"
+                inputMode="text"
+                className="mt-1.5 w-full rounded-xl border border-[#DCE4F5] bg-white px-3 py-2.5 font-mono text-base outline-none focus:border-[#224DE2] dark:border-slate-700 dark:bg-slate-950"
+              />
+              {tried && !ibanOk && <p className="mt-1 text-xs text-red-600 dark:text-red-400" data-role="req-iban-error">Geçerli bir TR IBAN girin (TR ile başlayan 26 karakter).</p>}
+            </div>
+            <div>
+              <p className="text-sm font-bold">Talep edilen ödeme tutarı</p>
+              <p className="mt-1.5 rounded-xl bg-[#F5F8FD] px-3 py-2.5 text-lg font-black tabular-nums dark:bg-slate-800/60" data-role="req-amount">{tl(amount)}</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Çekilebilir bakiyenizin tamamı talep edilir.</p>
+            </div>
+            <button type="submit" className={btnPrimary} data-role="req-submit">Ödeme talebi oluştur</button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const FAQS: [string, string][] = [
+  ["AO Partner nedir?", "Almanca Okulum'u tavsiye eden kullanıcılarımızın, kendi bağlantılarıyla gelen yeni öğrencilerin ilk ücretli paket satın alımından komisyon kazandığı bir satış ortaklığı (affiliate) programıdır."],
+  ["Ne kadar kazanırım?", `Tanıtım dönemine özel olarak ilk ücretli paketin %50'si: Gelişim paketinde ${tl(GELISIM_COMMISSION)}, Zirve paketinde ${tl(ZIRVE_COMMISSION)}. Ücretsiz Başlangıç paketi komisyon oluşturmaz.`],
+  ["Hangi satışlar komisyon oluşturmaz?", "Ücretsiz kayıtlar, daha önce kayıtlı öğrencilerin tekrar kayıtları veya yenilemeleri, iptal ya da iade edilen satışlar ve kişinin kendi bağlantısıyla kendi adına yaptığı alımlar komisyon oluşturmaz."],
+  ["Komisyonum ne zaman kesinleşir?", `Satıştan sonra ${REFUND_DAYS} günlük iade süresi beklenir. Bu süre içinde komisyon "İade süresi bekleniyor" olarak görünür; süre dolunca "Onaylandı" olur ve çekilebilir bakiyenize geçer.`],
+  ["Ödeme talebi için şart var mı?", "İlk ödeme talebi için iade süresi dolmuş en az iki ücretli öğrenci gerekir. Bu şartı bir kez tamamladıktan sonra onaylanan her komisyonu, yeniden iki öğrenci şartı olmadan talep edebilirsiniz."],
+  ["Kazandırabileceğim öğrenci sayısında sınır var mı?", "Hayır. Bağlantınızla gelen her yeni ücretli öğrenci için komisyon kazanırsınız; üst sınır yoktur."],
+  ["Ekip kurmam veya başka birini programa katmam gerekiyor mu?", "Hayır. AO Partner'da yalnızca sizin doğrudan kazandırdığınız öğrenciler sayılır. Alt kuşak, ekip veya başkalarının satışlarından komisyon yoktur."],
+  ["Komisyon oranı değişirse ne olur?", "Oran ileride değişirse yeni oran yalnızca değişiklikten sonra gerçekleşen uygun satışlara uygulanır. Daha önce hak edilmiş komisyonlarınız etkilenmez."],
+  ["Kazançlarım vergilendirilir mi?", "Komisyon gelirlerinin vergilendirilmesi kişisel durumunuza göre değişebilir. Program aktif olduğunda ödeme koşulları ve gerekli belgeler ayrıca açıklanacaktır."],
+];
+
+function Faq() {
+  return (
+    <section id="sss" className={`${card} scroll-mt-16`} aria-labelledby="sss-title">
+      <h2 id="sss-title" className="text-lg font-black">Sıkça Sorulan Sorular</h2>
+      <div className="mt-3 divide-y divide-[#EEF2FA] dark:divide-slate-800">
+        {FAQS.map(([q, a]) => (
+          <details key={q} className="group py-3">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-[15px] font-bold [&::-webkit-details-marker]:hidden">
+              <span>{q}</span>
+              <span className="mt-0.5 shrink-0 text-slate-400 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
