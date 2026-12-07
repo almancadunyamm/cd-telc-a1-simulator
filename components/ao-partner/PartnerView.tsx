@@ -847,7 +847,7 @@ const FAQS: [string, string][] = [
   ["Kazandırabileceğim öğrenci sayısında sınır var mı?", "Hayır. Bağlantınızla gelen her yeni ücretli öğrenci için komisyon kazanırsınız; üst sınır yoktur."],
   ["Ekip kurmam veya başka birini programa katmam gerekiyor mu?", "Hayır. AO Partner'da yalnızca sizin doğrudan kazandırdığınız öğrenciler sayılır. Alt kuşak, ekip veya başkalarının satışlarından komisyon yoktur."],
   ["Komisyon oranı değişirse ne olur?", "Oran ileride değişirse yeni oran yalnızca değişiklikten sonra gerçekleşen uygun satışlara uygulanır. Daha önce hak edilmiş komisyonlarınız etkilenmez."],
-  ["Kazançlarım vergilendirilir mi?", "Komisyon gelirlerinin vergilendirilmesi kişisel durumunuza göre değişebilir. Program aktif olduğunda ödeme koşulları ve gerekli belgeler ayrıca açıklanacaktır."],
+  ["Kazançlarım vergilendirilir mi?", "Komisyon gelirlerinin vergilendirilmesi kişisel durumunuza göre değişebilir. Ödeme koşulları ve gerekebilecek belgeler hakkında sorularınız için bizimle iletişime geçebilirsiniz."],
 ];
 
 function Faq() {
