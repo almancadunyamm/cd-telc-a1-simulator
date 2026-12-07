@@ -78,17 +78,13 @@ export default function FinoTab({
   }, []);
   const [jumpExam, setJumpExam] = useState<FinoExam | null>(null);
 
-  // Sekme açılınca / seviye değişince yol, sıradaki ünitenin başına kayar.
-  // 1. ünitede sayfanın en üstüne döner: ana sayfadan gelince eski kaydırma
-  // konumu kalmasın (yoksa 1. ünitenin durakları geçilip 2. ünite görünüyordu).
+  // Sekme açılınca / seviye değişince sayfa en üstten başlar (Cümle Çalışması ile aynı:
+  // üst çubuk görünür kalır, öğrenci kendisi kaydırır). Sıradaki durak için üstteki
+  // „▶ Devam“ düğmesi kullanılır. (7 Aralık 2026: eskiden sıradaki üniteye otomatik kayıyordu.)
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if (info.unit.no <= 1) window.scrollTo({ top: 0 });
-      else document.getElementById(`fino-${info.unit.id}`)?.scrollIntoView({ block: "start" });
-    }, 150);
+    const t = window.setTimeout(() => window.scrollTo({ top: 0 }), 50);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, info.unit.id]);
+  }, [level]);
 
   // Tarayıcının geri tuşu açık durağı kapatır
   useEffect(() => {
