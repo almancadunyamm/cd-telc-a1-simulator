@@ -86,6 +86,9 @@ export default function CumleRunner({
   const [accepted, setAccepted] = useState<{ heard: string; target: string; score: number; missing: string[] } | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [micError, setMicError] = useState("");
+  // Kart çevrildikten sonra sesli deneme: yalnızca alıştırma, puana sayılmaz
+  const [practice, setPractice] = useState<{ heard: string; ok: boolean; missing: string[] } | null>(null);
+  const [practiceTries, setPracticeTries] = useState(0);
   const topRef = useRef<HTMLDivElement>(null);
 
   const total = station.cards.length;
@@ -122,6 +125,8 @@ export default function CumleRunner({
     setAttempts(0);
     setInterim("");
     setMicError("");
+    setPractice(null);
+    setPracticeTries(0);
     stopListening();
     stopSpeaking();
     setListening(false);
@@ -181,6 +186,32 @@ export default function CumleRunner({
       setFlipped(true);
       speakGerman(item.v.de).catch(() => {});
     }
+  };
+
+  // Cevabı gördükten sonra söyleme denemesi (sonuç kartın puanını değiştirmez)
+  const practiceListen = async () => {
+    if (!item || listening) return;
+    stopSpeaking();
+    setMicError("");
+    setPractice(null);
+    setInterim("");
+    setListening(true);
+    const r = await listenGerman((t) => setInterim(t));
+    setListening(false);
+    setInterim("");
+    if (!r.ok) {
+      if (r.error === "denied" || r.error === "unsupported") setMicDenied(true);
+      setMicError(r.error === "no-speech" ? "Seni duyamadım. Biraz daha yüksek sesle tekrar dene." : "Şu an dinleyemiyorum.");
+      return;
+    }
+    let best: SpeechCheck | null = null;
+    for (const t of [item.v.de, ...item.v.alt]) {
+      const c = checkSpeech(t, r.alternatives);
+      if (!best || c.score > best.score) best = c;
+    }
+    const n = practiceTries + 1;
+    setPracticeTries(n);
+    if (best) setPractice({ heard: best.heard, ok: speechPassed(best, n), missing: best.words.filter((w) => !w.ok).map((w) => w.word) });
   };
 
   const answer = (ok: boolean) => {
@@ -289,7 +320,9 @@ export default function CumleRunner({
         <b className="text-orange-600">Biraz daha!</b> Yazın %{Math.round(writeRes.score * 100)} doğru, %{Math.round(WRITE_PASS_RATIO * 100)} gerekiyor. Doğrusuna bak, sonra yeni cümlelerle tekrar dene.
       </>
     );
-  else if (flipped && peekFront) bubble = <>Soru bu. Cevaba dönmek için karta dokun. 🔄</>;
+  else if (practice?.ok && !spokenOk) bubble = <><b className="text-emerald-600">Güzel, doğru söyledin! 👍</b> Bu deneme puana sayılmıyor; kartı sonunda bir kez daha soracağım.</>;
+  else if (practice && !spokenOk) bubble = <>Tam olmadı. Cevaba bakıp bir daha söylemeyi dene.</>;
+  else if (flipped && peekFront) bubble = <>Soru bu. Almancasını söylemeyi deneyebilirsin; cevaba dönmek için karta dokun. 🔄</>;
   else if (spokenOk && accepted && (accepted.target !== item?.v.de || accepted.score < 1))
     bubble = (
       <>
@@ -486,7 +519,7 @@ export default function CumleRunner({
             )}
 
             {/* Sesli deneme sonucu */}
-            {(listening || interim || check || micError) && !spokenOk && (
+            {((!flipped && (listening || interim || check)) || micError) && !spokenOk && (
               <div className="mt-4 rounded-2xl bg-white p-4 text-sm shadow-sm" aria-live="polite">
                 {listening && <p className="font-bold text-red-600">🎙️ Dinliyorum… {interim && <span lang="de" className="font-normal text-slate-600">„{interim}“</span>}</p>}
                 {!listening && check && (
@@ -502,6 +535,31 @@ export default function CumleRunner({
                   </>
                 )}
                 {!listening && micError && <p className="font-bold text-orange-600">{micError}</p>}
+              </div>
+            )}
+
+            {/* Cevabı gördükten sonra sesli deneme (puana sayılmaz) */}
+            {flipped && !spokenOk && (listening || practice) && (
+              <div
+                className={`mt-4 rounded-2xl p-4 text-sm shadow-sm ${practice?.ok ? "border border-emerald-200 bg-emerald-50" : "bg-white"}`}
+                aria-live="polite"
+                data-role="cumle-practice-result"
+              >
+                {listening && <p className="font-bold text-red-600">🎙️ Dinliyorum… {interim && <span lang="de" className="font-normal text-slate-600">„{interim}“</span>}</p>}
+                {!listening && practice && (
+                  <>
+                    <p className="text-slate-500">
+                      Duyduğum: <span lang="de" className="font-bold text-slate-800">„{practice.heard || "…"}“</span>
+                    </p>
+                    {practice.ok ? (
+                      <p className="mt-1 font-bold text-emerald-700">✓ Doğru söyledin. (Alıştırma: puana sayılmaz.)</p>
+                    ) : (
+                      <p className="mt-1 font-bold text-orange-600">
+                        Tam olmadı{practice.missing.length ? <> · eksik ya da farklı: <span lang="de">{practice.missing.join(", ")}</span></> : null}. Bir daha dene.
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
             )}
 
@@ -543,14 +601,27 @@ export default function CumleRunner({
                   Devam →
                 </button>
               ) : !selfAssess ? (
-                <button
-                  type="button"
-                  onClick={() => answer(false)}
-                  data-role="cumle-next"
-                  className="w-full rounded-2xl bg-indigo-600 px-6 py-4 text-base font-black text-white shadow hover:bg-indigo-700"
-                >
-                  Devam →
-                </button>
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={practiceListen}
+                    disabled={listening}
+                    data-role="cumle-practice-mic"
+                    className={`flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-6 py-3.5 text-base font-black shadow-sm ${
+                      listening ? "cumle-listening border-red-500 bg-red-500 text-white" : "border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50"
+                    }`}
+                  >
+                    🎤 {listening ? "Dinliyorum…" : practice ? "Tekrar söyle (sayılmaz)" : "Şimdi söylemeyi dene (sayılmaz)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => answer(false)}
+                    data-role="cumle-next"
+                    className="w-full rounded-2xl bg-indigo-600 px-6 py-4 text-base font-black text-white shadow hover:bg-indigo-700"
+                  >
+                    Devam →
+                  </button>
+                </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   <button
