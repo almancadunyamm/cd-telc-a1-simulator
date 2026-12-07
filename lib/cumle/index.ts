@@ -1,0 +1,26 @@
+import { A1_THEMES_1_4 } from "./a1-themes-1-4";
+import { A1_THEMES_5_8 } from "./a1-themes-5-8";
+import { A1_THEMES_9_12 } from "./a1-themes-9-12";
+import type { CumleLevel, CumleStation, CumleTheme } from "./types";
+
+export * from "./types";
+
+// İçerik seviye seviye eklenir. Henüz içeriği olmayan seviyede sekme "yakında" gösterir.
+export const CUMLE_THEMES: Record<CumleLevel, CumleTheme[]> = {
+  A1: [...A1_THEMES_1_4, ...A1_THEMES_5_8, ...A1_THEMES_9_12],
+  A2: [],
+  B1: [],
+  B2: [],
+};
+
+export function cumleThemes(level: CumleLevel) {
+  return CUMLE_THEMES[level] || [];
+}
+
+export function cumleStations(level: CumleLevel): (CumleStation & { theme: CumleTheme })[] {
+  return cumleThemes(level).flatMap((t) => t.stations.map((s) => ({ ...s, theme: t })));
+}
+
+/** Başlangıç paketinde açık tema sayısı (Fino ile aynı mantık: ilk 6 tema) */
+export const CUMLE_FREE_THEMES = 6;
+export const CUMLE_PASS_RATIO = 0.8;

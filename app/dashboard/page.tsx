@@ -86,6 +86,8 @@ import AnnouncementPopup from "@/components/AnnouncementPopup";
 import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
 import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
+import CumleTab from "@/components/cumle/CumleTab";
+import type { CumleLevel } from "@/lib/cumle";
 import { useFinoProgress } from "@/lib/fino/progress";
 import { WhatsAppLink } from "@/app/components/WhatsAppButton";
 
@@ -2642,6 +2644,11 @@ useEffect(() => {
     setFinoLevel(selectedLevel === "A2" || selectedLevel === "B1" ? selectedLevel : "A1");
   }, [selectedLevel]);
   const [finoAutoStart, setFinoAutoStart] = useState(false);
+  // Cümle Çalışması seviyesi (A1–B2); varsayılan panelde seçili seviye
+  const [cumleLevel, setCumleLevel] = useState<CumleLevel>("A1");
+  useEffect(() => {
+    setCumleLevel(selectedLevel === "A2" || selectedLevel === "B1" ? selectedLevel : "A1");
+  }, [selectedLevel]);
   function openFinoLesson(lessonNo: number, lessonLevel: "A1" | "A2" | "B1" = "A1") {
     const lesson = lessons.find(
       (l) =>
@@ -3949,6 +3956,9 @@ const finoHasLevel = (lv: "A1" | "A2" | "B1") => !!levelPackages[lv] || finoClas
 const finoLevelAccess = { A1: finoHasLevel("A1"), A2: finoHasLevel("A2"), B1: finoHasLevel("B1") };
 const finoPremium = canAccessLessonPackage(levelPackages[finoLevel] ?? undefined, "practice");
 const finoInfo = finoNextStep(finoProgress, finoLevel, finoPremium, finoLevelAccess[finoLevel]);
+// Cümle Çalışması: Fino ile aynı paket kuralları (B2 paketi henüz yok)
+const cumleLevelAccess: Record<CumleLevel, boolean> = { ...finoLevelAccess, B2: false };
+const cumlePremium = cumleLevel !== "B2" && canAccessLessonPackage(levelPackages[cumleLevel as Level] ?? undefined, "practice");
 
 // Paketi olmayan seviyede ücretsiz Başlangıç'ı açar (kayıt sayfasındaki
 // ücretsiz başlangıçla aynı kayıt: 0 TL, tamamlanmış sipariş → 3 ay erişim).
@@ -4432,6 +4442,7 @@ if (!currentUser) {
   {[
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
   { key: "fino", label: "Fino ile Öğren", icon: <img src={MASKOT.headImage} alt="" aria-hidden className="inline-block h-5 w-5 max-w-none shrink-0 align-[-4px]" /> },
+  { key: "cumle", label: "Cümle Çalışması", icon: "✍️" },
   { key: "lessons", label: "Dersler", icon: "🎬" },
   { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
@@ -4496,6 +4507,7 @@ if (!currentUser) {
       {[
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
   { key: "fino", label: "Fino ile Öğren", icon: <img src={MASKOT.headImage} alt="" aria-hidden className="inline-block h-5 w-5 max-w-none shrink-0 align-[-4px]" /> },
+  { key: "cumle", label: "Cümle Çalışması", icon: "✍️" },
   { key: "lessons", label: "Dersler", icon: "🎬" },
    { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
@@ -4532,7 +4544,7 @@ if (!currentUser) {
 </div>
 <div className={`relative w-full min-w-0 overflow-x-clip ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
 {/* Fino ile Öğren'de gösterilmez (kullanıcı isteği) */}
-{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && (
+{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && activeDashboardTab !== "cumle" && (
   <button
     type="button"
     onClick={() => {
@@ -4553,7 +4565,7 @@ if (!currentUser) {
   </button>
 )}
 {/* Ders açıkken üstteki genel balon gösterilmez; Fino videonun altında çalışma sayfasını gösterir */}
-{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && !(activeDashboardTab === "lessons" && selectedLesson) && SECTION_TIPS[activeDashboardTab] && (
+{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && activeDashboardTab !== "cumle" && !(activeDashboardTab === "lessons" && selectedLesson) && SECTION_TIPS[activeDashboardTab] && (
   <MaskotTip
     key={activeDashboardTab}
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
@@ -7098,6 +7110,21 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
     levelAccess={finoLevelAccess}
     onLevelLocked={(lv) => setPackagePicker({ mode: "choose", level: lv })}
+    onUpsell={() => {
+      setUpsellPackage("practice");
+      setShowUpsell(true);
+    }}
+  />
+)}
+{activeDashboardTab === "cumle" && (
+  <CumleTab
+    progress={finoProgress}
+    onComplete={(id, stars, score) => completeFino(id, stars, score)}
+    level={cumleLevel}
+    onLevelChange={setCumleLevel}
+    premium={cumlePremium}
+    levelAccess={cumleLevelAccess}
+    onLevelLocked={(lv) => lv !== "B2" && setPackagePicker({ mode: "choose", level: lv })}
     onUpsell={() => {
       setUpsellPackage("practice");
       setShowUpsell(true);
