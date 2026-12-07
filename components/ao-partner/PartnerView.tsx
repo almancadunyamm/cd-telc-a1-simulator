@@ -68,8 +68,13 @@ const FREE_UPGRADE =
 const TERMS =
   "%50 komisyon oranı Almanca Okulum'un tanıtım dönemine özel olarak sunulmaktadır. Kampanya koşulları ve komisyon oranları ilerleyen dönemlerde güncellenebilir. Değişiklikler, daha önce hak edilmiş komisyonları etkilemez.";
 
-const SHARE_TEXT =
-  "Almanca öğrenmek istiyorsan Almanca Okulum'a bir bak: ders videoları, alıştırmalar, kelime çalışmaları ve sınav hazırlığı tek yerde. Ücretsiz Başlangıç paketiyle deneyebilirsin:";
+// Davet mesajı (kullanıcının metni, 7 Aralık 2026). Sonuna kişinin kendi davet bağlantısı eklenir.
+const SHARE_TEXT = [
+  "Merhaba 😊",
+  "Almanca Okulum diye güzel bir platform keşfettim. Almanca öğrenmek istiyorsan bir bakmanı tavsiye ederim.",
+  "A1, A2 ve B1 seviyelerinde tüm konuların video ders anlatımları, PDF ders notları, kelime oyunları, okuma ve yazma çalışmaları, interaktif alıştırmalar ve gerçek sınav formatına uygun deneme sınavları var. Almanca öğrenmek için ihtiyaç duyabileceğin neredeyse her şey tek bir yerde.",
+  "Ücretsiz kayıt olup hemen kullanmaya başlayabiliyorsun. Bence bir göz at, belki senin de işine yarar. 😊",
+].join("\n\n");
 
 export type MemberData = { email: string; code: string; link: string; referrals: Referral[]; payouts: Payout[] };
 
@@ -672,7 +677,7 @@ function InviteLink({ link, code, onCopied }: { link: string; code: string; onCo
   async function share() {
     if (canShare) {
       try {
-        await navigator.share({ title: "Almanca Okulum", text: SHARE_TEXT, url: link });
+        await navigator.share({ title: "Almanca Okulum", text: `${SHARE_TEXT}\n\n${link}` });
         return;
       } catch {
         return; // kullanıcı paylaşımı kapattı
@@ -681,7 +686,7 @@ function InviteLink({ link, code, onCopied }: { link: string; code: string; onCo
     copy();
   }
 
-  const wa = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${link}`)}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT}\n\n${link}`)}`;
 
   return (
     <section id="davet" className={`${card} scroll-mt-16`} aria-labelledby="dv-title">
