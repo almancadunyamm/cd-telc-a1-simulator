@@ -8,6 +8,19 @@ const nextConfig = {
     "/api/belge/*": ["./lib/documents/assets/**/*"],
     "/api/admin/belge": ["./lib/documents/assets/**/*"],
   },
+  // AO Partner ön izleme sayfası arama motorlarında indekslenmesin.
+  async headers() {
+    return [
+      {
+        source: "/partner-preview/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      },
+      {
+        source: "/partner-preview",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      },
+    ]
+  },
 }
 
 export default nextConfig
