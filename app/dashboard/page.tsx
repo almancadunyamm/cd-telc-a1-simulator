@@ -87,6 +87,7 @@ import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
 import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
 import CumleTab from "@/components/cumle/CumleTab";
+import { createPortal } from "react-dom";
 import type { CumleLevel } from "@/lib/cumle";
 import { useFinoProgress } from "@/lib/fino/progress";
 import { WhatsAppLink } from "@/app/components/WhatsAppButton";
@@ -94,6 +95,9 @@ import { WhatsAppLink } from "@/app/components/WhatsAppButton";
 // Sınıf Ligi (ClassLeagueTab) gereksiz yere çok sık veri çektiği için
 // şimdilik menüden kaldırıldı. Yeniden açmak için bunu true yapmak yeterli.
 const CLASS_LEAGUE_ENABLED = false;
+// Mobil panel menüsü: "drawer" = ☰ ile soldan açılan yarı saydam menü (7 Aralık 2026, deneme)
+// "slider" = eski yatay kaydırmalı menü. Eskisine dönmek için sadece burayı "slider" yapmak yeterli.
+const MOBILE_MENU_STYLE: "drawer" | "slider" = "drawer";
 
 type Level = "A1" | "A2" | "B1";
 type PackageType = "starter" | "practice" | "master";
@@ -1104,6 +1108,21 @@ const getWeekIndex = () => {
 
   const [selectedLevel, setSelectedLevel] = useState<Level>("A1");
   const [activeDashboardTab, setActiveDashboardTab] = useState("home");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => setPortalReady(true), []);
+  // Açık menü: Esc ile kapanır, arka plan kaymaz
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
 
   // Telefonun / tarayıcının geri tuşu: panel sekmeleri tarayıcı geçmişine
   // eklenir; geri tuşu panelden çıkmak yerine önceki sekmeye (en sonunda
@@ -3959,6 +3978,24 @@ const finoInfo = finoNextStep(finoProgress, finoLevel, finoPremium, finoLevelAcc
 // Cümle Çalışması: Fino ile aynı paket kuralları (B2 paketi henüz yok)
 const cumleLevelAccess: Record<CumleLevel, boolean> = { ...finoLevelAccess, B2: false };
 const cumlePremium = cumleLevel !== "B2" && canAccessLessonPackage(levelPackages[cumleLevel as Level] ?? undefined, "practice");
+// Mobil açılır menüdeki bölümler (eski kaydırmalı menüyle aynı sıra)
+const mobileMenuItems: { key: string; label: string; icon: React.ReactNode }[] = [
+  { key: "home", label: "Ana Sayfa", icon: "🏠" },
+  { key: "fino", label: "Fino ile Öğren", icon: <img src={MASKOT.headImage} alt="" aria-hidden className="inline-block h-5 w-5 max-w-none shrink-0 align-[-4px]" /> },
+  { key: "cumle", label: "Cümle Çalışması", icon: "✍️" },
+  { key: "lessons", label: "Dersler", icon: "🎬" },
+  { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
+  { key: "vocabulary", label: "Ustalık", icon: "📚" },
+  { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
+  { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
+  { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
+  ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
+  { key: "exams", label: "Deneme Sınavları", icon: "📝" },
+  { key: "progress", label: "İlerleme", icon: "📊" },
+  { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
+  { key: "settings", label: "Ayarlar", icon: "⚙️" },
+];
+const activeMenuItem = mobileMenuItems.find((m) => m.key === activeDashboardTab);
 
 // Paketi olmayan seviyede ücretsiz Başlangıç'ı açar (kayıt sayfasındaki
 // ücretsiz başlangıçla aynı kayıt: 0 TL, tamamlanmış sipariş → 3 ay erişim).
@@ -4501,6 +4538,7 @@ if (!currentUser) {
   </button>
 </div>
 </aside>
+{MOBILE_MENU_STYLE === "slider" && (
 <div className="relative mb-4 block w-full max-w-full overflow-hidden lg:hidden">
   <div className="w-full overflow-x-auto rounded-2xl bg-white p-3 shadow">
     <div className="flex max-w-full gap-2 overflow-x-auto pr-20">
@@ -4542,6 +4580,96 @@ if (!currentUser) {
 
 <div className="pointer-events-none absolute right-0 top-0 h-full w-20 rounded-r-2xl bg-gradient-to-l from-white via-white/80 to-transparent" />
 </div>
+)}
+{MOBILE_MENU_STYLE === "drawer" && (
+  <div className="mb-4 lg:hidden" data-role="mobile-menu">
+    {/* Üst çubuk: ☰ düğmesi + bulunulan bölüm */}
+    <div className="flex items-center gap-3 rounded-2xl bg-white px-3 py-2.5 shadow">
+      <button
+        type="button"
+        onClick={() => setMobileMenuOpen((o) => !o)}
+        aria-label={mobileMenuOpen ? "Menüyü kapat" : "Menüyü aç"}
+        aria-expanded={mobileMenuOpen}
+        aria-controls="panel-mobile-drawer"
+        data-role="menu-toggle"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 active:scale-95"
+      >
+        <span className="relative block h-4 w-5" aria-hidden>
+          <span className={`absolute left-0 h-0.5 w-5 rounded bg-current transition-all duration-300 ${mobileMenuOpen ? "top-[7px] rotate-45" : "top-0"}`} />
+          <span className={`absolute left-0 top-[7px] h-0.5 w-5 rounded bg-current transition-opacity duration-200 ${mobileMenuOpen ? "opacity-0" : "opacity-100"}`} />
+          <span className={`absolute left-0 h-0.5 w-5 rounded bg-current transition-all duration-300 ${mobileMenuOpen ? "top-[7px] -rotate-45" : "top-[14px]"}`} />
+        </span>
+      </button>
+      <span className="flex min-w-0 items-center gap-2 text-sm font-black text-slate-800">
+        <span aria-hidden>{activeMenuItem?.icon}</span>
+        <span className="truncate">{activeMenuItem?.label || "Menü"}</span>
+      </span>
+    </div>
+
+    {portalReady &&
+      createPortal(
+        <>
+    {/* Arka plan: dokununca kapanır */}
+    <div
+      aria-hidden
+      onClick={() => setMobileMenuOpen(false)}
+      className={`fixed inset-0 z-[10000] bg-slate-900/20 lg:hidden transition-opacity duration-300 ${mobileMenuOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+    />
+    {/* Soldan açılan yarı saydam menü */}
+    <nav
+      id="panel-mobile-drawer"
+      aria-label="Panel menüsü"
+      aria-hidden={!mobileMenuOpen}
+      data-role="mobile-drawer"
+      className={`fixed bottom-0 left-0 top-0 z-[10001] flex w-[78vw] max-w-[300px] flex-col border-r border-white/50 bg-white/70 shadow-2xl lg:hidden backdrop-blur-xl transition-transform duration-300 ease-out ${
+        mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+      }`}
+    >
+      <div className="flex items-center gap-3 px-3 pb-3 pt-4">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-label="Menüyü kapat"
+          tabIndex={mobileMenuOpen ? 0 : -1}
+          data-role="menu-close"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/80 text-slate-700 shadow-sm transition hover:bg-white active:scale-95"
+        >
+          <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M5 5l10 10M15 5L5 15" />
+          </svg>
+        </button>
+        <span className="text-sm font-black text-slate-500">Menü</span>
+      </div>
+      <div className="flex-1 overflow-y-auto px-3 pb-6">
+        {mobileMenuItems.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            tabIndex={mobileMenuOpen ? 0 : -1}
+            onClick={() => {
+              setActiveDashboardTab(item.key);
+              setMobileMenuOpen(false);
+              window.scrollTo({ top: 0 });
+            }}
+            className={`mb-1 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[15px] font-bold transition ${
+              activeDashboardTab === item.key
+                ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow"
+                : "text-slate-700 hover:bg-white/70"
+            }`}
+          >
+            <span className="w-6 text-center" aria-hidden>
+              {item.icon}
+            </span>
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+        </>,
+        document.body
+      )}
+  </div>
+)}
 <div className={`relative w-full min-w-0 overflow-x-clip ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
 {/* Fino ile Öğren'de gösterilmez (kullanıcı isteği) */}
 {activeDashboardTab !== "home" && activeDashboardTab !== "fino" && activeDashboardTab !== "cumle" && (
