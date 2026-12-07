@@ -1,0 +1,43 @@
+// A1 durak sonu yazma görevleri: görev metni + durağın hangi kartlarından cümle alınacağı.
+// Yazma görevinde, kartlarda o turda gösterilenden FARKLI bir versiyon seçilir (aynı kalıp, yeni kelimeler).
+
+export type CumleWriteTask = { prompt: string; cards: number[] };
+
+export const A1_WRITING: Record<string, CumleWriteTask> = {
+  "a1-cumle-t1-s1": { prompt: "Yeni kurs arkadaşına kendini tanıt.", cards: [0, 2, 4, 6] },
+  "a1-cumle-t1-s2": { prompt: "Komşunla karşılaştın. Selamlaş ve hâlini hatırını sor.", cards: [0, 1, 2] },
+  "a1-cumle-t1-s3": { prompt: "Kendin hakkında birkaç bilgi ver.", cards: [0, 3, 6] },
+  "a1-cumle-t2-s1": { prompt: "Bir formdaki soruları yaz ve cevapla.", cards: [1, 2, 3] },
+  "a1-cumle-t2-s2": { prompt: "Yeni tanıştığın birine sorular sor.", cards: [1, 4, 6] },
+  "a1-cumle-t2-s3": { prompt: "Olumsuz cümlelerle kendini anlat.", cards: [0, 1, 5] },
+  "a1-cumle-t3-s1": { prompt: "Aileni anlat.", cards: [0, 1, 4] },
+  "a1-cumle-t3-s2": { prompt: "Bir arkadaşına ailesiyle ilgili sorular sor.", cards: [0, 2, 4] },
+  "a1-cumle-t3-s3": { prompt: "Bir aile üyeni ya da arkadaşını tarif et.", cards: [0, 1, 4] },
+  "a1-cumle-t4-s1": { prompt: "Kafede sipariş ver ve hesabı iste.", cards: [0, 4, 5] },
+  "a1-cumle-t4-s2": { prompt: "Markette alışveriş yap.", cards: [0, 1, 2] },
+  "a1-cumle-t4-s3": { prompt: "Yemek alışkanlıklarını anlat.", cards: [0, 1, 2] },
+  "a1-cumle-t5-s1": { prompt: "Günlük programını saatlerle yaz.", cards: [1, 4, 6] },
+  "a1-cumle-t5-s2": { prompt: "Gününü ayrılabilen fiillerle anlat.", cards: [0, 1, 2] },
+  "a1-cumle-t5-s3": { prompt: "Arkadaşınla buluşmak için kısa bir mesaj yaz.", cards: [1, 2, 4] },
+  "a1-cumle-t6-s1": { prompt: "Boş zamanında neler yaptığını yaz.", cards: [1, 2, 5] },
+  "a1-cumle-t6-s2": { prompt: "Neler yapabildiğini ve ne istediğini yaz.", cards: [1, 2, 3] },
+  "a1-cumle-t6-s3": { prompt: "Bir arkadaşını bir şey yapmaya davet et.", cards: [0, 2, 5] },
+  "a1-cumle-t7-s1": { prompt: "Evini ya da daireni anlat.", cards: [0, 1, 2] },
+  "a1-cumle-t7-s2": { prompt: "Odanda ve evinde neler olduğunu yaz.", cards: [0, 1, 3] },
+  "a1-cumle-t7-s3": { prompt: "Eşyaların nerede olduğunu yaz.", cards: [0, 1, 2] },
+  "a1-cumle-t8-s1": { prompt: "Şehirde bir yer sor.", cards: [0, 1, 4] },
+  "a1-cumle-t8-s2": { prompt: "Birine yol tarif et.", cards: [0, 1, 3] },
+  "a1-cumle-t8-s3": { prompt: "İşe ya da kursa nasıl gittiğini yaz.", cards: [0, 2, 4] },
+  "a1-cumle-t9-s1": { prompt: "Mağazada bir giysi ara.", cards: [0, 1, 4] },
+  "a1-cumle-t9-s2": { prompt: "Bir giysiyi deneyip fikrini söyle.", cards: [0, 2, 4] },
+  "a1-cumle-t9-s3": { prompt: "Kasada ödeme yap.", cards: [0, 1, 3] },
+  "a1-cumle-t10-s1": { prompt: "Doktora şikâyetlerini anlat.", cards: [0, 3, 4] },
+  "a1-cumle-t10-s2": { prompt: "Doktorun tavsiyelerini yaz.", cards: [1, 2, 3] },
+  "a1-cumle-t10-s3": { prompt: "Hasta olduğunu bildiren kısa bir mesaj yaz.", cards: [3, 4] },
+  "a1-cumle-t11-s1": { prompt: "Dün neler yaptığını yaz.", cards: [1, 2, 5] },
+  "a1-cumle-t11-s2": { prompt: "Hafta sonu nereye gittiğini yaz.", cards: [0, 1, 2] },
+  "a1-cumle-t11-s3": { prompt: "Geçen hafta sonunu anlat.", cards: [0, 1, 6] },
+  "a1-cumle-t12-s1": { prompt: "Bugünkü havayı anlat.", cards: [1, 2, 6] },
+  "a1-cumle-t12-s2": { prompt: "Tatil planını yaz.", cards: [0, 3, 4] },
+  "a1-cumle-t12-s3": { prompt: "Otel resepsiyonunda konuş.", cards: [0, 2, 4] },
+};

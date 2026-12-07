@@ -2,16 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
-import { CUMLE_PASS_RATIO, type CumleStation, type CumleVariant } from "@/lib/cumle";
+import { CUMLE_PASS_RATIO, CUMLE_WRITING, type CumleStation, type CumleVariant } from "@/lib/cumle";
+import { checkWriting, WRITE_PASS_RATIO, type WriteResult } from "@/lib/cumle/write-check";
 import { speakGerman, stopSpeaking } from "@/lib/fino/speak";
 import { checkSpeech, listenGerman, speechPassed, speechRecognitionSupported, stopListening, type SpeechCheck } from "@/lib/fino/speech";
 
 // Cümle Çalışması — durak oynatıcı
 // Ön yüz: Türkçe cümle, Fino "Bunu Almanca söyle!" der. Öğrenci önce sesli söyler (🎤) ya da
 // içinden söyleyip kartı çevirir. Arka yüz: Almancası (+ Fino sesli okur).
-// Sesli kontrolden geçen kart "bildi" sayılır; geçemezse ya da mikrofon yoksa öğrenci
-// "Bildim / Bilemedim" der. Bilinemeyen kartlar durağın sonunda bir kez daha gelir.
-// Puan ilk denemelere göre: %80 ve üstü durağı geçirir. Yanarsa durak farklı cümlelerle yeniden başlar.
+// Kural (kullanıcı kararı): mikrofona doğru söylenen kart "bildi" sayılır; "Kartı çevir"e basılırsa
+// "bilemedi" sayılır. Mikrofonu olmayan / izin vermeyen öğrenci için "Bildim / Bilemedim" seçeneği kalır.
+// Bilinemeyen kartlar durağın sonunda bir kez daha gelir (puana sayılmaz).
+// Kartların %80'i bilinirse durak sonu yazma görevi gelir: Türkçe kısa metin Almanca yazılır, kelime
+// kelime kontrol edilir (%85). İkisi de geçilince durak tamamlanır.
 
 type Item = { key: number; v: CumleVariant; repeat?: boolean };
 
@@ -28,7 +31,7 @@ function shuffle<T>(a: T[]): T[] {
 }
 
 /** Her karttan bir versiyon: mümkünse bir önceki turdakinden farklı */
-function pickRound(station: CumleStation): Item[] {
+function pickRound(station: CumleStation): { items: Item[]; picks: number[] } {
   let last: number[] = [];
   try {
     last = JSON.parse(localStorage.getItem(lastKey(station.id)) || "[]");
@@ -43,7 +46,7 @@ function pickRound(station: CumleStation): Item[] {
   try {
     localStorage.setItem(lastKey(station.id), JSON.stringify(picks));
   } catch {}
-  return shuffle(station.cards.map((c, i) => ({ key: i, v: c.variants[picks[i]] })));
+  return { items: shuffle(station.cards.map((c, i) => ({ key: i, v: c.variants[picks[i]] }))), picks };
 }
 
 export default function CumleRunner({
@@ -58,7 +61,14 @@ export default function CumleRunner({
   onFinish: (stars: number, score: number) => void;
 }) {
   const micOk = useMemo(() => speechRecognitionSupported(), []);
-  const [phase, setPhase] = useState<"intro" | "cards" | "result">("intro");
+  const [phase, setPhase] = useState<"intro" | "cards" | "write" | "result">("intro");
+  const [picks, setPicks] = useState<number[]>([]);
+  const [micDenied, setMicDenied] = useState(false);
+  const writeTask = CUMLE_WRITING[station.id];
+  const [writeTry, setWriteTry] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [writeRes, setWriteRes] = useState<WriteResult | null>(null);
+  const [writePassed, setWritePassed] = useState(false);
   const [round, setRound] = useState(1);
   const [queue, setQueue] = useState<Item[]>([]);
   const [idx, setIdx] = useState(0);
@@ -84,7 +94,13 @@ export default function CumleRunner({
   }, []);
 
   const start = () => {
-    setQueue(pickRound(station));
+    const r = pickRound(station);
+    setPicks(r.picks);
+    setQueue(r.items);
+    setWriteTry(0);
+    setTyped("");
+    setWriteRes(null);
+    setWritePassed(false);
     setIdx(0);
     setKnown({});
     setMissed([]);
@@ -104,6 +120,8 @@ export default function CumleRunner({
     setListening(false);
   }
 
+  // Mikrofonla kontrol yapılamıyorsa öğrenci kendisi işaretler
+  const selfAssess = !micOk || micDenied;
   const flip = () => {
     if (flipped || !item) return;
     stopListening();
@@ -122,6 +140,7 @@ export default function CumleRunner({
     const r = await listenGerman((t) => setInterim(t));
     setListening(false);
     if (!r.ok) {
+      if (r.error === "denied" || r.error === "unsupported") setMicDenied(true);
       setMicError(
         r.error === "denied"
           ? "Mikrofon izni verilmedi. İçinden söyleyip kartı çevirebilirsin."
@@ -160,14 +179,44 @@ export default function CumleRunner({
     setQueue(next);
     resetCard();
     if (idx + 1 >= next.length) {
-      setPhase("result");
+      // Kart puanı (bu kartın sonucu henüz state'e yazılmadı, burada hesapla)
+      const k = { ...known, ...(item.repeat ? {} : { [item.key]: ok }) };
+      const r = total ? Object.values(k).filter(Boolean).length / total : 0;
+      setPhase(r >= CUMLE_PASS_RATIO - 1e-9 && writeTask ? "write" : "result");
       topRef.current?.scrollIntoView({ block: "start" });
     } else setIdx(idx + 1);
   };
 
+  // Yazma görevi: seçilen kartların bu turda gösterilmeyen versiyonları
+  const writeItems = useMemo(() => {
+    if (!writeTask) return [];
+    return writeTask.cards
+      .map((ci) => {
+        const c = station.cards[ci];
+        if (!c) return null;
+        const n = c.variants.length;
+        const base = picks[ci] ?? 0;
+        const vi = n > 1 ? (base + 1 + (writeTry % (n - 1))) % n : 0;
+        return c.variants[vi];
+      })
+      .filter(Boolean) as CumleVariant[];
+  }, [writeTask, station, picks, writeTry]);
+  const checkWrite = () => {
+    if (!typed.trim()) return;
+    const r = checkWriting(writeItems.map((v) => [v.de, ...v.alt]), typed);
+    setWriteRes(r);
+    if (r.score >= WRITE_PASS_RATIO - 1e-9) setWritePassed(true);
+  };
+  const retryWrite = () => {
+    setWriteTry((t) => t + 1);
+    setTyped("");
+    setWriteRes(null);
+  };
+
   const knownCount = Object.values(known).filter(Boolean).length;
   const ratio = total ? knownCount / total : 0;
-  const passed = ratio >= CUMLE_PASS_RATIO - 1e-9;
+  const cardsPassed = ratio >= CUMLE_PASS_RATIO - 1e-9;
+  const passed = cardsPassed && (!writeTask || writePassed);
   const stars = ratio >= 1 ? 3 : ratio >= 0.9 ? 2 : 1;
   const reportedRef = useRef(false);
   useEffect(() => {
@@ -209,8 +258,23 @@ export default function CumleRunner({
         Tekrar deneyelim; bu sefer farklı cümleler soracağım! 💪
       </>
     );
+  else if (phase === "write")
+    bubble = !writeRes ? (
+      <>
+        <b className="text-indigo-600">Şimdi yazma zamanı! ✍️</b> {writeTask?.prompt} Aşağıdaki metni Almanca yaz.
+      </>
+    ) : writePassed ? (
+      <>
+        <b className="text-emerald-600">Sehr gut!</b> Yazın %{Math.round(writeRes.score * 100)} doğru. Durağı geçtin!
+      </>
+    ) : (
+      <>
+        <b className="text-orange-600">Biraz daha!</b> Yazın %{Math.round(writeRes.score * 100)} doğru, %{Math.round(WRITE_PASS_RATIO * 100)} gerekiyor. Doğrusuna bak, sonra yeni cümlelerle tekrar dene.
+      </>
+    );
   else if (spokenOk) bubble = <b className="text-emerald-600">Harika, doğru söyledin! 🎉</b>;
-  else if (flipped) bubble = <>Almancası bu. Sen de böyle mi söyledin?</>;
+  else if (flipped && selfAssess) bubble = <>Almancası bu. Sen de böyle mi söyledin?</>;
+  else if (flipped) bubble = <>Almancası bu. Bu kartı bilemedin sayıyorum; sonunda bir kez daha soracağım.</>;
   else if (item?.repeat) bubble = <>Bunu az önce bilemedin. Bir kez daha dene!</>;
   else bubble = <>{prompt}</>;
 
@@ -268,9 +332,19 @@ export default function CumleRunner({
             </p>
             <ul className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-slate-600">
               <li>🇹🇷 Kartın ön yüzünde Türkçe bir cümle var.</li>
-              <li>{micOk ? "🎤 Almancasını mikrofona söyle; doğruysa kart kendiliğinden döner." : "🗣️ Almancasını sesli söyle, sonra kartı çevir."}</li>
-              <li>🔄 Kartı çevirince doğru cevabı görür ve dinlersin.</li>
-              <li>🎯 {total} cümlenin en az %{Math.round(CUMLE_PASS_RATIO * 100)}'ini bilirsen durak geçilir.</li>
+              {micOk ? (
+                <>
+                  <li>🎤 Almancasını mikrofona söyle; doğruysa kart kendiliğinden döner ve <b>bildin</b> sayılır.</li>
+                  <li>🔄 Söyleyemezsen kartı çevirip doğrusuna bakabilirsin, ama o kart <b>bilemedin</b> sayılır.</li>
+                </>
+              ) : (
+                <>
+                  <li>🗣️ Almancasını sesli söyle, sonra kartı çevir.</li>
+                  <li>✓ Doğru söylediysen „Bildim“, söyleyemediysen „Bilemedim“ de.</li>
+                </>
+              )}
+              <li>🎯 {total} cümlenin en az %{Math.round(CUMLE_PASS_RATIO * 100)}'ini bilmen gerekiyor.</li>
+              {writeTask && <li>✍️ Sonunda kısa bir yazma görevi var: Türkçe metni Almanca yazacaksın.</li>}
             </ul>
             <button
               type="button"
@@ -371,7 +445,7 @@ export default function CumleRunner({
                       micOk ? "border-2 border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50" : "bg-indigo-600 text-white hover:bg-indigo-700"
                     }`}
                   >
-                    🔄 Kartı çevir
+                    🔄 {selfAssess ? "Kartı çevir" : "Bilmiyorum, kartı çevir"}
                   </button>
                 </div>
               ) : spokenOk ? (
@@ -380,6 +454,15 @@ export default function CumleRunner({
                   onClick={() => answer(true)}
                   data-role="cumle-next"
                   className="w-full rounded-2xl bg-emerald-500 px-6 py-4 text-base font-black text-white shadow hover:bg-emerald-600"
+                >
+                  Devam →
+                </button>
+              ) : !selfAssess ? (
+                <button
+                  type="button"
+                  onClick={() => answer(false)}
+                  data-role="cumle-next"
+                  className="w-full rounded-2xl bg-indigo-600 px-6 py-4 text-base font-black text-white shadow hover:bg-indigo-700"
                 >
                   Devam →
                 </button>
@@ -408,6 +491,98 @@ export default function CumleRunner({
           </>
         )}
 
+        {phase === "write" && writeTask && (
+          <div className="mt-6 rounded-3xl bg-white p-5 shadow-sm sm:p-6" data-role="cumle-write">
+            <p className="text-xs font-black uppercase tracking-widest text-indigo-500">✍️ Yazma görevi</p>
+            <p className="mt-1 font-black text-slate-900">{writeTask.prompt}</p>
+            <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-[15px] leading-relaxed text-slate-800" data-role="cumle-write-tr">
+              {writeItems.map((v) => v.tr.replace(/\s*\((erkek|kadın|resmî|erkeğin|kadının)\)/g, "")).join(" ")}
+            </div>
+            <textarea
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              disabled={!!writeRes}
+              rows={4}
+              lang="de"
+              autoCapitalize="sentences"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="Almancasını buraya yaz…"
+              data-role="cumle-write-input"
+              className="mt-3 w-full rounded-2xl border-2 border-indigo-100 px-4 py-3 text-[16px] outline-none focus:border-indigo-400 disabled:bg-slate-50"
+            />
+            <p className="mt-1 text-xs text-slate-400">İpucu: Almancada isimler büyük harfle yazılır. ä, ö, ü, ß yoksa ae, oe, ue, ss yazabilirsin.</p>
+            {writeRes && (
+              <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-4" data-role="cumle-write-result">
+                <p className="text-sm font-black text-slate-700">Doğrusu:</p>
+                <p lang="de" className="mt-1 text-[15px] leading-relaxed">
+                  {writeRes.words.map((w, i) => (
+                    <span
+                      key={i}
+                      title={w.state === "near" ? `Sen: ${w.got}` : undefined}
+                      className={`mr-1 inline-block rounded px-0.5 font-bold ${
+                        w.state === "ok" ? "text-emerald-700" : w.state === "near" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"
+                      }`}
+                    >
+                      {w.word}
+                    </span>
+                  ))}
+                </p>
+                <p lang="de" className="mt-2 text-sm text-slate-600">{writeRes.target}</p>
+                <p className="mt-2 text-xs text-slate-500">
+                  <span className="font-bold text-emerald-700">Yeşil</span> doğru · <span className="rounded bg-amber-100 px-1 font-bold text-amber-800">sarı</span> küçük hata
+                  (büyük harf / bir harf) · <span className="rounded bg-rose-100 px-1 font-bold text-rose-700">kırmızı</span> eksik ya da yanlış
+                </p>
+                {writeRes.words.some((w) => w.state === "near") && (
+                  <ul className="mt-2 space-y-0.5 text-xs text-amber-800">
+                    {writeRes.words
+                      .filter((w) => w.state === "near")
+                      .map((w, i) => (
+                        <li key={i}>
+                          „{w.got}“ → <b lang="de">{w.word}</b>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <div className="mt-4 flex flex-col gap-2.5">
+              {!writeRes ? (
+                <button
+                  type="button"
+                  onClick={checkWrite}
+                  disabled={!typed.trim()}
+                  data-role="cumle-write-check"
+                  className="w-full rounded-2xl bg-indigo-600 px-6 py-4 text-base font-black text-white shadow hover:bg-indigo-700 disabled:opacity-40"
+                >
+                  Kontrol et
+                </button>
+              ) : writePassed ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhase("result");
+                    topRef.current?.scrollIntoView({ block: "start" });
+                  }}
+                  data-role="cumle-write-next"
+                  className="w-full rounded-2xl bg-emerald-500 px-6 py-4 text-base font-black text-white shadow hover:bg-emerald-600"
+                >
+                  Devam →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={retryWrite}
+                  data-role="cumle-write-retry"
+                  className="w-full rounded-2xl bg-indigo-600 px-6 py-4 text-base font-black text-white shadow hover:bg-indigo-700"
+                >
+                  🔁 Yeni cümlelerle tekrar yaz
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {phase === "result" && (
           <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm" data-role="cumle-result">
             <div className="text-center">
@@ -415,6 +590,9 @@ export default function CumleRunner({
               <p className="mt-1 text-sm font-bold text-slate-500">
                 {knownCount} / {total} cümleyi ilk seferde bildin
               </p>
+              {writeRes && writePassed && (
+                <p className="mt-1 text-sm font-bold text-emerald-600">✍️ Yazma görevi: %{Math.round(writeRes.score * 100)}</p>
+              )}
               {passed && (
                 <p className="mt-2 text-2xl text-amber-400" aria-label={`${stars} yıldız`}>
                   {"★".repeat(stars)}

@@ -1,7 +1,12 @@
 import { A1_THEMES_1_4 } from "./a1-themes-1-4";
 import { A1_THEMES_5_8 } from "./a1-themes-5-8";
 import { A1_THEMES_9_12 } from "./a1-themes-9-12";
+import { A1_WRITING, type CumleWriteTask } from "./a1-writing";
 import type { CumleLevel, CumleStation, CumleTheme } from "./types";
+
+export type { CumleWriteTask };
+/** Durak sonu yazma görevleri (durak kimliğine göre) */
+export const CUMLE_WRITING: Record<string, CumleWriteTask> = { ...A1_WRITING };
 
 export * from "./types";
 
