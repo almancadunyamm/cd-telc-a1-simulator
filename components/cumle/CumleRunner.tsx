@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MASKOT } from "@/lib/maskot";
-import { CUMLE_PASS_RATIO, CUMLE_WRITING, type CumleStation, type CumleVariant } from "@/lib/cumle";
+import { altLabel, CUMLE_PASS_RATIO, CUMLE_WRITING, type CumleStation, type CumleVariant } from "@/lib/cumle";
 import { checkWriting, WRITE_PASS_RATIO, type WriteResult } from "@/lib/cumle/write-check";
 import { speakGerman, stopSpeaking } from "@/lib/fino/speak";
 import { checkSpeech, listenGerman, speechPassed, speechRecognitionSupported, stopListening, type SpeechCheck } from "@/lib/fino/speech";
@@ -79,6 +79,8 @@ export default function CumleRunner({
   const [interim, setInterim] = useState("");
   const [check, setCheck] = useState<SpeechCheck | null>(null);
   const [spokenOk, setSpokenOk] = useState(false);
+  // Mikrofonla kabul edilen cevap: hangi söyleyişe uydu, ne kadar tam
+  const [accepted, setAccepted] = useState<{ heard: string; target: string; score: number; missing: string[] } | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [micError, setMicError] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
@@ -112,6 +114,7 @@ export default function CumleRunner({
     setFlipped(false);
     setCheck(null);
     setSpokenOk(false);
+    setAccepted(null);
     setAttempts(0);
     setInterim("");
     setMicError("");
@@ -152,14 +155,19 @@ export default function CumleRunner({
     }
     const targets = [item.v.de, ...item.v.alt];
     let best: SpeechCheck | null = null;
+    let bestTarget = item.v.de;
     for (const t of targets) {
       const c = checkSpeech(t, r.alternatives);
-      if (!best || c.score > best.score) best = c;
+      if (!best || c.score > best.score) {
+        best = c;
+        bestTarget = t;
+      }
     }
     const n = attempts + 1;
     setAttempts(n);
     setCheck(best);
     if (best && speechPassed(best, n)) {
+      setAccepted({ heard: best.heard, target: bestTarget, score: best.score, missing: best.words.filter((w) => !w.ok).map((w) => w.word) });
       setSpokenOk(true);
       setFlipped(true);
       speakGerman(item.v.de).catch(() => {});
@@ -270,6 +278,12 @@ export default function CumleRunner({
     ) : (
       <>
         <b className="text-orange-600">Biraz daha!</b> Yazın %{Math.round(writeRes.score * 100)} doğru, %{Math.round(WRITE_PASS_RATIO * 100)} gerekiyor. Doğrusuna bak, sonra yeni cümlelerle tekrar dene.
+      </>
+    );
+  else if (spokenOk && accepted && (accepted.target !== item?.v.de || accepted.score < 1))
+    bubble = (
+      <>
+        <b className="text-emerald-600">Doğru kabul ettim! 👍</b> Kartın altındaki açıklamaya bir bak.
       </>
     );
   else if (spokenOk) bubble = <b className="text-emerald-600">Harika, doğru söyledin! 🎉</b>;
@@ -385,8 +399,23 @@ export default function CumleRunner({
                     {item.v.de}
                   </span>
                   {item.v.alt.length > 0 && (
-                    <span lang="de" className="mt-2 text-sm text-slate-500">
-                      ya da: {item.v.alt.join(" · ")}
+                    <span className="mt-3 w-full space-y-1 text-left text-sm" data-role="cumle-alts">
+                      <span className="block text-[11px] font-black uppercase tracking-widest text-slate-400">Bu da doğru kabul edilir</span>
+                      {item.v.alt.map((a) => (
+                        <span key={a} className="flex flex-wrap items-baseline gap-1.5">
+                          <span lang="de" className="font-bold text-slate-700">
+                            {a}
+                          </span>
+                          {altLabel(item.v.de, a) !== "bu da doğru" && (
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-indigo-600">{altLabel(item.v.de, a)}</span>
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  {item.v.note && (
+                    <span className="mt-2 block w-full rounded-xl bg-white/80 px-3 py-2 text-left text-xs font-semibold leading-snug text-slate-600" data-role="cumle-note">
+                      💡 {item.v.note}
                     </span>
                   )}
                   <button
@@ -399,6 +428,27 @@ export default function CumleRunner({
                 </div>
               </div>
             </div>
+
+            {/* Mikrofonla kabul edildi ama kartla birebir aynı değil: açıklama */}
+            {spokenOk && accepted && (accepted.target !== item.v.de || accepted.score < 1) && (
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm" data-role="cumle-accept-note">
+                <p className="text-slate-600">
+                  🎤 Sen şöyle dedin: <span lang="de" className="font-bold text-slate-900">„{accepted.heard}“</span>
+                </p>
+                {accepted.target !== item.v.de && (
+                  <p className="mt-1.5 text-emerald-800">
+                    <b>Bu da doğru bir söyleyiş</b>
+                    {altLabel(item.v.de, accepted.target) !== "bu da doğru" ? ` (${altLabel(item.v.de, accepted.target)})` : ""}. Kartın ana cevabı: <span lang="de" className="font-bold">{item.v.de}</span>
+                  </p>
+                )}
+                {accepted.score < 1 && (
+                  <p className="mt-1.5 text-amber-800">
+                    <b>Küçük farklar olduğu için doğru kabul edildi.</b> Eksik ya da farklı duyduğum:{" "}
+                    <span lang="de" className="font-bold">{accepted.missing.join(", ")}</span>
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Sesli deneme sonucu */}
             {(listening || interim || check || micError) && !spokenOk && (
@@ -529,6 +579,12 @@ export default function CumleRunner({
                   ))}
                 </p>
                 <p lang="de" className="mt-2 text-sm text-slate-600">{writeRes.target}</p>
+                {writeRes.target !== writeItems.map((v) => v.de).join(" ") && (
+                  <p className="mt-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
+                    💡 Sen kabul edilen başka bir söyleyiş kullandın. Ana cevap:{" "}
+                    <span lang="de" className="font-bold">{writeItems.map((v) => v.de).join(" ")}</span>
+                  </p>
+                )}
                 <p className="mt-2 text-xs text-slate-500">
                   <span className="font-bold text-emerald-700">Yeşil</span> doğru · <span className="rounded bg-amber-100 px-1 font-bold text-amber-800">sarı</span> küçük hata
                   (büyük harf / bir harf) · <span className="rounded bg-rose-100 px-1 font-bold text-rose-700">kırmızı</span> eksik ya da yanlış
