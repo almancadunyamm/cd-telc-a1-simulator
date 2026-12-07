@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth/session";
 import { getClientIp, getServiceSupabase, isDocumentSystemConfigured, normalizeUsername } from "@/lib/documents/server";
 import {
   clearLoginAttempts,
@@ -69,10 +70,14 @@ export async function POST(req: NextRequest) {
       if (upErr) console.error("[auth/login] rehash", upErr.message);
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       status: "success",
       user: { email: user.email, name: user.name, role: user.role || "student" },
     });
+    // Sunucunun doğrulayabildiği oturum çerezi (Davet Et, Kazan paneli gibi kişisel veriler için)
+    const token = createSessionToken(user.email);
+    if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+    return res;
   } catch (err: any) {
     console.error("[auth/login]", err?.message || err);
     return NextResponse.json({ status: "error", reason: "Giriş kontrolü yapılamadı." }, { status: 500 });

@@ -12,6 +12,7 @@ const nextConfig = {
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
     return [
+      { source: "/ao-partner", headers: noindex },
       { source: "/ao-partner-preview", headers: noindex },
       { source: "/ao-partner-preview/:path*", headers: noindex },
       { source: "/api/ao-partner-preview", headers: noindex },

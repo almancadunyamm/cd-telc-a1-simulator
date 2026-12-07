@@ -3,6 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import WhatsAppButton from "./components/WhatsAppButton";
 import AppSplash from "./components/AppSplash";
+import RefCapture from "./components/RefCapture";
 
 export const metadata: Metadata = {
   title: "Almanca Okulum",
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="tr">
       <body>
         <AppSplash />
+        <RefCapture />
         {children}
         <WhatsAppButton />
       </body>

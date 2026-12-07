@@ -3457,6 +3457,7 @@ const newDisplayName = String(profileName || "").trim();
 }
   function handleLogout() {
     localStorage.removeItem("mock_logged_user");
+    fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     router.push("/");
   }
 

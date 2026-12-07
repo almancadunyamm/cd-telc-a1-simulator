@@ -1,11 +1,11 @@
+import { REFUND_DAYS, FIRST_PAYOUT_MIN_STUDENTS } from "@/lib/ao-partner/config";
 // AO Partner – Tavsiye ve Kazanç Programı (DEMO).
 // Yalnızca doğrudan satış ortaklığı: kullanıcı, kendi bağlantısıyla gelen yeni öğrencinin
 // İLK ücretli paket satın alımından komisyon alır. Alt kuşak / ekip / zincirleme kazanç YOK.
 // Bu dosyadaki bütün veriler örnektir; veritabanına, referans takibine veya ödemeye bağlı değildir.
 
 export const COMMISSION_RATE = 0.5;
-export const REFUND_DAYS = 14; // demo: iade süresi (gün)
-export const FIRST_PAYOUT_MIN_STUDENTS = 2;
+export { REFUND_DAYS, FIRST_PAYOUT_MIN_STUDENTS };
 export const DEMO_TODAY = "2026-12-07";
 export const DEMO_REF_CODE = "AO12345";
 export const DEMO_REF_LINK = `https://almancaokulum.com/?ref=${DEMO_REF_CODE}`;
@@ -46,12 +46,13 @@ export type Referral = {
   payoutId?: string;
 };
 
-export type PayoutStatus = "paid" | "requested";
+export type PayoutStatus = "paid" | "requested" | "rejected";
 export type Payout = { id: string; date: string; amount: number; status: PayoutStatus; refs: string[] };
 
 export const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
   paid: "Ödendi",
   requested: "İnceleniyor",
+  rejected: "Reddedildi",
 };
 
 export function saleAmount(r: Referral): number {
@@ -143,7 +144,7 @@ export function summarize(referrals: Referral[], payouts: Payout[]): Summary {
   const confirmedPaid = referrals.filter((r) => ["approved", "requested", "paid"].includes(r.status)).length;
   const withdrawable = sum(["approved"]);
   // Şart yalnızca ilk talep için: daha önce ödeme/talep yapılmışsa kilit kalıcı olarak açıktır.
-  const payoutUnlocked = confirmedPaid >= FIRST_PAYOUT_MIN_STUDENTS || payouts.length > 0;
+  const payoutUnlocked = confirmedPaid >= FIRST_PAYOUT_MIN_STUDENTS || payouts.some((p) => p.status !== "rejected");
   return {
     totalReferred: referrals.length,
     paidConverted: referrals.filter((r) => r.pkg !== "baslangic" && r.status !== "cancelled").length,
@@ -203,7 +204,8 @@ const tr0 = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
 export const tl = (n: number) => `${tr0.format(Math.round(n))} TL`;
 export const num = (n: number) => tr0.format(n);
 export const trDate = (iso: string) => {
-  const [y, m, d] = iso.split("-");
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso || "")) return "–";
+  const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}.${m}.${y}`;
 };
 

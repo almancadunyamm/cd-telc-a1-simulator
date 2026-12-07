@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceSupabase, isDocumentSystemConfigured, normalizeUsername } from "@/lib/documents/server";
 import { hashPassword } from "@/lib/auth/password";
+import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth/session";
+import { attachReferral } from "@/lib/ao-partner/server";
+import { REF_COOKIE } from "@/lib/ao-partner/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,7 +46,13 @@ export async function POST(req: NextRequest) {
     });
     if (insErr) throw insErr;
 
-    return NextResponse.json({ status: "success" });
+    // Davet Et, Kazan: davet bağlantısıyla geldiyse yeni hesabı davet edene bağla (hata kaydı bozmaz)
+    await attachReferral(email, req.cookies.get(REF_COOKIE)?.value, "register");
+
+    const res = NextResponse.json({ status: "success" });
+    const token = createSessionToken(email);
+    if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+    return res;
   } catch (err: any) {
     console.error("[auth/register]", err?.message || err);
     return NextResponse.json({ status: "error", reason: "Kayıt oluşturulamadı." }, { status: 500 });

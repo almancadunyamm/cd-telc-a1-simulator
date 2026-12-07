@@ -29,6 +29,14 @@ const adminCards = [
     tag: "Yeni",
   },
   {
+    title: "Davet Et, Kazan",
+    description: "AO Partner ortakları, komisyonlar ve ödeme talepleri; ödemeyi yapıp Ödendi olarak işaretle.",
+    href: "/admin/ao-partner",
+    icon: "🤝",
+    accent: "#224DE2",
+    tag: "Yeni",
+  },
+  {
     title: "Sınıf Yönetimi",
     description: "Sınıf oluştur, öğretmen ata, varsayılanı belirle.",
     href: "/admin/classes",

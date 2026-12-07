@@ -3,6 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServiceSupabase, isDocumentSystemConfigured } from "@/lib/documents/server";
 import { hashPassword } from "@/lib/auth/password";
 import { GOOGLE_CLIENT_ID } from "@/lib/auth/google-config";
+import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth/session";
+import { attachReferral } from "@/lib/ao-partner/server";
+import { REF_COOKIE } from "@/lib/ao-partner/config";
+
+function withSession(res: NextResponse, email: string) {
+  const token = createSessionToken(email);
+  if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  return res;
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +61,7 @@ export async function POST(req: NextRequest) {
       if (user.role && user.role !== "student") {
         return NextResponse.json({ status: "error", reason: "Bu hesap için e-posta ve şifreyle giriş yapın." }, { status: 403 });
       }
-      return NextResponse.json({ status: "success", created: false, user: { email: user.email, name: user.name || name, role: "student" } });
+      return withSession(NextResponse.json({ status: "success", created: false, user: { email: user.email, name: user.name || name, role: "student" } }), user.email);
     }
 
     if (loginOnly) {
@@ -68,7 +77,8 @@ export async function POST(req: NextRequest) {
       is_active: activate,
     });
     if (insErr) throw insErr;
-    return NextResponse.json({ status: "success", created: true, user: { email, name, role: "student" } });
+    await attachReferral(email, req.cookies.get(REF_COOKIE)?.value, "google");
+    return withSession(NextResponse.json({ status: "success", created: true, user: { email, name, role: "student" } }), email);
   } catch (err: any) {
     console.error("[auth/google]", err?.message || err);
     return NextResponse.json({ status: "error", reason: "Google ile giriş yapılamadı." }, { status: 500 });

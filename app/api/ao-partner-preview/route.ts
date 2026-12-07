@@ -13,7 +13,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PAGE = "/ao-partner-preview";
+const PAGE = "/ao-partner";
 
 function back(req: NextRequest, query = "") {
   return NextResponse.redirect(new URL(`${PAGE}${query}`, req.url), 303);

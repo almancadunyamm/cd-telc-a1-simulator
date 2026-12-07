@@ -3,21 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import "@fontsource/nunito/800.css";
+import { AO_PARTNER_PUBLIC } from "@/lib/ao-partner/config";
 import {
   AO_PACKAGES,
   COMMISSION_RATE,
-  DEMO_REF_CODE,
-  DEMO_REF_LINK,
   FIRST_PAYOUT_MIN_STUDENTS,
   PAYOUT_STATUS_LABEL,
   QUICK_COUNTS,
   REFUND_DAYS,
   CALC_OPTIONS,
-  DEMO_PAYOUTS,
-  DEMO_REFERRALS,
   STATUS_LABEL,
   CALC_MAX,
-  applyDemoRequest,
   calcCommission,
   calcEarnings,
   commissionFor,
@@ -75,10 +71,21 @@ const TERMS =
 const SHARE_TEXT =
   "Almanca öğrenmek istiyorsan Almanca Okulum'a bir bak: ders videoları, alıştırmalar, kelime çalışmaları ve sınav hazırlığı tek yerde. Ücretsiz Başlangıç paketiyle deneyebilirsin:";
 
-export default function PartnerDemo() {
-  // Yeni ortak görünümü: henüz kimse kazandırılmadı, bütün sayaçlar 0.
-  const [referrals, setReferrals] = useState<Referral[]>([]);
-  const [payouts, setPayouts] = useState<Payout[]>([]);
+export type MemberData = { email: string; code: string; link: string; referrals: Referral[]; payouts: Payout[] };
+
+type Props = {
+  /** Giriş yapmış ortağın gerçek verileri; null ise yalnızca tanıtım, hesaplayıcı ve SSS gösterilir. */
+  member: MemberData | null;
+  /** Giriş yapılmamışken panel bölümlerinin yerine gösterilecek içerik (giriş kutusu). */
+  authSlot?: React.ReactNode;
+  /** Yayın öncesi ön izleme: üst barda yönetici ön izlemesinden çıkış. */
+  showGateLogout?: boolean;
+  onPayout?: (fullName: string, iban: string) => Promise<{ ok: boolean; reason?: string }>;
+};
+
+export default function PartnerView({ member, authSlot, showGateLogout, onPayout }: Props) {
+  const referrals = useMemo(() => member?.referrals ?? [], [member]);
+  const payouts = useMemo(() => member?.payouts ?? [], [member]);
   const s = useMemo(() => summarize(referrals, payouts), [referrals, payouts]);
   const [requestOpen, setRequestOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -97,18 +104,22 @@ export default function PartnerDemo() {
             <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-7 w-auto object-contain min-[380px]:h-8 sm:h-10" />
           </a>
           <div className="flex min-w-0 items-center gap-2">
+            {!AO_PARTNER_PUBLIC && (
             <span
               data-role="demo-badge"
               className="min-w-0 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-center text-[11px] font-bold leading-tight text-amber-800 sm:px-3 sm:text-xs dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
             >
-              Demo – Henüz Aktif Değil
+              Ön izleme – Henüz yayında değil
             </span>
+            )}
+            {showGateLogout && (
             <form method="post" action="/api/ao-partner-preview">
               <input type="hidden" name="action" value="logout" />
               <button type="submit" className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:text-[#224DE2] dark:text-slate-400" title="Ön izlemeden çık">
                 Çıkış
               </button>
             </form>
+            )}
           </div>
         </div>
       </header>
@@ -162,7 +173,7 @@ export default function PartnerDemo() {
       <nav aria-label="Bölümler" className="sticky top-0 z-30 border-b border-[#E3E9F5] bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto max-w-6xl px-2 sm:px-4">
           <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {SECTIONS.map((x) => (
+            {SECTIONS.filter((x) => member || ["genel-bakis", "hesaplayici", "sss"].includes(x.id)).map((x) => (
               <li key={x.id} className="shrink-0">
                 <a href={`#${x.id}`} className="block whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-[#F5F8FD] hover:text-[#224DE2] dark:text-slate-300 dark:hover:bg-slate-800">
                   {x.label}
@@ -174,7 +185,12 @@ export default function PartnerDemo() {
       </nav>
 
       <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-28 pt-6 sm:gap-6 sm:pb-16 sm:pt-8">
-        {/* GENEL BAKIŞ */}
+        {/* GENEL BAKIŞ (giriş yapılmamışsa giriş kutusu) */}
+        {!member ? (
+          <section id="genel-bakis" className={`${card} scroll-mt-16`} aria-label="Panelim">
+            {authSlot}
+          </section>
+        ) : (
         <section id="genel-bakis" className={`${card} scroll-mt-16`} aria-labelledby="gb-title">
           <h2 id="gb-title" className="text-lg font-black">Genel Bakış</h2>
           <p className={`mt-1 ${muted}`}>
@@ -229,12 +245,15 @@ export default function PartnerDemo() {
             oluşturmaz; mevcut öğrencilerin tekrar kayıtları ve iptal veya iade edilen satışlar da komisyon oluşturmaz.
           </p>
         </section>
+        )}
 
         {/* HESAPLAYICI */}
         <Calculator />
 
+        {member && (
+        <>
         {/* DAVET BAĞLANTISI */}
-        <InviteLink onCopied={() => flash("Bağlantı kopyalandı")} />
+        <InviteLink link={member.link} code={member.code} onCopied={() => flash("Bağlantı kopyalandı")} />
 
         {/* KAZANDIRDIĞIM ÖĞRENCİLER */}
         <section id="ogrenciler" className={`${card} scroll-mt-16`} aria-labelledby="og-title">
@@ -249,7 +268,6 @@ export default function PartnerDemo() {
                 Henüz davetinizle kaydolan kimse yok. Bağlantınızla kaydolan herkes, ücretsiz Başlangıç paketini seçse bile burada
                 görünür; ücretli pakete geçtiğinde komisyonu da bu listede takip edersiniz.
               </p>
-              <SampleReferrals />
             </div>
           ) : (
             <>
@@ -396,7 +414,6 @@ export default function PartnerDemo() {
           {payouts.length === 0 ? (
             <div className="mt-4" data-role="payouts-empty">
               <p className="rounded-xl bg-[#F5F8FD] p-4 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">Henüz ödeme veya ödeme talebi yok.</p>
-              <SamplePayouts />
             </div>
           ) : (
             <ul className="mt-4 grid gap-2.5" data-role="payouts">
@@ -419,6 +436,8 @@ export default function PartnerDemo() {
             </ul>
           )}
         </section>
+        </>
+        )}
 
         {/* SSS */}
         <Faq />
@@ -428,25 +447,21 @@ export default function PartnerDemo() {
           <p className="font-bold text-[#121D34] dark:text-white">Kampanya koşulları</p>
           <p className="mt-1">{TERMS}</p>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Bu sayfa bir tasarım ön izlemesidir. Gösterilen bütün kayıtlar, tutarlar ve ödemeler örnektir; gerçek bir referans
-            takibi, komisyon veya ödeme işlemi yapılmaz.
+            Komisyon yalnızca Gelişim ve Zirve paketlerinin ilk satın alımından doğar; canlı kurs ve Konuşma Kulübü komisyon
+            oluşturmaz. Ödemeler, talebiniz incelendikten sonra belirttiğiniz IBAN'a banka havalesiyle yapılır.
           </p>
         </section>
       </main>
 
       <footer className="border-t border-[#E3E9F5] py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        © {new Date().getFullYear()} Almanca Okulum · AO Partner demo
+        © {new Date().getFullYear()} Almanca Okulum · AO Partner
       </footer>
 
       {requestOpen && (
         <RequestModal
           amount={s.withdrawable}
           onClose={() => setRequestOpen(false)}
-          onSubmit={() => {
-            const next = applyDemoRequest(referrals, payouts);
-            setReferrals(next.referrals);
-            setPayouts(next.payouts);
-          }}
+          onSubmit={async (fullName, iban) => (onPayout ? onPayout(fullName, iban) : { ok: false, reason: "Şu anda kullanılamıyor." })}
         />
       )}
 
@@ -612,60 +627,7 @@ function FreeUpgradeNote({ className = "" }: { className?: string }) {
   );
 }
 
-// Boş listelerde, liste dolunca nasıl görüneceğini gösteren açık etiketli örnek (özet rakamlara katılmaz).
-function SampleReferrals() {
-  const rows = [DEMO_REFERRALS[12], DEMO_REFERRALS[10], DEMO_REFERRALS[8], DEMO_REFERRALS[0]];
-  return (
-    <details className="mt-3 rounded-xl border border-dashed border-[#C9D5F0] p-3 dark:border-slate-700">
-      <summary className="cursor-pointer text-sm font-semibold text-[#224DE2] dark:text-blue-300">Liste dolunca nasıl görünür? (örnek)</summary>
-      <ul className="mt-3 grid gap-2">
-        {rows.map((r) => (
-          <li key={r.ref} className="rounded-lg bg-[#F9FBFE] p-3 dark:bg-slate-950/40">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-sm font-bold">{r.ref} <span className="font-normal text-slate-500 dark:text-slate-400">· {r.alias}</span></p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{trDate(r.date)} · {AO_PACKAGES[r.pkg].name} · {saleAmount(r) ? tl(saleAmount(r)) : "Ücretsiz"}</p>
-              </div>
-              <div className="text-right">
-                <StatusChip status={r.status} />
-                <p className="mt-0.5 text-sm font-bold tabular-nums">{tl(referralCommission(r))}</p>
-              </div>
-            </div>
-            {r.status === "free" && (
-              <p className="mt-1 text-xs text-[#224DE2] dark:text-blue-300">Ücretli pakete geçerse ilk paketinin %50&apos;si size komisyon olarak yazılır.</p>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Bu satırlar yalnızca görünüm örneğidir; hesabınıza ait değildir.</p>
-    </details>
-  );
-}
-
-function SamplePayouts() {
-  return (
-    <details className="mt-3 rounded-xl border border-dashed border-[#C9D5F0] p-3 dark:border-slate-700">
-      <summary className="cursor-pointer text-sm font-semibold text-[#224DE2] dark:text-blue-300">Ödeme geçmişi nasıl görünür? (örnek)</summary>
-      <ul className="mt-3 grid gap-2">
-        {[...DEMO_PAYOUTS].reverse().map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F9FBFE] p-3 dark:bg-slate-950/40">
-            <div className="min-w-0">
-              <p className="text-sm font-bold tabular-nums">{p.id}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{p.status === "paid" ? "Ödeme tarihi" : "Talep tarihi"}: {trDate(p.date)}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-black tabular-nums">{tl(p.amount)}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${p.status === "paid" ? STATUS_STYLE.paid : STATUS_STYLE.requested}`}>{PAYOUT_STATUS_LABEL[p.status]}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Bu satırlar yalnızca görünüm örneğidir; hesabınıza ait değildir.</p>
-    </details>
-  );
-}
-
-function InviteLink({ onCopied }: { onCopied: () => void }) {
+function InviteLink({ link, code, onCopied }: { link: string; code: string; onCopied: () => void }) {
   const [qrOpen, setQrOpen] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [canShare, setCanShare] = useState(false);
@@ -676,17 +638,17 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
 
   useEffect(() => {
     if (!qrOpen || qr) return;
-    QRCode.toDataURL(DEMO_REF_LINK, { width: 480, margin: 1, color: { dark: "#121D34", light: "#ffffff" } })
+    QRCode.toDataURL(link, { width: 480, margin: 1, color: { dark: "#121D34", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null));
-  }, [qrOpen, qr]);
+  }, [qrOpen, qr, link]);
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(DEMO_REF_LINK);
+      await navigator.clipboard.writeText(link);
     } catch {
       const ta = document.createElement("textarea");
-      ta.value = DEMO_REF_LINK;
+      ta.value = link;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand("copy");
@@ -698,7 +660,7 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
   async function share() {
     if (canShare) {
       try {
-        await navigator.share({ title: "Almanca Okulum", text: SHARE_TEXT, url: DEMO_REF_LINK });
+        await navigator.share({ title: "Almanca Okulum", text: SHARE_TEXT, url: link });
         return;
       } catch {
         return; // kullanıcı paylaşımı kapattı
@@ -707,7 +669,7 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
     copy();
   }
 
-  const wa = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${DEMO_REF_LINK}`)}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${link}`)}`;
 
   return (
     <section id="davet" className={`${card} scroll-mt-16`} aria-labelledby="dv-title">
@@ -715,13 +677,13 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
       <p className={`mt-1 ${muted}`}>Bu bağlantıyla kaydolan ve ilk ücretli paketini alan her yeni öğrenci için komisyon kazanırsınız. Arkadaşınız önce ücretsiz Başlangıç paketiyle kaydolsa bile, daha sonra ücretliye geçtiğinde kazancınız oluşur.</p>
 
       <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE4F5] bg-[#F9FBFE] p-2 pl-3 dark:border-slate-700 dark:bg-slate-950">
-        <span className="min-w-0 flex-1 truncate font-mono text-sm" data-role="ref-link">{DEMO_REF_LINK}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-sm" data-role="ref-link">{link}</span>
         <button type="button" onClick={copy} className={`${btn} shrink-0 bg-[#224DE2] px-3 py-2 text-white hover:bg-[#1b3fc0]`} data-role="copy-btn">
           Kopyala
         </button>
       </div>
       <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-        Referans kodunuz: <strong className="font-mono">{DEMO_REF_CODE}</strong> · Demo: bağlantı örnektir, kayıtlara bağlı değildir.
+        Davet kodunuz: <strong className="font-mono">{code}</strong> · Bağlantıya tıklayan kişi 30 gün içinde kaydolursa size bağlanır.
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -742,7 +704,7 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
           )}
           <p className="text-xs text-slate-500 dark:text-slate-400">Telefon kamerasıyla okutulduğunda davet bağlantınız açılır.</p>
           {qr && (
-            <a href={qr} download={`almanca-okulum-davet-${DEMO_REF_CODE}.png`} className="text-sm font-bold text-[#224DE2] hover:underline dark:text-blue-400">
+            <a href={qr} download={`almanca-okulum-davet-${code}.png`} className="text-sm font-bold text-[#224DE2] hover:underline dark:text-blue-400">
               QR kodu indir
             </a>
           )}
@@ -752,11 +714,13 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
   );
 }
 
-function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: () => void; onSubmit: () => void }) {
+function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: () => void; onSubmit: (fullName: string, iban: string) => Promise<{ ok: boolean; reason?: string }> }) {
   const [name, setName] = useState("");
   const [iban, setIban] = useState("");
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -772,15 +736,24 @@ function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: 
   const nameOk = name.trim().split(/\s+/).filter(Boolean).length >= 2;
   const ibanOk = isValidTrIban(iban);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (!nameOk || !ibanOk) return;
-    // DEMO: hiçbir veri gönderilmez veya saklanmaz; alanlar hemen temizlenir.
-    onSubmit();
-    setDone(amount);
-    setName("");
-    setIban("");
+    setServerError(null);
+    if (!nameOk || !ibanOk || busy) return;
+    setBusy(true);
+    try {
+      const r = await onSubmit(name.trim(), iban);
+      if (!r.ok) {
+        setServerError(r.reason || "Talep oluşturulamadı.");
+        return;
+      }
+      setDone(amount);
+      setName("");
+      setIban("");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -798,14 +771,14 @@ function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: 
           <button type="button" onClick={onClose} aria-label="Kapat" className="-mr-1 rounded-lg px-2 py-1 text-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
         </div>
         <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          Demo: girdiğiniz bilgiler hiçbir yere gönderilmez ve kaydedilmez.
+          IBAN bilginiz yalnızca bu ödemeyi yapmak için kullanılır. Hesap adı, girdiğiniz ad ve soyadla aynı olmalıdır.
         </p>
 
         {done !== null ? (
           <div className="mt-5" data-role="request-done">
-            <p className="text-[15px] font-bold text-emerald-700 dark:text-emerald-300">✓ Ödeme talebiniz oluşturuldu (demo).</p>
+            <p className="text-[15px] font-bold text-emerald-700 dark:text-emerald-300">✓ Ödeme talebiniz alındı.</p>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {tl(done)} tutarındaki talep, Ödeme Geçmişi bölümünde &quot;İnceleniyor&quot; olarak görünür.
+              {tl(done)}{" "}tutarındaki talebiniz Ödeme Geçmişi bölümünde &quot;İnceleniyor&quot; olarak görünür. Ödeme yapıldığında durumu &quot;Ödendi&quot; olur.
             </p>
             <button type="button" onClick={onClose} className={`${btnPrimary} mt-5 w-full`}>Tamam</button>
           </div>
@@ -842,13 +815,15 @@ function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: 
               <p className="mt-1.5 rounded-xl bg-[#F5F8FD] px-3 py-2.5 text-lg font-black tabular-nums dark:bg-slate-800/60" data-role="req-amount">{tl(amount)}</p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Çekilebilir bakiyenizin tamamı talep edilir.</p>
             </div>
-            <button type="submit" className={btnPrimary} data-role="req-submit">Ödeme talebi oluştur</button>
+            {serverError && <p className="text-sm font-semibold text-red-600 dark:text-red-400" data-role="req-server-error">{serverError}</p>}
+            <button type="submit" className={btnPrimary} disabled={busy} data-role="req-submit">{busy ? "Gönderiliyor…" : "Ödeme talebi oluştur"}</button>
           </form>
         )}
       </div>
     </div>
   );
 }
+
 
 const FAQS: [string, string][] = [
   ["AO Partner nedir?", "Almanca Okulum'u tavsiye eden kullanıcılarımızın, kendi bağlantılarıyla gelen yeni öğrencilerin ilk ücretli paket satın alımından komisyon kazandığı bir satış ortaklığı (affiliate) programıdır."],

@@ -10,7 +10,7 @@ import GoogleContinue from "../components/GoogleContinue";
 function nextTarget(): string {
   if (typeof window === "undefined") return "/dashboard";
   const n = new URLSearchParams(window.location.search).get("next") || "";
-  return n.startsWith("/dashboard") && !n.startsWith("//") ? n : "/dashboard";
+  return (n.startsWith("/dashboard") || n === "/ao-partner") && !n.startsWith("//") ? n : "/dashboard";
 }
 
 export default function LoginPage() {
