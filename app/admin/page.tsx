@@ -4,126 +4,16 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
-const adminCards = [
-  {
-    title: "Sipariş Aktivasyonu",
-    description: "PayTR ödemesi otomatik tamamlanmayan/askıda kalan siparişleri elle aktif et.",
-    href: "/admin/activate-orders",
-    icon: "✅",
-    accent: "#10b981",
-  },
-  {
-    title: "Öğrenci Belgeleri",
-    description: "Ücretli alınan belgeleri gör, istediğin öğrenciye ücretsiz belge oluştur, indir veya iptal et.",
-    href: "/admin/belgeler",
-    icon: "📄",
-    accent: "#0F274E",
-    tag: "Yeni",
-  },
-  {
-    title: "Deneme Başvuruları",
-    description: "Ücretsiz deneme dersine ad ve telefon bırakanlar; ara, WhatsApp'tan yaz, durumunu işaretle.",
-    href: "/admin/deneme-basvurulari",
-    icon: "🎓",
-    accent: "#f97316",
-    tag: "Yeni",
-  },
-  {
-    title: "Şifremi Değiştir",
-    description: "Yönetici hesabının giriş şifresini değiştir.",
-    href: "/admin/sifre",
-    icon: "🔑",
-    accent: "#0F274E",
-  },
-  {
-    title: "Davet Et, Kazan",
-    description: "AO Partner ortakları, komisyonlar ve ödeme talepleri; ödemeyi yapıp Ödendi olarak işaretle.",
-    href: "/admin/ao-partner",
-    icon: "🤝",
-    accent: "#224DE2",
-    tag: "Yeni",
-  },
-  {
-    title: "Sınıf Yönetimi",
-    description: "Sınıf oluştur, öğretmen ata, varsayılanı belirle.",
-    href: "/admin/classes",
-    icon: "🏫",
-    accent: "#3b82f6",
-  },
-  {
-    title: "Öğrenci Sınıf Atama",
-    description: "Öğrencileri canlı kurs veya dijital sınıflara ata.",
-    href: "/admin/students",
-    icon: "👤",
-    accent: "#8b5cf6",
-  },
-  {
-    title: "Öğrenci Yönetimi",
-    description: "Tüm öğrencileri görüntüle, durumları takip et.",
-    href: "/admin/student-management",
-    icon: "🎓",
-    accent: "#a855f7",
-  },
-  {
-    title: "Konuşma Kulübü",
-    description: "Partner talep eden öğrencileri eşleştir.",
-    href: "/admin/speaking-matches",
-    icon: "🎙️",
-    accent: "#14b8a6",
-  },
-  {
-    title: "Öğretmen Yönetimi",
-    description: "Öğretmen hesapları ve giriş bilgilerini yönet.",
-    href: "/admin/teachers",
-    icon: "👨‍🏫",
-    accent: "#f97316",
-  },
-  {
-    title: "Öğretmen Paneli",
-    description: "Ders kayıtları, PDF ve ödev içerikleri ekle.",
-    href: "/teacher",
-    icon: "🎥",
-    accent: "#ef4444",
-  },
-  {
-    title: "SSS Yönetimi",
-    description: "Ana sayfadaki sık sorulan soruları düzenle.",
-    href: "/admin/faqs",
-    icon: "❓",
-    accent: "#ec4899",
-  },
-  {
-    title: "Footer SEO",
-    description: "Footer başlıkları, açıklamalar ve bağlantılar.",
-    href: "/admin/footer",
-    icon: "🧠",
-    accent: "#6366f1",
-  },
-  {
-    title: "Sınav Talepleri",
-    description: "Sınav hocası talep eden öğrencileri gör ve hoca ata.",
-    href: "/admin/sinav-talepleri",
-    icon: "🎓",
-    accent: "#f59e0b",
-    tag: "Yeni",
-  },
-  {
-    title: "Duyurular",
-    description: "Tüm kullanıcılara gösterilecek duyuruları yönet.",
-    href: "/admin/announcements",
-    icon: "📢",
-    accent: "#8b5cf6",
-    tag: "Yeni",
-  },
-  {
-    title: "TELC Simülasyon",
-    description: "Deneme sınavı soru setlerini ve içerikleri yönet.",
-    href: "/admin/telc",
-    icon: "📝",
-    accent: "#06b6d4",
-    soon: true,
-  },
-];
+type Overview = {
+  students: number | null;
+  newStudents7d: number | null;
+  paidWaiting: number | null;
+  pendingPayment: number | null;
+  salesToday: number | null;
+  sales7d: number | null;
+  trialNew: number | null;
+  examRequests: number | null;
+};
 
 type OnlineStats = {
   digital: number;
@@ -156,6 +46,7 @@ export default function AdminHomePage() {
   const [statsErrorDetail, setStatsErrorDetail] = useState("");
   // Bugün hiç aktivite kaydı yoksa: öğrenci panelinden kayıt yazılamıyor olabilir
   const [noActivityToday, setNoActivityToday] = useState(false);
+  const [overview, setOverview] = useState<Overview | null>(null);
 
   useEffect(() => {
     const raw = localStorage.getItem("mock_logged_user");
@@ -245,226 +136,214 @@ export default function AdminHomePage() {
     };
   }, [allowed]);
 
+  // Genel Bakış sayıları (her biri ayrı; biri okunamazsa "—" görünür)
+  useEffect(() => {
+    if (!allowed) return;
+    let cancelled = false;
+    async function loadOverview() {
+      const todayIso = getTodayStartIsoForTurkey();
+      const weekIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const count = async (q: any): Promise<number | null> => {
+        try {
+          const { count: c, error } = await q;
+          return error || (c !== null && c !== undefined && !Number.isFinite(c)) ? null : c ?? 0;
+        } catch {
+          return null;
+        }
+      };
+      const head = { count: "exact" as const, head: true };
+      const [students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests] = await Promise.all([
+        count(supabase.from("users").select("id", head).eq("role", "student")),
+        count(supabase.from("users").select("id", head).eq("role", "student").gte("created_at", weekIso)),
+        count(supabase.from("orders").select("id", head).eq("status", "paid_waiting_activation")),
+        count(supabase.from("orders").select("id", head).eq("status", "pending_payment").is("trash_at", null).gte("created_at", weekIso)),
+        count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", todayIso)),
+        count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", weekIso)),
+        count(supabase.from("trial_leads").select("id", head).eq("status", "yeni")),
+        count(supabase.from("speaking_sinav_talepleri").select("id", head).eq("durum", "bekliyor")),
+      ]);
+      if (!cancelled) setOverview({ students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests });
+    }
+    loadOverview();
+    const t = setInterval(loadOverview, 60000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, [allowed]);
+
   if (!allowed) return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
       <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
     </main>
   );
 
+  const n = (v: number | null | undefined) => (overview === null ? "…" : v === null || v === undefined ? "—" : String(v));
+  const todos = overview
+    ? [
+        { count: overview.paidWaiting, label: "ödemesi alınmış, aktivasyon bekleyen sipariş", href: "/admin/activate-orders", tone: "emerald" },
+        { count: overview.trialNew, label: "yeni deneme dersi başvurusu", href: "/admin/deneme-basvurulari", tone: "orange" },
+        { count: overview.examRequests, label: "bekleyen konuşma sınavı talebi", href: "/admin/sinav-talepleri", tone: "blue" },
+      ].filter((t) => (t.count || 0) > 0)
+    : [];
+
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-10">
+    <main className="min-h-screen bg-slate-100 px-4 py-6 sm:py-8">
       <div className="mx-auto max-w-7xl">
 
-        {/* HEADER */}
-        <div className="mb-8 rounded-3xl bg-white p-8 shadow-sm">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-xs font-black uppercase tracking-[0.2em] text-blue-700">
-                  Almanca Okulum — Admin
-                </span>
-              </div>
-              <h1 className="text-4xl font-black leading-tight tracking-tight text-slate-900 md:text-5xl">
-                Yönetim Merkezi
-              </h1>
-              <p className="mt-3 max-w-md text-sm text-slate-600">
-                Sipariş, sınıf, öğrenci ve içerik yönetimi tek panelde.
-              </p>
+        {/* BAŞLIK */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="mb-1 flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="text-xs font-black uppercase tracking-[0.2em] text-blue-700">Almanca Okulum — Admin</span>
             </div>
-
-            <div className="flex items-center gap-4">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 text-right">
-                <p className="text-xs text-slate-500">Şu an</p>
-                <p className="text-2xl font-black tabular-nums text-slate-900">{time}</p>
-              </div>
-              <Link
-                href="/admin/activate-orders"
-                className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white shadow-lg shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-500"
-              >
-                ✅ Siparişler
-              </Link>
-            </div>
+            <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Genel Bakış</h1>
+            <p className="mt-1 text-sm text-slate-600">Bütün yönetim sayfalarına sol üstteki ☰ menüden ulaşabilirsin.</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-right">
+            <p className="text-xs text-slate-500">Şu an</p>
+            <p className="text-2xl font-black tabular-nums text-slate-900">{time}</p>
           </div>
         </div>
 
+        {/* BEKLEYEN İŞLER */}
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" data-role="admin-todos">
+          <p className="text-xs font-black uppercase tracking-wider text-slate-500">Bekleyen işler</p>
+          {overview === null ? (
+            <p className="mt-2 text-sm text-slate-400">Yükleniyor…</p>
+          ) : todos.length === 0 ? (
+            <p className="mt-2 text-sm font-semibold text-emerald-700">✓ Şu anda bekleyen iş yok.</p>
+          ) : (
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {todos.map((t) => (
+                <Link
+                  key={t.href}
+                  href={t.href}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
+                    t.tone === "emerald" ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : t.tone === "orange" ? "bg-orange-50 text-orange-800 hover:bg-orange-100" : "bg-blue-50 text-blue-800 hover:bg-blue-100"
+                  }`}
+                >
+                  <span className="text-2xl font-black tabular-nums">{t.count}</span>
+                  <span className="leading-snug">{t.label}</span>
+                  <span className="ml-auto">→</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ÖĞRENCİ VE SATIŞ */}
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-role="admin-overview">
+          <OverviewCard label="Toplam öğrenci" value={n(overview?.students)} href="/admin/student-management" />
+          <OverviewCard label="Son 7 günde yeni kayıt" value={n(overview?.newStudents7d)} href="/admin/student-management" />
+          <OverviewCard label="Bugünkü ücretli satış" value={n(overview?.salesToday)} href="/admin/activate-orders" />
+          <OverviewCard label="Son 7 günde ücretli satış" value={n(overview?.sales7d)} href="/admin/activate-orders" />
+        </div>
+
         {/* CANLI SAYAÇ */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <div className="mb-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Şu An Online · Dijital
-              </p>
+              <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">Şu An Online · Dijital</p>
             </div>
             <p className="mt-2 text-3xl font-black text-slate-900">
               {statsError ? "—" : onlineStats === null ? "…" : onlineStats.digital}
             </p>
           </div>
-
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-                Şu An Online · Canlı Kurs
-              </p>
+              <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">Şu An Online · Canlı Kurs</p>
             </div>
             <p className="mt-2 text-3xl font-black text-slate-900">
               {statsError ? "—" : onlineStats === null ? "…" : onlineStats.live}
             </p>
           </div>
-
           <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
-            <p className="text-xs font-black uppercase tracking-wider text-blue-700">
-              Bugün Toplam Kullanan
-            </p>
+            <p className="text-xs font-black uppercase tracking-wider text-blue-700">Bugün Toplam Kullanan</p>
             <p className="mt-2 text-3xl font-black text-slate-900">
               {statsError ? "—" : onlineStats === null ? "…" : onlineStats.todayTotal}
             </p>
           </div>
         </div>
         {statsError && (
-          <div className="-mt-4 mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
             <p className="font-black">⚠️ Aktivite takibi okunamıyor</p>
             <p className="mt-1">
               Online sayacı ve öğrencilerin İlerleme sekmesindeki aktif süre/seri çalışmıyor.
-              Supabase'de <code className="rounded bg-amber-100 px-1">user_activity_ping</code> tablosunu
+              Supabase&apos;de <code className="rounded bg-amber-100 px-1">user_activity_ping</code> tablosunu
               ve okuma iznini (select policy) kontrol et.
             </p>
-            {statsErrorDetail && (
-              <p className="mt-1 text-xs text-amber-700">Hata: {statsErrorDetail}</p>
-            )}
+            {statsErrorDetail && <p className="mt-1 text-xs text-amber-700">Hata: {statsErrorDetail}</p>}
           </div>
         )}
         {!statsError && noActivityToday && (
-          <div className="-mt-4 mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
             <p className="font-black">⚠️ Bugün hiç aktivite kaydı gelmedi</p>
             <p className="mt-1">
               Bugün öğrenci paneline giren olduysa, panel aktivite kaydı yazamıyor olabilir.
-              Supabase'de <code className="rounded bg-amber-100 px-1">user_activity_ping</code> tablosunun
+              Supabase&apos;de <code className="rounded bg-amber-100 px-1">user_activity_ping</code> tablosunun
               ekleme iznini (insert policy) kontrol et. Öğrencilere bu uyarı gösterilmez.
             </p>
           </div>
         )}
 
-        {/* KARTLAR */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {adminCards.map((card) => (
-            <Link
-              key={card.title}
-              href={card.href}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
-              style={{ "--accent": card.accent } as React.CSSProperties}
-            >
-              {/* Accent glow */}
-              <div
-                className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-10 blur-2xl transition-opacity group-hover:opacity-20"
-                style={{ backgroundColor: card.accent }}
-              />
-
-              <div className="relative">
-                {/* İkon + rozet */}
-                <div className="mb-4 flex items-start justify-between gap-2">
-                  <div
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-xl shadow-sm"
-                    style={{ backgroundColor: card.accent + "1a", border: `1px solid ${card.accent}44` }}
-                  >
-                    {card.icon}
-                  </div>
-                  {card.tag && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-700">
-                      {card.tag}
-                    </span>
-                  )}
-                  {card.soon && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-700">
-                      Yakında
-                    </span>
-                  )}
-                </div>
-
-                <h2 className="text-sm font-black leading-snug text-slate-900">
-                  {card.title}
-                </h2>
-                <p className="mt-1.5 text-xs leading-5 text-slate-500">
-                  {card.description}
-                </p>
-
-                <div
-                  className="mt-4 flex items-center gap-1 text-xs font-black opacity-0 transition-opacity group-hover:opacity-100"
-                  style={{ color: card.accent }}
-                >
-                  Panele Git
-                  <span className="transition-transform group-hover:translate-x-1">→</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* ALT BİLGİ ÇUBUĞU */}
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
+        {/* ALT BİLGİ */}
+        <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500">
-              Hızlı Erişim
-            </p>
-            <div className="space-y-2">
+            <p className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500">Hızlı Erişim</p>
+            <div className="grid gap-2 sm:grid-cols-2">
               {[
-                { label: "Bekleyen siparişler", href: "/admin/activate-orders" },
-                { label: "Öğrenci sınıf ata", href: "/admin/students" },
-                { label: "Yeni sınıf oluştur", href: "/admin/classes" },
+                { label: "✅ Sipariş aktivasyonu", href: "/admin/activate-orders" },
+                { label: "🎓 Öğrenci yönetimi", href: "/admin/student-management" },
+                { label: "👤 Öğrenci sınıf ata", href: "/admin/students" },
+                { label: "📢 Duyurular", href: "/admin/announcements" },
               ].map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-600 transition-all hover:bg-slate-100 hover:text-slate-900"
+                  className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-700 transition-all hover:bg-slate-100 hover:text-slate-900"
                 >
                   {item.label}
                   <span className="text-slate-400">→</span>
                 </Link>
               ))}
             </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Son 7 günde ödeme ekranında bekleyen (tamamlanmamış) sipariş: <strong>{n(overview?.pendingPayment)}</strong>
+            </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500">
-              Sistem Durumu
-            </p>
+            <p className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500">Sistem Durumu</p>
             {[
               { label: "Supabase DB", status: "Aktif" },
               { label: "Vercel Deploy", status: "Canlı" },
               { label: "PayTR (Kredi Kartı)", status: "Canlı" },
             ].map((item) => (
               <div key={item.label} className="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
-                <span className="text-xs text-slate-500">{item.label}</span>
+                <span className="text-sm text-slate-500">{item.label}</span>
                 <div className="flex items-center gap-1.5">
                   <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-xs font-bold text-emerald-600">{item.status}</span>
+                  <span className="text-sm font-bold text-emerald-600">{item.status}</span>
                 </div>
               </div>
             ))}
-          </div>
-
-          <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
-            <p className="mb-2 text-xs font-black uppercase tracking-wider text-blue-700">
-              Öncelikli İşlem
-            </p>
-            <h3 className="text-base font-black leading-snug text-slate-900">
-              Canlı kurs öğrencilerini sisteme bağla
-            </h3>
-            <p className="mt-2 text-xs leading-5 text-slate-600">
-              Ödeme yapan öğrenciler aktivasyon panelinden onaylandıktan sonra ders kayıtlarına erişebilir.
-            </p>
-            <Link
-              href="/admin/activate-orders"
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-black text-white transition-all hover:bg-blue-500"
-            >
-              Aktivasyon Paneline Git →
-            </Link>
           </div>
         </div>
 
       </div>
     </main>
+  );
+}
+
+function OverviewCard({ label, value, href }: { label: string; value: string; href: string }) {
+  return (
+    <Link href={href} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-blue-300 sm:p-5">
+      <p className="text-xs font-black uppercase leading-snug tracking-wider text-slate-500">{label}</p>
+      <p className="mt-2 text-3xl font-black tabular-nums text-slate-900">{value}</p>
+    </Link>
   );
 }
