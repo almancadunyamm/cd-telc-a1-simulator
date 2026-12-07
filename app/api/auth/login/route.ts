@@ -36,18 +36,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Sabit yönetici hesapları (önceden tarayıcı kodunda açıkça duruyordu; artık yalnızca sunucuda).
-    const LEGACY_ADMINS: Record<string, { username: string; label: string; name?: string }> = {
-      "admin@test.com": { username: "admin", label: "Admin" },
-      "almancadunyamm@gmail.com": { username: "almancadunyamm@gmail.com", label: "Almanca Dünyam Admin", name: "Almanca Dünyam" },
-    };
-    const legacyAdmin = LEGACY_ADMINS[email];
-    if (legacyAdmin && password.trim() === "123456") {
+    const db = getServiceSupabase();
+
+    // Yönetici hesabı: şifre admin_accounts tablosunda özetli saklanır ve panelden değiştirilebilir
+    // (eskiden koddaki sabit şifreyle giriliyordu; admin@test.com kaldırıldı).
+    const { data: admin, error: adminErr } = await db
+      .from("admin_accounts")
+      .select("email, username, label, name, password, must_change")
+      .eq("email", email)
+      .maybeSingle();
+    if (adminErr) console.error("[auth/login] admin_accounts", adminErr.message);
+    if (admin) {
+      if (!verifyPassword(password, admin.password)) {
+        recordFailedLogin(key);
+        return NextResponse.json(
+          { status: "error", reason: "Kayıt bulunamadı. Lütfen önce kayıt olun veya bilgilerinizi kontrol edin." },
+          { status: 401 }
+        );
+      }
       clearLoginAttempts(key);
-      return NextResponse.json({ status: "success", admin: legacyAdmin });
+      const res = NextResponse.json({
+        status: "success",
+        admin: { username: admin.username, label: admin.label, ...(admin.name ? { name: admin.name } : {}) },
+        mustChangePassword: admin.must_change === true,
+      });
+      const token = createSessionToken(admin.email);
+      if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+      return res;
     }
 
-    const db = getServiceSupabase();
     const { data: user, error } = await db
       .from("users")
       .select("id, email, name, role, password")

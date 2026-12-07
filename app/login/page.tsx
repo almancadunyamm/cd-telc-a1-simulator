@@ -52,7 +52,8 @@ export default function LoginPage() {
         })
       );
 
-      router.push("/admin");
+      // İlk girişte (veya şifre sıfırlandıysa) önce şifre değiştirme ekranı
+      router.push(serverResult.mustChangePassword ? "/admin/sifre?ilk=1" : "/admin");
       return;
     }
 

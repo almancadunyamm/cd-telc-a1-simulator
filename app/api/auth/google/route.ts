@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 // "Google ile devam et": tarayıcıdan gelen Google kimlik belgesi (ID token) Google'a doğrulatılır.
 // E-posta kayıtlıysa giriş yapılır, değilse öğrenci hesabı oluşturulur.
 // Yalnızca öğrenci hesapları içindir; öğretmen / yönetici e-postaları şifreyle giriş yapar.
-const STAFF_EMAILS = new Set(["admin@test.com", "almancadunyamm@gmail.com"]);
+const STAFF_EMAILS = new Set(["almancadunyamm@gmail.com"]);
 
 export async function POST(req: NextRequest) {
   const clientId = GOOGLE_CLIENT_ID;

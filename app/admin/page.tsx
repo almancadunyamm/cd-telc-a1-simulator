@@ -29,6 +29,13 @@ const adminCards = [
     tag: "Yeni",
   },
   {
+    title: "Şifremi Değiştir",
+    description: "Yönetici hesabının giriş şifresini değiştir.",
+    href: "/admin/sifre",
+    icon: "🔑",
+    accent: "#0F274E",
+  },
+  {
     title: "Davet Et, Kazan",
     description: "AO Partner ortakları, komisyonlar ve ödeme talepleri; ödemeyi yapıp Ödendi olarak işaretle.",
     href: "/admin/ao-partner",
