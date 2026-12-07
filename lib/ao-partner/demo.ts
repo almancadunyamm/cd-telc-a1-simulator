@@ -175,18 +175,25 @@ export function applyDemoRequest(referrals: Referral[], payouts: Payout[], today
 // ── Hesaplayıcı ───────────────────────────────────────────────────────
 export const CALC_MAX = 10000;
 
+export type CalcOption = "gelisim" | "zirve" | "ortalama";
+export const CALC_OPTIONS: { key: CalcOption; label: string; price: number }[] = [
+  { key: "gelisim", label: "Gelişim", price: AO_PACKAGES.gelisim.price },
+  { key: "zirve", label: "Zirve", price: AO_PACKAGES.zirve.price },
+  { key: "ortalama", label: "Ortalama", price: (AO_PACKAGES.gelisim.price + AO_PACKAGES.zirve.price) / 2 }, // 2.190 TL
+];
+export const calcCommission = (opt: CalcOption) =>
+  Math.round(CALC_OPTIONS.find((o) => o.key === opt)!.price * COMMISSION_RATE); // 945 / 1.245 / 1.095
+
 export function sanitizeCount(raw: string | number): number {
   const n = typeof raw === "number" ? raw : Number(String(raw).trim().replace(/\s/g, ""));
   if (!Number.isFinite(n) || n < 0) return 0;
   return Math.min(CALC_MAX, Math.floor(n));
 }
 
-export function calcEarnings(gelisim: number, zirve: number) {
-  const g = sanitizeCount(gelisim);
-  const z = sanitizeCount(zirve);
-  const gTotal = g * GELISIM_COMMISSION;
-  const zTotal = z * ZIRVE_COMMISSION;
-  return { g, z, gTotal, zTotal, total: gTotal + zTotal };
+export function calcEarnings(count: number, opt: CalcOption) {
+  const n = sanitizeCount(count);
+  const per = calcCommission(opt);
+  return { n, per, total: n * per };
 }
 
 export const QUICK_COUNTS = [1, 2, 5, 10, 20, 50, 100];

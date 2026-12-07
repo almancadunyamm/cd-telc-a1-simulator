@@ -9,16 +9,18 @@ import {
   DEMO_REF_CODE,
   DEMO_REF_LINK,
   FIRST_PAYOUT_MIN_STUDENTS,
-  GELISIM_COMMISSION,
   PAYOUT_STATUS_LABEL,
   QUICK_COUNTS,
   REFUND_DAYS,
-  SCENARIOS,
+  CALC_OPTIONS,
+  DEMO_PAYOUTS,
+  DEMO_REFERRALS,
   STATUS_LABEL,
-  ZIRVE_COMMISSION,
   CALC_MAX,
   applyDemoRequest,
+  calcCommission,
   calcEarnings,
+  commissionFor,
   formatIban,
   isValidTrIban,
   num,
@@ -33,7 +35,7 @@ import {
   type Payout,
   type Referral,
   type ReferralStatus,
-  type ScenarioKey,
+  type CalcOption,
 } from "@/lib/ao-partner/demo";
 
 // Renkler ana sayfayla aynı: kırık beyaz zemin, lacivert metin, marka mavisi (#224DE2).
@@ -64,6 +66,9 @@ const STATUS_STYLE: Record<ReferralStatus, string> = {
   cancelled: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
 };
 
+const FREE_UPGRADE =
+  "Sizin davetinizle ücretsiz Başlangıç paketine kaydolan biri daha sonra ücretli bir pakete geçerse, o ilk ücretli paketin %50'sini kazanırsınız.";
+
 const TERMS =
   "%50 komisyon oranı Almanca Okulum'un tanıtım dönemine özel olarak sunulmaktadır. Kampanya koşulları ve komisyon oranları ilerleyen dönemlerde güncellenebilir. Değişiklikler, daha önce hak edilmiş komisyonları etkilemez.";
 
@@ -71,18 +76,12 @@ const SHARE_TEXT =
   "Almanca öğrenmek istiyorsan Almanca Okulum'a bir bak: ders videoları, alıştırmalar, kelime çalışmaları ve sınav hazırlığı tek yerde. Ücretsiz Başlangıç paketiyle deneyebilirsin:";
 
 export default function PartnerDemo() {
-  const [scenario, setScenario] = useState<ScenarioKey>("active");
-  const [referrals, setReferrals] = useState<Referral[]>(SCENARIOS.active.referrals);
-  const [payouts, setPayouts] = useState<Payout[]>(SCENARIOS.active.payouts);
+  // Yeni ortak görünümü: henüz kimse kazandırılmadı, bütün sayaçlar 0.
+  const [referrals, setReferrals] = useState<Referral[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const s = useMemo(() => summarize(referrals, payouts), [referrals, payouts]);
   const [requestOpen, setRequestOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  function switchScenario(k: ScenarioKey) {
-    setScenario(k);
-    setReferrals(SCENARIOS[k].referrals);
-    setPayouts(SCENARIOS[k].payouts);
-  }
 
   function flash(msg: string) {
     setToast(msg);
@@ -140,7 +139,7 @@ export default function PartnerDemo() {
           <ol className="grid min-w-0 gap-3" aria-label="Nasıl çalışır">
             {[
               ["1", "Bağlantınızı paylaşın", "Size özel davet bağlantınızı arkadaşlarınıza gönderin."],
-              ["2", "Arkadaşınız ilk ücretli paketini alır", "Gelişim veya Zirve paketini satın aldığında komisyonunuz oluşur."],
+              ["2", "Arkadaşınız ilk ücretli paketini alır", "Hemen Gelişim veya Zirve alabilir ya da önce ücretsiz Başlangıç paketiyle başlayıp sonra ücretliye geçebilir. İki durumda da komisyonunuz oluşur."],
               ["3", "İade süresinden sonra onaylanır", `${REFUND_DAYS} günlük iade süresi dolunca komisyon çekilebilir bakiyenize geçer.`],
             ].map(([n, t, d]) => (
               <li key={n} className="flex gap-3 rounded-xl border border-[#E3E9F5] bg-[#F9FBFE] p-4 dark:border-slate-800 dark:bg-slate-950/40">
@@ -177,41 +176,25 @@ export default function PartnerDemo() {
       <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-28 pt-6 sm:gap-6 sm:pb-16 sm:pt-8">
         {/* GENEL BAKIŞ */}
         <section id="genel-bakis" className={`${card} scroll-mt-16`} aria-labelledby="gb-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="gb-title" className="text-lg font-black">Genel Bakış</h2>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Demo görünümü:</span>
-              <div className="flex rounded-xl border border-[#DCE4F5] p-0.5 dark:border-slate-700" role="radiogroup" aria-label="Demo görünümü">
-                {(Object.keys(SCENARIOS) as ScenarioKey[]).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={scenario === k}
-                    data-role={`scenario-${k}`}
-                    onClick={() => switchScenario(k)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-bold ${scenario === k ? "bg-[#224DE2] text-white" : "text-slate-600 dark:text-slate-300"}`}
-                  >
-                    {SCENARIOS[k].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <p className={`mt-1 ${muted}`}>Aşağıdaki rakamlar örnek verilerle hazırlanmıştır.</p>
+          <h2 id="gb-title" className="text-lg font-black">Genel Bakış</h2>
+          <p className={`mt-1 ${muted}`}>
+            {s.totalReferred === 0
+              ? "Henüz davetinizle kaydolan kimse yok. Davet bağlantınızı paylaştığınızda kayıtlar ve kazançlarınız burada görünür."
+              : "Davetinizle gelen kayıtların ve kazançlarınızın özeti."}
+          </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-            <Stat label="Toplam kazandırılan kullanıcı" value={num(s.totalReferred)} hint="Ücretsiz kayıtlar dahil" role="sum-referred" />
+            <Stat label="Toplam kazandırılan kullanıcı" value={num(s.totalReferred)} hint="Ücretsiz Başlangıç kayıtları dahil" role="sum-referred" />
             <Stat
               label="Ücretli öğrenciye dönüşen"
               value={num(s.paidConverted)}
-              hint={s.cancelledCount ? `${s.cancelledCount} iade hariç` : "İadeler hariç"}
+              hint={s.cancelledCount ? `${s.cancelledCount} iade hariç` : "Sonradan ücretliye geçenler dahil"}
               role="sum-paid"
             />
-            <Stat label="Toplam kazanılan komisyon" value={tl(s.totalEarned)} hint="Onaylanmış komisyonlar" role="sum-earned" />
-            <Stat label="Bekleyen komisyon" value={tl(s.pending)} hint="İade süresi dolmadı" role="sum-pending" />
+            <Stat label="Toplam kazanılan komisyon" value={tl(s.totalEarned)} hint="İade süresi dolmuş satışlardan" role="sum-earned" />
+            <Stat label="Bekleyen komisyon" value={tl(s.pending)} hint="İade süresi devam eden satışlar" role="sum-pending" />
             <Stat label="Çekilebilir bakiye" value={tl(s.withdrawable)} hint="Talep edilebilir" role="sum-withdrawable" accent />
-            <Stat label="Bugüne kadar alınan ödeme" value={tl(s.paidOut)} hint={`${payouts.filter((p) => p.status === "paid").length} ödeme`} role="sum-paidout" />
+            <Stat label="Bugüne kadar alınan ödeme" value={tl(s.paidOut)} hint={payouts.length ? `${payouts.filter((p) => p.status === "paid").length} ödeme` : "Henüz ödeme yok"} role="sum-paidout" />
           </div>
 
           <h3 className="mt-6 text-[15px] font-bold">Paket başına kazancınız</h3>
@@ -240,9 +223,10 @@ export default function PartnerDemo() {
               </tbody>
             </table>
           </div>
+          <FreeUpgradeNote className="mt-3" />
           <p className={`mt-2 text-xs ${muted}`}>
-            Komisyon yalnızca yeni öğrencinin ilk ücretli paket satın alımından hesaplanır. Ücretsiz kayıtlar, mevcut öğrencilerin
-            tekrar kayıtları ve iptal veya iade edilen satışlar komisyon oluşturmaz.
+            Komisyon yalnızca yeni öğrencinin ilk ücretli paket satın alımından hesaplanır. Ücretsiz kayıt tek başına komisyon
+            oluşturmaz; mevcut öğrencilerin tekrar kayıtları ve iptal veya iade edilen satışlar da komisyon oluşturmaz.
           </p>
         </section>
 
@@ -260,7 +244,13 @@ export default function PartnerDemo() {
           </p>
 
           {referrals.length === 0 ? (
-            <p className="mt-4 text-sm">Henüz kayıt yok.</p>
+            <div className="mt-4" data-role="referrals-empty">
+              <p className="rounded-xl bg-[#F5F8FD] p-4 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                Henüz davetinizle kaydolan kimse yok. Bağlantınızla kaydolan herkes, ücretsiz Başlangıç paketini seçse bile burada
+                görünür; ücretli pakete geçtiğinde komisyonu da bu listede takip edersiniz.
+              </p>
+              <SampleReferrals />
+            </div>
           ) : (
             <>
               {/* Mobil: kart listesi */}
@@ -404,7 +394,10 @@ export default function PartnerDemo() {
             <span>Mevcut bakiye: <strong className="tabular-nums">{tl(s.withdrawable)}</strong></span>
           </div>
           {payouts.length === 0 ? (
-            <p className={`mt-4 ${muted}`} data-role="payouts-empty">Henüz ödeme veya ödeme talebi yok.</p>
+            <div className="mt-4" data-role="payouts-empty">
+              <p className="rounded-xl bg-[#F5F8FD] p-4 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">Henüz ödeme veya ödeme talebi yok.</p>
+              <SamplePayouts />
+            </div>
           ) : (
             <ul className="mt-4 grid gap-2.5" data-role="payouts">
               {[...payouts].reverse().map((p) => (
@@ -485,7 +478,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className={strong ? "font-bold" : "text-slate-600 dark:text-slate-300"}>{label}</dt>
-      <dd className={`tabular-nums ${strong ? "font-black" : "font-semibold"}`}>{value}</dd>
+      <dd className={`whitespace-nowrap tabular-nums ${strong ? "font-black" : "font-semibold"}`}>{value}</dd>
     </div>
   );
 }
@@ -522,51 +515,84 @@ function CountInput({ id, label, value, onChange }: { id: string; label: string;
 }
 
 function Calculator() {
-  const [g, setG] = useState("5");
-  const [z, setZ] = useState("3");
-  const r = calcEarnings(sanitizeCount(g), sanitizeCount(z));
+  const [count, setCount] = useState("10");
+  const [opt, setOpt] = useState<CalcOption>("ortalama");
+  const r = calcEarnings(sanitizeCount(count), opt);
+  const optLabel = CALC_OPTIONS.find((o) => o.key === opt)!.label;
   return (
     <section id="hesaplayici" className={`${card} scroll-mt-16`} aria-labelledby="hc-title">
       <h2 id="hc-title" className="text-lg font-black">Kazanç Hesaplayıcı</h2>
-      <p className={`mt-1 ${muted}`}>Sayıları değiştirin, tahmini kazancınız anında güncellensin.</p>
+      <p className={`mt-1 ${muted}`}>Kaç kişiyi ücretli pakete kazandırabileceğinizi girin, tahmini kazancınızı hemen görün.</p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="grid gap-5">
-          <CountInput id="calc-gelisim" label="Kaç öğrenciye Gelişim paketi kazandırabileceğinizi düşünüyorsunuz?" value={g} onChange={setG} />
-          <CountInput id="calc-zirve" label="Kaç öğrenciye Zirve paketi kazandırabileceğinizi düşünüyorsunuz?" value={z} onChange={setZ} />
+        <div className="grid content-start gap-5">
+          <CountInput id="calc-count" label="Kaç öğrenciyi ücretli pakete kazandırabileceğinizi düşünüyorsunuz?" value={count} onChange={setCount} />
+
+          <fieldset className="min-w-0">
+            <legend className="text-[15px] font-bold">Hangi paket üzerinden hesaplayalım?</legend>
+            <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup">
+              {CALC_OPTIONS.map((o) => {
+                const active = opt === o.key;
+                return (
+                  <button
+                    key={o.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    data-role={`calc-opt-${o.key}`}
+                    onClick={() => setOpt(o.key)}
+                    className={`min-w-0 rounded-xl border px-2 py-2.5 text-center transition-colors ${active ? "border-[#224DE2] bg-[#EAF0FE] dark:bg-blue-500/10" : "border-[#DCE4F5] hover:border-[#224DE2] dark:border-slate-700"}`}
+                  >
+                    <span className={`block text-sm font-bold ${active ? "text-[#224DE2] dark:text-blue-300" : ""}`}>{o.label}</span>
+                    <span className="mt-0.5 block text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">{tl(o.price)}</span>
+                    <span className="block text-[11px] font-semibold text-slate-600 sm:text-xs dark:text-slate-300">+{tl(calcCommission(o.key))}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+              Ortalama: Gelişim ve Zirve paketlerinin ortalama fiyatı ({tl(CALC_OPTIONS[2].price)}).
+            </p>
+          </fieldset>
         </div>
 
         <div className="min-w-0 rounded-xl bg-[#F5F8FD] p-4 dark:bg-slate-800/60" data-role="calc-result">
           <dl className="grid gap-2 text-sm">
-            <Row label={`Gelişim: ${num(r.g)} × ${tl(GELISIM_COMMISSION)}`} value={tl(r.gTotal)} />
-            <Row label={`Zirve: ${num(r.z)} × ${tl(ZIRVE_COMMISSION)}`} value={tl(r.zTotal)} />
+            <Row label="Öğrenci sayısı" value={num(r.n)} />
+            <Row label={`${optLabel} başına kazanç (%50)`} value={tl(r.per)} />
           </dl>
           <div className="mt-3 rounded-xl bg-[#224DE2] p-4 text-white">
             <p className="text-xs font-semibold text-blue-100">Tahmini toplam kazanç</p>
             <p className="mt-1 break-words text-2xl tabular-nums sm:text-3xl" style={nunito} data-role="calc-total">{tl(r.total)}</p>
+            <p className="mt-1 text-xs text-blue-100">{num(r.n)} × {tl(r.per)}</p>
           </div>
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-            Bu tutar varsayımsal bir satış hesaplamasıdır; gerçekleşmiş bir kazanç veya gelir garantisi değildir.
+            Önce ücretsiz Başlangıç ile kaydolup sonra ücretliye geçenler de bu hesaba dahildir. Bu tutar varsayımsal bir satış
+            hesaplamasıdır; gerçekleşmiş bir kazanç veya gelir garantisi değildir.
           </p>
         </div>
       </div>
 
-      <h3 className="mt-6 text-[15px] font-bold">Hızlı karşılaştırma</h3>
+      <h3 className="mt-6 text-[15px] font-bold">Hızlı karşılaştırma <span className="text-xs font-normal text-slate-500 sm:hidden dark:text-slate-400">(TL)</span></h3>
       <div className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
-        <table className="w-full table-fixed text-left text-[13px] sm:text-sm" data-role="quick-table">
+        <table className="w-full text-left text-[13px] sm:text-sm" data-role="quick-table">
           <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
             <tr>
-              <th className="px-3 py-2 font-semibold">Öğrenci</th>
-              <th className="px-3 py-2 text-right font-semibold">Gelişim</th>
-              <th className="px-3 py-2 text-right font-semibold">Zirve</th>
+              <th className="px-1.5 py-2 font-semibold sm:px-3">Öğrenci</th>
+              {CALC_OPTIONS.map((o) => (
+                <th key={o.key} className={`px-1.5 py-2 text-right font-semibold sm:px-3 ${opt === o.key ? "text-[#224DE2] dark:text-blue-300" : ""}`}>{o.label}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {QUICK_COUNTS.map((n) => (
               <tr key={n} className="border-t border-[#EEF2FA] dark:border-slate-800">
-                <td className="px-3 py-2 font-semibold tabular-nums">{num(n)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{tl(n * GELISIM_COMMISSION)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{tl(n * ZIRVE_COMMISSION)}</td>
+                <td className="px-1.5 py-2 font-semibold tabular-nums sm:px-3">{num(n)}</td>
+                {CALC_OPTIONS.map((o) => (
+                  <td key={o.key} className={`whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-3 ${opt === o.key ? "bg-[#F5F8FD] font-bold dark:bg-slate-800/60" : ""}`}>
+                    {num(n * calcCommission(o.key))}<span className="hidden sm:inline"> TL</span>
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -574,6 +600,68 @@ function Calculator() {
       </div>
       <p className={`mt-2 text-xs ${muted}`}>Tablodaki tutarlar gerçekleşmiş kazançlar değil, varsayımsal satış hesaplamalarıdır.</p>
     </section>
+  );
+}
+
+function FreeUpgradeNote({ className = "" }: { className?: string }) {
+  return (
+    <p data-role="free-upgrade-note" className={`flex gap-2 rounded-xl border border-[#C9D5F0] bg-[#EAF0FE] p-3 text-sm text-[#1b3a9e] dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 ${className}`}>
+      <span aria-hidden="true">💡</span>
+      <span>{FREE_UPGRADE}</span>
+    </p>
+  );
+}
+
+// Boş listelerde, liste dolunca nasıl görüneceğini gösteren açık etiketli örnek (özet rakamlara katılmaz).
+function SampleReferrals() {
+  const rows = [DEMO_REFERRALS[12], DEMO_REFERRALS[10], DEMO_REFERRALS[8], DEMO_REFERRALS[0]];
+  return (
+    <details className="mt-3 rounded-xl border border-dashed border-[#C9D5F0] p-3 dark:border-slate-700">
+      <summary className="cursor-pointer text-sm font-semibold text-[#224DE2] dark:text-blue-300">Liste dolunca nasıl görünür? (örnek)</summary>
+      <ul className="mt-3 grid gap-2">
+        {rows.map((r) => (
+          <li key={r.ref} className="rounded-lg bg-[#F9FBFE] p-3 dark:bg-slate-950/40">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-bold">{r.ref} <span className="font-normal text-slate-500 dark:text-slate-400">· {r.alias}</span></p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{trDate(r.date)} · {AO_PACKAGES[r.pkg].name} · {saleAmount(r) ? tl(saleAmount(r)) : "Ücretsiz"}</p>
+              </div>
+              <div className="text-right">
+                <StatusChip status={r.status} />
+                <p className="mt-0.5 text-sm font-bold tabular-nums">{tl(referralCommission(r))}</p>
+              </div>
+            </div>
+            {r.status === "free" && (
+              <p className="mt-1 text-xs text-[#224DE2] dark:text-blue-300">Ücretli pakete geçerse ilk paketinin %50&apos;si size komisyon olarak yazılır.</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Bu satırlar yalnızca görünüm örneğidir; hesabınıza ait değildir.</p>
+    </details>
+  );
+}
+
+function SamplePayouts() {
+  return (
+    <details className="mt-3 rounded-xl border border-dashed border-[#C9D5F0] p-3 dark:border-slate-700">
+      <summary className="cursor-pointer text-sm font-semibold text-[#224DE2] dark:text-blue-300">Ödeme geçmişi nasıl görünür? (örnek)</summary>
+      <ul className="mt-3 grid gap-2">
+        {[...DEMO_PAYOUTS].reverse().map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F9FBFE] p-3 dark:bg-slate-950/40">
+            <div className="min-w-0">
+              <p className="text-sm font-bold tabular-nums">{p.id}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{p.status === "paid" ? "Ödeme tarihi" : "Talep tarihi"}: {trDate(p.date)}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-black tabular-nums">{tl(p.amount)}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${p.status === "paid" ? STATUS_STYLE.paid : STATUS_STYLE.requested}`}>{PAYOUT_STATUS_LABEL[p.status]}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Bu satırlar yalnızca görünüm örneğidir; hesabınıza ait değildir.</p>
+    </details>
   );
 }
 
@@ -624,7 +712,7 @@ function InviteLink({ onCopied }: { onCopied: () => void }) {
   return (
     <section id="davet" className={`${card} scroll-mt-16`} aria-labelledby="dv-title">
       <h2 id="dv-title" className="text-lg font-black">Davet Bağlantım</h2>
-      <p className={`mt-1 ${muted}`}>Bu bağlantıyla kaydolan ve ilk ücretli paketini alan her yeni öğrenci için komisyon kazanırsınız.</p>
+      <p className={`mt-1 ${muted}`}>Bu bağlantıyla kaydolan ve ilk ücretli paketini alan her yeni öğrenci için komisyon kazanırsınız. Arkadaşınız önce ücretsiz Başlangıç paketiyle kaydolsa bile, daha sonra ücretliye geçtiğinde kazancınız oluşur.</p>
 
       <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE4F5] bg-[#F9FBFE] p-2 pl-3 dark:border-slate-700 dark:bg-slate-950">
         <span className="min-w-0 flex-1 truncate font-mono text-sm" data-role="ref-link">{DEMO_REF_LINK}</span>
@@ -764,8 +852,9 @@ function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: 
 
 const FAQS: [string, string][] = [
   ["AO Partner nedir?", "Almanca Okulum'u tavsiye eden kullanıcılarımızın, kendi bağlantılarıyla gelen yeni öğrencilerin ilk ücretli paket satın alımından komisyon kazandığı bir satış ortaklığı (affiliate) programıdır."],
-  ["Ne kadar kazanırım?", `Tanıtım dönemine özel olarak ilk ücretli paketin %50'si: Gelişim paketinde ${tl(GELISIM_COMMISSION)}, Zirve paketinde ${tl(ZIRVE_COMMISSION)}. Ücretsiz Başlangıç paketi komisyon oluşturmaz.`],
-  ["Hangi satışlar komisyon oluşturmaz?", "Ücretsiz kayıtlar, daha önce kayıtlı öğrencilerin tekrar kayıtları veya yenilemeleri, iptal ya da iade edilen satışlar ve kişinin kendi bağlantısıyla kendi adına yaptığı alımlar komisyon oluşturmaz."],
+  ["Ne kadar kazanırım?", `Tanıtım dönemine özel olarak yeni öğrencinin ilk ücretli paketinin %50'si: Gelişim paketinde ${tl(commissionFor("gelisim"))}, Zirve paketinde ${tl(commissionFor("zirve"))}.`],
+  ["Arkadaşım önce ücretsiz Başlangıç paketiyle kaydolursa ne olur?", `Kayıt sizin bağlantınızla yapıldıysa arkadaşınız size bağlı kalır. Başlangıç paketi ücretsiz olduğu için o aşamada komisyon oluşmaz; ancak daha sonra ücretli bir pakete geçtiğinde, ilk ücretli paketinin %50'sini kazanırsınız.`],
+  ["Hangi satışlar komisyon oluşturmaz?", "Ücretsiz Başlangıç kaydı (ücretli pakete geçene kadar), daha önce kayıtlı öğrencilerin tekrar kayıtları veya yenilemeleri, iptal ya da iade edilen satışlar ve kişinin kendi bağlantısıyla kendi adına yaptığı alımlar komisyon oluşturmaz."],
   ["Komisyonum ne zaman kesinleşir?", `Satıştan sonra ${REFUND_DAYS} günlük iade süresi beklenir. Bu süre içinde komisyon "İade süresi bekleniyor" olarak görünür; süre dolunca "Onaylandı" olur ve çekilebilir bakiyenize geçer.`],
   ["Ödeme talebi için şart var mı?", "İlk ödeme talebi için iade süresi dolmuş en az iki ücretli öğrenci gerekir. Bu şartı bir kez tamamladıktan sonra onaylanan her komisyonu, yeniden iki öğrenci şartı olmadan talep edebilirsiniz."],
   ["Kazandırabileceğim öğrenci sayısında sınır var mı?", "Hayır. Bağlantınızla gelen her yeni ücretli öğrenci için komisyon kazanırsınız; üst sınır yoktur."],
