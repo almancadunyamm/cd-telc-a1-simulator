@@ -20,7 +20,7 @@ import {
 
 // Renkler ana sayfayla aynı: kırık beyaz zemin, lacivert metin, marka mavisi.
 // Koyu tema cihaz ayarına (prefers-color-scheme) göre otomatik uygulanır.
-const card = "rounded-2xl border border-[#E3E9F5] bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900";
+const card = "min-w-0 rounded-2xl border border-[#E3E9F5] bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900";
 const label = "text-[15px] font-bold text-[#121D34] dark:text-slate-100";
 const muted = "text-sm text-slate-500 dark:text-slate-400";
 const nunito = { fontFamily: "'Nunito', ui-rounded, system-ui, sans-serif", fontWeight: 800 } as const;
@@ -92,24 +92,24 @@ export default function PartnerCalculator() {
     <div className="min-h-screen bg-[#F5F8FD] text-[#121D34] dark:bg-slate-950 dark:text-slate-100">
       {/* Üst bar */}
       <header className="border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:py-4">
           <a href="/" aria-label="Almanca Okulum ana sayfa" className="shrink-0 rounded-lg dark:bg-white dark:px-2 dark:py-1">
-            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-8 w-auto object-contain sm:h-10" />
+            <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-7 w-auto object-contain min-[380px]:h-8 sm:h-10" />
           </a>
           <span
             data-role="preview-badge"
-            className="whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
+            className="min-w-0 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-center text-[11px] font-bold leading-tight sm:px-3 sm:text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
           >
             Ön İzleme – Henüz Aktif Değil
           </span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:pt-12">
+      <main className="mx-auto max-w-6xl overflow-x-clip px-4 pb-24 pt-6 sm:pb-16 sm:pt-12">
         {/* Başlık */}
         <section className="max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-wider text-[#224DE2] dark:text-blue-400">AO Partner</p>
-          <h1 className="mt-2 text-3xl leading-tight sm:text-4xl" style={nunito}>
+          <h1 className="mt-2 text-[26px] leading-tight min-[380px]:text-3xl sm:text-4xl" style={nunito}>
             Almanca Okulum Tavsiye Programı
           </h1>
           <p className="mt-3 text-base text-slate-600 sm:text-lg dark:text-slate-300">
@@ -117,9 +117,9 @@ export default function PartnerCalculator() {
           </p>
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 sm:gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
           {/* Girişler */}
-          <section className={`${card} h-fit lg:sticky lg:top-6`} aria-labelledby="inputs-title">
+          <section className={`${card} h-fit min-w-0 lg:sticky lg:top-6`} aria-labelledby="inputs-title">
             <h2 id="inputs-title" className="text-lg font-black">Kazanç hesaplayıcı</h2>
 
             <div className="mt-5">
@@ -228,27 +228,27 @@ export default function PartnerCalculator() {
           </section>
 
           {/* Sonuçlar */}
-          <div className="grid gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-5 sm:gap-6">
             <section className={card} aria-labelledby="result-title">
               <h2 id="result-title" className="text-lg font-black">Sonuç</h2>
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 <Stat label="Doğrudan kazandırılan öğrenci" value={formatCount(result.directStudents)} role="stat-direct" />
                 <Stat label="Dolaylı kazandırılan öğrenci" value={formatCount(result.indirectStudents)} role="stat-indirect" />
-                <Stat label="Toplam ücretli öğrenci" value={formatCount(result.totalStudents)} role="stat-total-students" />
+                <Stat label="Toplam ücretli öğrenci" value={formatCount(result.totalStudents)} role="stat-total-students" className="col-span-2 sm:col-span-1" />
                 <Stat label="Doğrudan satışlardan komisyon" value={formatTL(result.directEarning)} role="stat-direct-earning" />
                 <Stat label="Alt kuşaklardan komisyon" value={formatTL(result.indirectEarning)} role="stat-indirect-earning" />
-                <div className="rounded-xl bg-[#224DE2] p-4 text-white" data-role="stat-total-earning">
+                <div className="col-span-2 rounded-xl bg-[#224DE2] p-4 text-white sm:col-span-1" data-role="stat-total-earning">
                   <p className="text-xs font-semibold text-blue-100">Toplam tahmini brüt kazanç</p>
                   <p className="mt-1 text-2xl tabular-nums" style={nunito}>{formatTL(result.totalEarning)}</p>
                 </div>
               </div>
 
               {/* Kuşak tablosu */}
-              <div className="mt-6 overflow-x-auto">
-                <table className="w-full min-w-[420px] text-left text-sm" data-role="gen-table">
+              <div className="mt-5 sm:mt-6">
+                <table className="w-full table-fixed text-left text-[13px] sm:text-sm" data-role="gen-table">
                   <thead>
                     <tr className="border-b border-[#E3E9F5] text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      <th className="py-2 pr-2 font-semibold">Kuşak</th>
+                      <th className="w-[26%] py-2 pr-1 font-semibold sm:w-auto">Kuşak</th>
                       <th className="py-2 pr-2 text-right font-semibold">Öğrenci</th>
                       <th className="py-2 pr-2 text-right font-semibold">Komisyon</th>
                       <th className="py-2 text-right font-semibold">Kazanç</th>
@@ -262,7 +262,7 @@ export default function PartnerCalculator() {
                         className={`cursor-pointer border-b border-[#EEF2FA] last:border-0 dark:border-slate-800 ${selectedGen === r.generation ? "bg-[#F5F8FD] dark:bg-slate-800/60" : ""}`}
                       >
                         <td className="py-2.5 pr-2 font-semibold">
-                          {r.generation}. kuşak{r.generation === 1 && <span className="ml-1 font-normal text-slate-500 dark:text-slate-400">(doğrudan)</span>}
+                          {r.generation}. kuşak{r.generation === 1 && <span className="ml-1 hidden font-normal sm:inline text-slate-500 dark:text-slate-400">(doğrudan)</span>}
                         </td>
                         <td className="py-2.5 pr-2 text-right tabular-nums">{formatCount(r.students)}</td>
                         <td className="py-2.5 pr-2 text-right tabular-nums">{formatPercent(r.rate)}</td>
@@ -274,7 +274,7 @@ export default function PartnerCalculator() {
                     <tr className="border-t-2 border-[#E3E9F5] font-bold dark:border-slate-700">
                       <td className="py-2.5 pr-2">Toplam</td>
                       <td className="py-2.5 pr-2 text-right tabular-nums">{formatCount(result.totalStudents)}</td>
-                      <td className="py-2.5 pr-2 text-right tabular-nums">en fazla %30</td>
+                      <td className="py-2.5 pr-2 text-right tabular-nums"><span className="sm:hidden">≤ %30</span><span className="hidden sm:inline">en fazla %30</span></td>
                       <td className="py-2.5 text-right tabular-nums">{formatTL(result.totalEarning)}</td>
                     </tr>
                   </tfoot>
@@ -294,7 +294,7 @@ export default function PartnerCalculator() {
                 {result.rows.map((r) => {
                   const ratio = Math.log10(r.students + 1) / Math.log10(maxStudents + 1);
                   const active = selectedGen === r.generation;
-                  const dots = Math.min(Math.round(r.students), 8);
+                  const dots = Math.min(Math.round(r.students), 6);
                   return (
                     <div key={r.generation} className="flex w-full flex-col items-start">
                       <span className="ml-5 h-3 w-px bg-[#C9D5F0] dark:bg-slate-700" aria-hidden="true" />
@@ -303,14 +303,14 @@ export default function PartnerCalculator() {
                         data-role={`net-gen-${r.generation}`}
                         aria-pressed={active}
                         onClick={() => setSelectedGen(r.generation)}
-                        className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${active ? "border-[#224DE2] bg-[#EAF0FE] dark:bg-blue-500/10" : "border-transparent hover:bg-[#F5F8FD] dark:hover:bg-slate-800/60"}`}
+                        className={`flex w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left sm:gap-3 sm:px-3 transition-colors ${active ? "border-[#224DE2] bg-[#EAF0FE] dark:bg-blue-500/10" : "border-transparent hover:bg-[#F5F8FD] dark:hover:bg-slate-800/60"}`}
                       >
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-[#224DE2] text-white" : "bg-[#EAF0FE] text-[#224DE2] dark:bg-slate-800 dark:text-blue-300"}`}>
                           {r.generation}
                         </span>
-                        <span className="relative h-6 flex-1 overflow-hidden rounded-full bg-[#F0F4FB] dark:bg-slate-800">
+                        <span className="relative h-6 min-w-0 flex-1 overflow-hidden rounded-full bg-[#F0F4FB] dark:bg-slate-800">
                           <span
-                            className="absolute inset-y-0 left-0 flex items-center gap-1 rounded-full bg-[#224DE2]/85 pl-2 transition-[width] duration-300"
+                            className="absolute inset-y-0 left-0 flex items-center gap-1 overflow-hidden rounded-full bg-[#224DE2]/85 pl-2 transition-[width] duration-300"
                             style={{ width: `${Math.max(r.students > 0 ? 8 : 0, ratio * 100)}%` }}
                           >
                             {Array.from({ length: dots }).map((_, i) => (
@@ -318,7 +318,7 @@ export default function PartnerCalculator() {
                             ))}
                           </span>
                         </span>
-                        <span className="w-24 shrink-0 text-right text-sm font-bold tabular-nums">{formatCount(r.students)}</span>
+                        <span className="w-16 shrink-0 text-right text-sm font-bold tabular-nums sm:w-24">{formatCount(r.students)}</span>
                       </button>
                     </div>
                   );
@@ -327,7 +327,7 @@ export default function PartnerCalculator() {
               <p className={`mt-3 text-xs ${muted}`}>Çubuk uzunlukları logaritmik ölçektedir; büyük kuşaklar okunabilsin diye sıkıştırılmıştır.</p>
 
               {sel && (
-                <div data-role="net-detail" className="mt-4 rounded-xl bg-[#F5F8FD] p-4 text-sm dark:bg-slate-800/60">
+                <div data-role="net-detail" className="mt-4 break-words rounded-xl bg-[#F5F8FD] p-4 text-sm dark:bg-slate-800/60">
                   <p className="font-bold">{sel.generation}. kuşak{sel.generation === 1 ? " (doğrudan kazandırdıklarınız)" : ""}</p>
                   <p className="mt-1 text-slate-600 dark:text-slate-300">
                     {sel.generation === 1
@@ -389,11 +389,11 @@ export default function PartnerCalculator() {
   );
 }
 
-function Stat({ label, value, role }: { label: string; value: string; role: string }) {
+function Stat({ label, value, role, className = "" }: { label: string; value: string; role: string; className?: string }) {
   return (
-    <div className="rounded-xl bg-[#F5F8FD] p-4 dark:bg-slate-800/60" data-role={role}>
+    <div className={`min-w-0 rounded-xl bg-[#F5F8FD] p-3 sm:p-4 dark:bg-slate-800/60 ${className}`} data-role={role}>
       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</p>
-      <p className="mt-1 text-xl font-black tabular-nums">{value}</p>
+      <p className="mt-1 break-words text-lg font-black tabular-nums sm:text-xl">{value}</p>
     </div>
   );
 }
