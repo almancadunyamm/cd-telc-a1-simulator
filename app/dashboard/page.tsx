@@ -4600,10 +4600,11 @@ if (!currentUser) {
           <span className={`absolute left-0 h-0.5 w-5 rounded bg-current transition-all duration-300 ${mobileMenuOpen ? "top-[7px] -rotate-45" : "top-[14px]"}`} />
         </span>
       </button>
-      <span className="flex min-w-0 items-center gap-2 text-sm font-black text-slate-800">
-        <span aria-hidden>{activeMenuItem?.icon}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-black text-slate-800 sm:text-sm">
+        <span aria-hidden className="max-[380px]:hidden">{activeMenuItem?.icon}</span>
         <span className="truncate">{activeMenuItem?.label || "Menü"}</span>
       </span>
+      <img src="/images/logo-trim.png" alt="Almanca Okulum" className="ml-auto h-6 w-auto shrink-0 object-contain sm:h-8" data-role="menu-logo" />
     </div>
 
     {portalReady &&
@@ -4639,8 +4640,9 @@ if (!currentUser) {
           </svg>
         </button>
         <span className="text-sm font-black text-slate-500">Menü</span>
+        <img src="/images/logo-trim.png" alt="Almanca Okulum" className="ml-auto h-8 w-auto shrink-0 object-contain" />
       </div>
-      <div className="flex-1 overflow-y-auto px-3 pb-6">
+      <div className="flex-1 overflow-y-auto px-3 pb-3">
         {mobileMenuItems.map((item) => (
           <button
             key={item.key}
@@ -4663,6 +4665,23 @@ if (!currentUser) {
             {item.label}
           </button>
         ))}
+      </div>
+      <div className="border-t border-white/60 px-3 pb-5 pt-3">
+        <button
+          type="button"
+          tabIndex={mobileMenuOpen ? 0 : -1}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            handleLogout();
+          }}
+          data-role="menu-logout"
+          className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[15px] font-bold text-rose-600 transition hover:bg-rose-50/80"
+        >
+          <svg viewBox="0 0 20 20" className="h-5 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M13 14l4-4-4-4M17 10H8" />
+          </svg>
+          Çıkış Yap
+        </button>
       </div>
     </nav>
         </>,
