@@ -70,7 +70,7 @@ export function theme(level: CumleLevel, no: number, title: string, stations: Cu
 
 // ── Alternatif söyleyişlerin otomatik etiketi ───────────────────────────
 const GENDER_WORDS = new Set(
-  "mein meine meinen meinem meiner dein deine deinen deinem deiner unser unsere unseren unserem ihr ihre ihm er sie der die dem den neuer neue neuen besten beste mann frau krankenpfleger krankenschwester jugendlicher jugendliche kein keine dieser diese dieses da das".split(" ")
+  "ein eine einen einem einer guter gute guten mein meine meinen meinem meiner dein deine deinen deinem deiner unser unsere unseren unserem ihr ihre ihm er sie der die dem den neuer neue neuen besten beste mann frau krankenpfleger krankenschwester jugendlicher jugendliche kein keine dieser diese dieses da das".split(" ")
 );
 const plain = (w: string) => w.replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u");
 const words = (x: string) =>
