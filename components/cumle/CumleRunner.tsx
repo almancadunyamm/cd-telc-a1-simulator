@@ -73,6 +73,9 @@ export default function CumleRunner({
   const [queue, setQueue] = useState<Item[]>([]);
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  // Kart döndükten sonra öğrenci soruyu tekrar görmek için geri çevirebilir (puanı etkilemez)
+  const [peekFront, setPeekFront] = useState(false);
+  const [showList, setShowList] = useState(false);
   const [known, setKnown] = useState<Record<number, boolean>>({}); // ilk denemeler
   const [missed, setMissed] = useState<CumleVariant[]>([]);
   const [listening, setListening] = useState(false);
@@ -112,6 +115,7 @@ export default function CumleRunner({
 
   function resetCard() {
     setFlipped(false);
+    setPeekFront(false);
     setCheck(null);
     setSpokenOk(false);
     setAccepted(null);
@@ -126,7 +130,12 @@ export default function CumleRunner({
   // Mikrofonla kontrol yapılamıyorsa öğrenci kendisi işaretler
   const selfAssess = !micOk || micDenied;
   const flip = () => {
-    if (flipped || !item) return;
+    if (!item) return;
+    if (flipped) {
+      // Zaten döndü: sadece görünümü değiştir (soru ↔ cevap)
+      setPeekFront((p) => !p);
+      return;
+    }
     stopListening();
     setListening(false);
     setFlipped(true);
@@ -280,6 +289,7 @@ export default function CumleRunner({
         <b className="text-orange-600">Biraz daha!</b> Yazın %{Math.round(writeRes.score * 100)} doğru, %{Math.round(WRITE_PASS_RATIO * 100)} gerekiyor. Doğrusuna bak, sonra yeni cümlelerle tekrar dene.
       </>
     );
+  else if (flipped && peekFront) bubble = <>Soru bu. Cevaba dönmek için karta dokun. 🔄</>;
   else if (spokenOk && accepted && (accepted.target !== item?.v.de || accepted.score < 1))
     bubble = (
       <>
@@ -368,29 +378,38 @@ export default function CumleRunner({
             >
               ▶ Başla
             </button>
+            <button
+              type="button"
+              onClick={() => setShowList(true)}
+              data-role="cumle-list-open"
+              className="mt-2.5 w-full rounded-2xl border-2 border-indigo-100 px-6 py-3 text-sm font-black text-indigo-700 hover:bg-indigo-50"
+            >
+              📋 Önce cümleleri incele
+            </button>
           </div>
         )}
 
         {phase === "cards" && item && (
           <>
             <div className="cumle-card mt-6" key={`${round}-${idx}`}>
-              <div className={`cumle-inner ${flipped ? "is-flipped" : ""}`}>
+              <div className={`cumle-inner ${flipped && !peekFront ? "is-flipped" : ""}`}>
                 {/* Ön yüz */}
                 <button
                   type="button"
                   onClick={flip}
                   data-role="cumle-front"
-                  aria-label="Kartı çevir"
+                  aria-label={flipped ? "Cevabı göster" : "Kartı çevir"}
                   className="cumle-face flex min-h-[13rem] w-full flex-col items-center justify-center rounded-3xl border-2 border-indigo-100 bg-white p-6 text-center shadow-md"
                 >
                   <span className="text-xs font-black uppercase tracking-widest text-slate-400">🇹🇷 Türkçe</span>
                   <span className="mt-3 text-2xl font-black leading-snug text-slate-900">{item.v.tr}</span>
-                  <span className="mt-5 text-xs font-bold text-indigo-500">Kartı çevirmek için dokun</span>
+                  <span className="mt-5 text-xs font-bold text-indigo-500">{flipped ? "Cevabı görmek için dokun" : "Kartı çevirmek için dokun"}</span>
                 </button>
                 {/* Arka yüz */}
                 <div
                   data-role="cumle-back"
-                  className={`cumle-face cumle-back flex flex-col items-center justify-center rounded-3xl border-2 p-6 text-center shadow-md ${
+                  onClick={() => flipped && setPeekFront(true)}
+                  className={`cumle-face cumle-back cursor-pointer flex flex-col items-center justify-center rounded-3xl border-2 p-6 text-center shadow-md ${
                     spokenOk ? "border-emerald-300 bg-emerald-50" : "border-indigo-200 bg-indigo-50"
                   }`}
                 >
@@ -420,7 +439,10 @@ export default function CumleRunner({
                   )}
                   <button
                     type="button"
-                    onClick={() => speakGerman(item.v.de).catch(() => {})}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      speakGerman(item.v.de).catch(() => {});
+                    }}
                     className="mt-4 rounded-full bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-sm hover:bg-indigo-100"
                   >
                     🔊 Dinle
@@ -428,6 +450,19 @@ export default function CumleRunner({
                 </div>
               </div>
             </div>
+
+            {flipped && (
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setPeekFront((p) => !p)}
+                  data-role="cumle-peek"
+                  className="rounded-full bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-sm ring-1 ring-indigo-100 hover:bg-indigo-50"
+                >
+                  {peekFront ? "🔄 Cevabı gör" : "↩ Soruyu tekrar gör"}
+                </button>
+              </div>
+            )}
 
             {/* Mikrofonla kabul edildi ama kartla birebir aynı değil: açıklama */}
             {spokenOk && accepted && (accepted.target !== item.v.de || accepted.score < 1) && (
@@ -705,10 +740,80 @@ export default function CumleRunner({
                   </button>
                 </>
               )}
+              <button
+                type="button"
+                onClick={() => setShowList(true)}
+                className="w-full rounded-2xl border-2 border-indigo-100 px-6 py-3 text-sm font-black text-indigo-700 hover:bg-indigo-50"
+              >
+                📋 Bu duraktaki bütün cümleler
+              </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Cümle listesi: durağın bütün kartları, bütün versiyonlarıyla (çalışma sayfası gibi) */}
+      {showList && (
+        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-slate-900/40 sm:items-center" onClick={() => setShowList(false)}>
+          <div
+            role="dialog"
+            aria-label="Cümle listesi"
+            data-role="cumle-list"
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[88vh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+          >
+            <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-black uppercase tracking-widest text-indigo-500">📋 Cümle listesi</p>
+                <p className="font-black text-slate-900">
+                  {station.emoji} {station.title}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {station.cards.length} kalıp · her birinin {station.cards[0]?.variants.length || 3} versiyonu
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowList(false)}
+                aria-label="Kapat"
+                data-role="cumle-list-close"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 font-black text-slate-500 hover:text-slate-900"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="overflow-y-auto px-5 py-4">
+              <p className="mb-3 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-semibold leading-snug text-amber-900">💡 {station.tip}</p>
+              <ol className="space-y-3">
+                {station.cards.map((c, ci) => (
+                  <li key={ci} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-widest text-slate-400">Kalıp {ci + 1}</p>
+                    <ul className="space-y-2">
+                      {c.variants.map((v, vi) => (
+                        <li key={vi} className="text-sm leading-snug">
+                          <span className="text-slate-500">{v.tr}</span>
+                          <br />
+                          <span lang="de" className="font-bold text-slate-900">
+                            {v.de}
+                          </span>
+                          <button type="button" onClick={() => speakGerman(v.de).catch(() => {})} className="ml-1.5 align-middle text-indigo-600" aria-label="Dinle">
+                            🔊
+                          </button>
+                          {v.alt.length > 0 && (
+                            <span lang="de" className="block text-xs text-slate-500">
+                              ya da: {v.alt.join(" · ")}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
