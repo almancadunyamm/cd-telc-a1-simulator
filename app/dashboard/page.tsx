@@ -1,4 +1,5 @@
 "use client";
+import { AO_PARTNER_MENU_KEY, AO_PARTNER_PUBLIC, PARTNER_PAGE } from "@/lib/ao-partner/config";
 import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
@@ -3994,6 +3995,7 @@ const mobileMenuItems: { key: string; label: string; icon: React.ReactNode }[] =
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
   { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
+  ...(AO_PARTNER_PUBLIC ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ];
 const activeMenuItem = mobileMenuItems.find((m) => m.key === activeDashboardTab);
@@ -4491,12 +4493,14 @@ if (!currentUser) {
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
   { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
+  ...(AO_PARTNER_PUBLIC ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ].map((item) => (
     <button
       key={item.key}
       type="button"
       onClick={() => {
+  if (item.key === AO_PARTNER_MENU_KEY) { router.push(PARTNER_PAGE); return; }
   setActiveDashboardTab(item.key);
   // "Kelime Arenasında oyna" görevi sekmeye tıklamakla değil, bir tur oynanınca tamamlanır
 }}
@@ -4557,12 +4561,14 @@ if (!currentUser) {
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
   { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
+  ...(AO_PARTNER_PUBLIC ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ].map((item) => (
         <button
           key={item.key}
           type="button"
           onClick={() => {
+  if (item.key === AO_PARTNER_MENU_KEY) { router.push(PARTNER_PAGE); return; }
   setActiveDashboardTab(item.key);
   // "Kelime Arenasında oyna" görevi sekmeye tıklamakla değil, bir tur oynanınca tamamlanır
 }}
@@ -4650,8 +4656,9 @@ if (!currentUser) {
             type="button"
             tabIndex={mobileMenuOpen ? 0 : -1}
             onClick={() => {
-              setActiveDashboardTab(item.key);
               setMobileMenuOpen(false);
+              if (item.key === AO_PARTNER_MENU_KEY) { router.push(PARTNER_PAGE); return; }
+              setActiveDashboardTab(item.key);
               window.scrollTo({ top: 0 });
             }}
             className={`mb-1 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-[15px] font-bold transition ${

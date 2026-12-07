@@ -81,9 +81,12 @@ type Props = {
   /** Yayın öncesi ön izleme: üst barda yönetici ön izlemesinden çıkış. */
   showGateLogout?: boolean;
   onPayout?: (fullName: string, iban: string) => Promise<{ ok: boolean; reason?: string }>;
+  /** Üst çubukta "Panelime dön" (giriş yapmış öğrenci için). Varsayılan: üye verisi varsa. */
+  panelLink?: boolean;
 };
 
-export default function PartnerView({ member, authSlot, showGateLogout, onPayout }: Props) {
+export default function PartnerView({ member, authSlot, showGateLogout, onPayout, panelLink }: Props) {
+  const showPanelLink = panelLink ?? !!member;
   const referrals = useMemo(() => member?.referrals ?? [], [member]);
   const payouts = useMemo(() => member?.payouts ?? [], [member]);
   const s = useMemo(() => summarize(referrals, payouts), [referrals, payouts]);
@@ -104,6 +107,15 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
             <img src="/images/logo-trim.png" alt="Almanca Okulum" className="h-7 w-auto object-contain min-[380px]:h-8 sm:h-10" />
           </a>
           <div className="flex min-w-0 items-center gap-2">
+            {showPanelLink && (
+              <a
+                href="/dashboard"
+                data-role="back-to-panel"
+                className="whitespace-nowrap rounded-xl border border-[#DCE4F5] bg-white px-3 py-2 text-sm font-bold text-[#224DE2] hover:border-[#224DE2] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300"
+              >
+                ← Panelime dön
+              </a>
+            )}
             {!AO_PARTNER_PUBLIC && (
             <span
               data-role="demo-badge"

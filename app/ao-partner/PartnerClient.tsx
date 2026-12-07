@@ -80,7 +80,7 @@ export default function PartnerClient({ showGateLogout }: { showGateLogout: bool
       <AuthBox localEmail={state.localEmail} onDone={load} />
     );
 
-  return <PartnerView member={null} authSlot={authSlot} showGateLogout={showGateLogout} />;
+  return <PartnerView member={null} authSlot={authSlot} showGateLogout={showGateLogout} panelLink={state.kind === "guest" && !!state.localEmail} />;
 }
 
 function AuthBox({ localEmail, onDone }: { localEmail: string | null; onDone: () => void }) {
