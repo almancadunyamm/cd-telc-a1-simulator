@@ -66,7 +66,7 @@ export default function CumleTab({
 
   const bubble =
     info.reason === "empty"
-      ? `${level} cümle kartlarını hazırlıyorum! Şimdilik A1 ile başlayabilirsin. 🛠️`
+      ? `${level} cümle kartlarını hazırlıyorum! Bu sırada hazır seviyelerle çalışabilirsin. 🛠️`
       : info.reason === "level"
       ? `${level} seviyesi için henüz paketin yok. ${level} paketini seçersen birlikte başlarız! 🎁`
       : info.reason === "premium"
@@ -170,7 +170,7 @@ export default function CumleTab({
             🛠️
           </p>
           <p className="mt-2 font-black text-slate-700">{level} cümle kartları hazırlanıyor</p>
-          <p className="mt-1 text-sm text-slate-500">Seviye seviye ekleniyor. Bu sırada A1 cümleleriyle çalışabilirsin.</p>
+          <p className="mt-1 text-sm text-slate-500">Seviye seviye ekleniyor. Bu sırada hazır olan seviyelerle çalışabilirsin.</p>
           <button type="button" onClick={() => onLevelChange("A1")} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-black text-white">
             A1'e git
           </button>

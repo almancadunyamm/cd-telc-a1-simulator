@@ -2,18 +2,22 @@ import { A1_THEMES_1_4 } from "./a1-themes-1-4";
 import { A1_THEMES_5_8 } from "./a1-themes-5-8";
 import { A1_THEMES_9_12 } from "./a1-themes-9-12";
 import { A1_WRITING, type CumleWriteTask } from "./a1-writing";
+import { A2_THEMES_1_4 } from "./a2-themes-1-4";
+import { A2_THEMES_5_8 } from "./a2-themes-5-8";
+import { A2_THEMES_9_12 } from "./a2-themes-9-12";
+import { A2_WRITING } from "./a2-writing";
 import type { CumleLevel, CumleStation, CumleTheme } from "./types";
 
 export type { CumleWriteTask };
 /** Durak sonu yazma görevleri (durak kimliğine göre) */
-export const CUMLE_WRITING: Record<string, CumleWriteTask> = { ...A1_WRITING };
+export const CUMLE_WRITING: Record<string, CumleWriteTask> = { ...A1_WRITING, ...A2_WRITING };
 
 export * from "./types";
 
 // İçerik seviye seviye eklenir. Henüz içeriği olmayan seviyede sekme "yakında" gösterir.
 export const CUMLE_THEMES: Record<CumleLevel, CumleTheme[]> = {
   A1: [...A1_THEMES_1_4, ...A1_THEMES_5_8, ...A1_THEMES_9_12],
-  A2: [],
+  A2: [...A2_THEMES_1_4, ...A2_THEMES_5_8, ...A2_THEMES_9_12],
   B1: [],
   B2: [],
 };
