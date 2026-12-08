@@ -2546,6 +2546,38 @@ const isFutureLiveCourseLevel =
     });
   }, [levelAccessEnd]);
 
+  // Ücretsiz Başlangıç siparişleri sayılmadan hesaplanan erişimi dolmuş seviyeler.
+  // Canlı kurs / Gelişim / Zirve süresi bitmiş, seviyeyi yalnızca ücretsiz Başlangıç
+  // açık tutuyorsa öğrenci o seviyede Başlangıç öğrencisidir: canlı sınıf dersleri ve
+  // Gelişim içeriği açılmaz, yalnızca ilk 18 ders (6 tema) görünür (kullanıcı kararı, 9 Aralık 2026).
+  const paidExpiredLevels: Level[] = useMemo(() => {
+    if (!currentUser) return [];
+    const paidEnds = computeLevelAccessEnds({
+      username: String(currentUser.username || ""),
+      orders: dbActiveOrders.filter(
+        (o: any) => !String(o.product_slug || o.productSlug || "").toLowerCase().includes("starter")
+      ),
+      registeredAt: userRegisteredAt,
+      hasLiveClass: userClasses.some((c) => c.classType === "live"),
+      inB1Class: classes.filter((c) => c.name === B1_PROTECTED_CLASS_NAME).some((c) => accessibleClassIds.includes(c.id)),
+    }) as Record<Level, string | null>;
+    const now = Date.now();
+    return (["A1", "A2", "B1"] as Level[]).filter((lv) => {
+      const end = paidEnds[lv];
+      return !!end && new Date(end).getTime() <= now;
+    });
+  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds]);
+
+  // Ders listesi için sınıf erişimi: ücretli süresi dolan seviyenin canlı sınıfı ders açmaz.
+  const lessonClassIds: string[] = useMemo(
+    () =>
+      accessibleClassIds.filter((id) => {
+        const cls = classes.find((c) => c.id === id);
+        return !(cls && cls.classType === "live" && paidExpiredLevels.includes(cls.level as Level));
+      }),
+    [accessibleClassIds, classes, paidExpiredLevels]
+  );
+
   const activeAccessLevels: string[] = useMemo(() => {
   if (!currentUser) return [selectedLevel];
 
@@ -2591,6 +2623,9 @@ useEffect(() => {
 }, [activeAccessLevels.join(",")]);
 
   const hasAnyLiveCourseOrder =
+  // Seçili seviyede ücretli süre (canlı kurs dahil) bittiyse o seviyede canlı kurs
+  // öğrencisi sayılmaz; seviyeyi açık tutan yalnızca ücretsiz Başlangıç olabilir.
+  !paidExpiredLevels.includes(selectedLevel as Level) && (
   // Canlı kurs öğrencisi olup olmadığı yalnızca gerçek verilere göre
   // belirlenir: canlı sınıf ataması veya tamamlanmış canlı kurs siparişi.
   // (Tarayıcıdaki "selected_product_slug" gibi değerler, öğrenci sadece
@@ -2602,7 +2637,7 @@ useEffect(() => {
     (order: any) =>
       order.status === "completed" &&
       isLiveCourseSlug(order.product_slug || order.productSlug)
-  );
+  ));
 
   // Günlük görevler: Konuşma Kulübü yalnızca canlı kurs öğrencilerine açık olduğu için
   // dijital öğrencilerin günlük görevlerinde konuşma görevi yer almaz (kilitli görev gösterilmez).
@@ -2868,12 +2903,12 @@ const pendingOrders =
           (lesson) =>
             lesson.contentType === "liveClass" &&
             !!lesson.classId &&
-            (accessibleClassIds.includes(lesson.classId) ||
+            (lessonClassIds.includes(lesson.classId) ||
               defaultLiveStarterClassIds.includes(lesson.classId))
         )
         .map((lesson) => `${lesson.level}|${norm(lesson.title)}`)
     );
-  }, [lessons, accessibleClassIds, defaultLiveStarterClassIds]);
+  }, [lessons, lessonClassIds, defaultLiveStarterClassIds]);
 
   const selectedLevelLessons = useMemo(() => {
   const normTitle = (t: unknown) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -2884,7 +2919,7 @@ const pendingOrders =
     const isDigitalLesson = lesson.contentType === "digitalPackage";
 
     const hasClassAccess = lesson.classId
-      ? accessibleClassIds.includes(lesson.classId)
+      ? lessonClassIds.includes(lesson.classId)
       : false;
 
     if (hasAnyLiveCourseOrder) {
@@ -2910,7 +2945,7 @@ const pendingOrders =
 }, [
   lessons,
   selectedLevel,
-  accessibleClassIds,
+  lessonClassIds,
   hasAnyLiveCourseOrder,
   defaultLiveStarterClassIds,
   accessibleLiveLessonTitles,
@@ -2957,7 +2992,7 @@ const lessonsForList = selectedLevelHasAccess
       lesson.pdfVisibility === "digitalPackage";
 
     const hasClassAccess = lesson.classId
-      ? accessibleClassIds.includes(lesson.classId)
+      ? lessonClassIds.includes(lesson.classId)
       : false;
 
     // Dijital öğrenci için dijital paket dersinin materyalleri, dersin
@@ -3037,7 +3072,7 @@ const lessonsForList = selectedLevelHasAccess
 
     return materials;
   });
-}, [selectedLevelLessons, accessibleClassIds, hasAnyLiveCourseOrder, defaultLiveStarterClassIds]);
+}, [selectedLevelLessons, lessonClassIds, hasAnyLiveCourseOrder, defaultLiveStarterClassIds]);
   useEffect(() => {
   if (visibleLessons.length === 0) return;
 
@@ -3966,6 +4001,11 @@ const levelPackages = (() => {
       const lvl = item.level as Level;
       if (!result[lvl] || rank[result[lvl]!] < rank.practice) result[lvl] = "practice";
     });
+
+  // Ücretli süresi dolan ama ücretsiz Başlangıç ile açık kalan seviye Başlangıç sayılır
+  paidExpiredLevels.forEach((lv) => {
+    if (result[lv]) result[lv] = "starter";
+  });
 
   // Süresi dolan seviyenin paketi kapalı
   expiredLevels.forEach((lv) => delete result[lv]);
@@ -5108,7 +5148,7 @@ window.open(worksheet.url, "_blank");
   const isLiveClassLesson = lesson.contentType === "liveClass";
 
   const hasClassAccess = lesson.classId
-    ? accessibleClassIds.includes(lesson.classId)
+    ? lessonClassIds.includes(lesson.classId)
     : false;
 
   if (packageGroup === "starter") {

@@ -231,6 +231,27 @@ const getAccessSummary = (student: User): AccessSummary => {
     .filter((o) => String(o.product_slug || "").startsWith("live-"))
     .forEach((o) => levelsFromSlug(String(o.product_slug)).forEach((l) => liveLevels.add(l)));
 
+  // Öğrenci panelindeki kuralın aynısı: ücretsiz Başlangıç sayılmadan süresi dolan seviyede
+  // canlı kurs / Gelişim / Zirve geçmez; seviye yalnızca Başlangıç ile açıksa Başlangıç sayılır.
+  const paidEnds = computeLevelAccessEnds({
+    username: email,
+    orders: studentOrders.filter((o) => !String(o.product_slug || "").toLowerCase().includes("starter")),
+    registeredAt: student.created_at,
+    hasLiveClass: myClasses.some((c) => c.type === "live"),
+    inB1Class: myClasses.some((c) => c.name === B1_PROTECTED_CLASS_NAME),
+  });
+  const paidExpired = new Set<Level>(
+    (["A1", "A2", "B1"] as Level[]).filter((l) => {
+      const end = paidEnds[l];
+      return !!end && new Date(end).getTime() <= Date.now();
+    })
+  );
+  const hasStarterOrder = (l: Level) =>
+    completed.some((o) => {
+      const slug = String(o.product_slug || "").toLowerCase();
+      return slug.includes("starter") && levelsFromSlug(slug).includes(l);
+    });
+
   const digitalPkg: Partial<Record<Level, Pkg>> = {};
   const extras: string[] = [];
   completed.forEach((o) => {
@@ -257,6 +278,14 @@ const getAccessSummary = (student: User): AccessSummary => {
       const l = c.level as Level;
       if (!digitalPkg[l] && !liveLevels.has(l)) digitalPkg[l] = "starter";
     });
+
+  // Ücretli süresi dolup yalnızca ücretsiz Başlangıç ile açık kalan seviye
+  paidExpired.forEach((l) => {
+    if (hasStarterOrder(l)) {
+      liveLevels.delete(l);
+      digitalPkg[l] = "starter";
+    }
+  });
 
   const levels: LevelAccess[] = (["A1", "A2", "B1"] as Level[])
     .filter((l) => liveLevels.has(l) || digitalPkg[l])
