@@ -6,7 +6,7 @@ export const B1_LESSONS: CumleLesson[] = [
     stationId: "b1-cumle-t1-s1",
     title: "Hayatımı anlatıyorum",
     intro:
-      "Bu durakta geçmişini, yani hayat hikâyeni Almanca anlatmayı öğreneceksin. Önce konuyu adım adım oku, örnekleri dinle, sonra alıştırmaları çöz. Kartlara geçtiğinde cümleleri çok daha rahat kuracaksın.",
+      "Bu durakta geçmişini, yani hayat hikâyeni Almanca anlatmayı öğreneceksin. Önce konuyu adım adım oku, sonra alıştırmaları çöz ve cevaplarını son sayfadaki cevap anahtarıyla kontrol et. Kartlara geçtiğinde cümleleri çok daha rahat kuracaksın.",
     goals: [
       "Geçmişi anlatmak için **Präteritum** (düzenli, düzensiz ve en sık kullanılan fiiller)",
       "**Präteritum mu Perfekt mi?** İkisi de doğru: ne zaman hangisi",
@@ -281,7 +281,7 @@ export const B1_LESSONS: CumleLesson[] = [
       },
       {
         heading: "D. Kelimeleri doğru sıraya koy",
-        hint: "Kelimelere sırayla dokun. Yanlış dokunursan seçtiğin kelimeye dokunarak geri al.",
+        hint: "Kelimeleri doğru sıraya koy ve cümleyi çizginin üstüne yaz.",
         items: [
           { kind: "order", tr: "O zamanlar küçük bir köyde yaşıyorduk.", words: ["Damals", "lebten", "wir", "in einem kleinen Dorf."], explain: "Zaman ifadesi başta → fiil 2. sırada, özne fiilden sonra." },
           { kind: "order", tr: "Okulu bitirdikten sonra hukuk okudum.", words: ["Nach der Schule", "studierte", "ich", "Jura."], explain: "„Nach der Schule“ 1. sırada, fiil 2. sırada." },

@@ -10,3 +10,8 @@ const BY_ID = new Map(ALL.map((l) => [l.stationId, l]));
 export function getCumleLesson(stationId: string): CumleLesson | null {
   return BY_ID.get(stationId) ?? null;
 }
+
+/** Durağın indirilebilir çalışma sayfası (PDF) adresi; yoksa null. */
+export function cumleWorksheetUrl(stationId: string): string | null {
+  return BY_ID.has(stationId) ? `/calisma-sayfalari/cumle/${stationId}.pdf` : null;
+}

@@ -5,8 +5,7 @@ import { MASKOT } from "@/lib/maskot";
 import { altLabel, CUMLE_PASS_RATIO, CUMLE_WRITING, type CumleStation, type CumleVariant } from "@/lib/cumle";
 import { checkWriting, WRITE_PASS_RATIO, type WriteResult } from "@/lib/cumle/write-check";
 import { speakGerman, stopSpeaking } from "@/lib/fino/speak";
-import { getCumleLesson } from "@/lib/cumle/lessons";
-import CumleLessonView from "./CumleLesson";
+import { cumleWorksheetUrl } from "@/lib/cumle/lessons";
 import { checkSpeech, listenGerman, speechPassed, speechRecognitionSupported, stopListening, type SpeechCheck } from "@/lib/fino/speech";
 
 // Cümle Çalışması — durak oynatıcı
@@ -78,15 +77,7 @@ export default function CumleRunner({
   // Kart döndükten sonra öğrenci soruyu tekrar görmek için geri çevirebilir (puanı etkilemez)
   const [peekFront, setPeekFront] = useState(false);
   const [showList, setShowList] = useState(false);
-  const lesson = useMemo(() => getCumleLesson(station.id), [station.id]);
-  const [showLesson, setShowLesson] = useState(false);
-  // Konu anlatımı ilk ziyarette kendiliğinden açılır
-  useEffect(() => {
-    if (!lesson) return;
-    try {
-      if (!localStorage.getItem(`cumle_lesson_seen_${lesson.stationId}`)) setShowLesson(true);
-    } catch {}
-  }, [lesson]);
+  const worksheet = cumleWorksheetUrl(station.id);
   const [known, setKnown] = useState<Record<number, boolean>>({}); // ilk denemeler
   const [missed, setMissed] = useState<CumleVariant[]>([]);
   const [listening, setListening] = useState(false);
@@ -414,19 +405,21 @@ export default function CumleRunner({
               <li>🎯 {total} cümlenin en az %{Math.round(CUMLE_PASS_RATIO * 100)}'ini bilmen gerekiyor.</li>
               {writeTask && <li>✍️ Sonunda kısa bir yazma görevi var: Türkçe metni Almanca yazacaksın.</li>}
             </ul>
-            {lesson && (
-              <button
-                type="button"
-                onClick={() => setShowLesson(true)}
-                data-role="cumle-lesson-open"
+            {worksheet && (
+              <a
+                href={worksheet}
+                download
+                target="_blank"
+                rel="noopener"
+                data-role="cumle-worksheet"
                 className="mx-auto mt-5 flex w-full max-w-sm items-center gap-3 rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-left hover:bg-amber-100"
               >
-                <span className="text-2xl" aria-hidden>📘</span>
+                <span className="text-2xl" aria-hidden>📄</span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-black text-amber-900">Konu anlatımı ve alıştırmalar</span>
-                  <span className="block text-xs text-amber-800">Önce grameri öğren, sonra kartlara geç.</span>
+                  <span className="block text-sm font-black text-amber-900">Çalışma sayfasını indir (PDF)</span>
+                  <span className="block text-xs text-amber-800">Konu anlatımı, alıştırmalar ve cevap anahtarı. İstersen önce çalış, istersen direkt başla.</span>
                 </span>
-              </button>
+              </a>
             )}
             <button
               type="button"
@@ -849,17 +842,6 @@ export default function CumleRunner({
       </div>
 
       {/* Cümle listesi: durağın bütün kartları, bütün versiyonlarıyla (çalışma sayfası gibi) */}
-      {showLesson && lesson && (
-        <CumleLessonView
-          lesson={lesson}
-          onClose={() => setShowLesson(false)}
-          onStart={() => {
-            setShowLesson(false);
-            start();
-          }}
-        />
-      )}
-
       {showList && (
         <div className="fixed inset-0 z-[130] flex items-end justify-center bg-slate-900/40 sm:items-center" onClick={() => setShowList(false)}>
           <div
