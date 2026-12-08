@@ -19,3 +19,25 @@ export function getCumleLesson(stationId: string): CumleLesson | null {
 export function cumleWorksheetUrl(stationId: string): string | null {
   return BY_ID.has(stationId) ? `/calisma-sayfalari/cumle/${stationId}.pdf` : null;
 }
+
+export type WorksheetTier = "starter" | "practice" | "master";
+const TIER_RANK: Record<WorksheetTier, number> = { starter: 1, practice: 2, master: 3 };
+
+/**
+ * Gramer çalışma sayfalarının paket kademesi (Çalışma Sayfaları menüsü + Cümle durağı):
+ * Başlangıç → Tema 1–6 (Cümle'deki ücretsiz temalarla aynı) · Gelişim → Tema 7–9 · Zirve → Tema 10–12.
+ */
+export function worksheetTier(themeNo: number): WorksheetTier {
+  return themeNo <= 6 ? "starter" : themeNo <= 9 ? "practice" : "master";
+}
+
+/** Öğrencinin o seviyedeki paketi bu temanın çalışma sayfasını açıyor mu? */
+export function canOpenWorksheet(pkg: WorksheetTier | undefined | null, themeNo: number): boolean {
+  return !!pkg && TIER_RANK[pkg] >= TIER_RANK[worksheetTier(themeNo)];
+}
+
+/** Bir seviyedeki çalışma sayfası olan durakların kimlikleri. */
+export function lessonsForLevel(level: string): CumleLesson[] {
+  const p = `${level.toLowerCase()}-cumle-`;
+  return CUMLE_LESSONS.filter((l) => l.stationId.startsWith(p));
+}

@@ -55,11 +55,18 @@ export default function CumleRunner({
   themeTitle,
   onClose,
   onFinish,
+  worksheetOpen = true,
+  worksheetTierLabel,
+  onWorksheetLocked,
 }: {
   station: CumleStation;
   themeTitle: string;
   onClose: () => void;
   onFinish: (stars: number, score: number) => void;
+  /** Paket bu durağın çalışma sayfasını açıyor mu (Başlangıç: T1–6, Gelişim: T7–9, Zirve: T10–12) */
+  worksheetOpen?: boolean;
+  worksheetTierLabel?: string;
+  onWorksheetLocked?: () => void;
 }) {
   const micOk = useMemo(() => speechRecognitionSupported(), []);
   const [phase, setPhase] = useState<"intro" | "cards" | "write" | "result">("intro");
@@ -405,7 +412,21 @@ export default function CumleRunner({
               <li>🎯 {total} cümlenin en az %{Math.round(CUMLE_PASS_RATIO * 100)}'ini bilmen gerekiyor.</li>
               {writeTask && <li>✍️ Sonunda kısa bir yazma görevi var: Türkçe metni Almanca yazacaksın.</li>}
             </ul>
-            {worksheet && (
+            {worksheet && !worksheetOpen && (
+              <button
+                type="button"
+                onClick={onWorksheetLocked}
+                data-role="cumle-worksheet-locked"
+                className="mx-auto mt-5 flex w-full max-w-sm items-center gap-3 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-left hover:bg-yellow-50"
+              >
+                <span className="text-2xl" aria-hidden>🔒</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-black text-slate-700">Çalışma sayfası (PDF)</span>
+                  <span className="block text-xs text-slate-500">Bu temanın çalışma sayfası {worksheetTierLabel} paketinde.</span>
+                </span>
+              </button>
+            )}
+            {worksheet && worksheetOpen && (
               <a
                 href={worksheet}
                 download

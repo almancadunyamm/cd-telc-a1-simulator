@@ -89,6 +89,7 @@ import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
 import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
 import CumleTab from "@/components/cumle/CumleTab";
+import GrammarWorksheets from "@/components/materials/GrammarWorksheets";
 import { createPortal } from "react-dom";
 import type { CumleLevel } from "@/lib/cumle";
 import { useFinoProgress } from "@/lib/fino/progress";
@@ -1109,6 +1110,8 @@ const getWeekIndex = () => {
   }, [currentUser?.username]);
 
   const [selectedLevel, setSelectedLevel] = useState<Level>("A1");
+  // Çalışma Sayfaları: ders materyalleri / gramer çalışma sayfaları
+  const [materialsView, setMaterialsView] = useState<"lessons" | "grammar">("lessons");
   const [activeDashboardTab, setActiveDashboardTab] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
@@ -3981,6 +3984,9 @@ const finoInfo = finoNextStep(finoProgress, finoLevel, finoPremium, finoLevelAcc
 // Cümle Çalışması: Fino ile aynı paket kuralları (B2 paketi henüz yok)
 const cumleLevelAccess: Record<CumleLevel, boolean> = { ...finoLevelAccess, B2: false };
 const cumlePremium = cumleLevel !== "B2" && canAccessLessonPackage(levelPackages[cumleLevel as Level] ?? undefined, "practice");
+// Gramer çalışma sayfaları (PDF) için seviyedeki paket: sınıfa atanarak erişim verilen seviye Başlangıç sayılır
+const worksheetPkg = (lv: string) =>
+  lv === "B2" ? undefined : levelPackages[lv as Level] ?? (finoHasLevel(lv as "A1" | "A2" | "B1") ? "starter" : undefined);
 // Mobil açılır menüdeki bölümler (eski kaydırmalı menüyle aynı sıra)
 const mobileMenuItems: { key: string; label: string; icon: React.ReactNode }[] = [
   { key: "home", label: "Ana Sayfa", icon: "🏠" },
@@ -7263,6 +7269,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     onLevelChange={setCumleLevel}
     premium={cumlePremium}
     levelAccess={cumleLevelAccess}
+    worksheetPkg={worksheetPkg(cumleLevel)}
     onLevelLocked={(lv) => lv !== "B2" && setPackagePicker({ mode: "choose", level: lv })}
     onUpsell={() => {
       setUpsellPackage("practice");
@@ -7982,7 +7989,41 @@ if (!isPreviousThemeCompleted) {
       </div>
     </div>
 
-    {isFutureLiveCourseLevel && (
+    <div className="mt-5 flex gap-1 rounded-2xl bg-slate-100 p-1" role="tablist" aria-label="Materyal türü" data-role="materials-switch">
+      {([
+        ["lessons", "📚 Ders materyalleri"],
+        ["grammar", "📘 Gramer çalışma sayfaları"],
+      ] as const).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={materialsView === key}
+          data-role={`materials-view-${key}`}
+          onClick={() => setMaterialsView(key)}
+          className={`flex-1 rounded-xl px-3 py-2.5 text-sm font-black transition ${
+            materialsView === key ? "bg-white text-slate-900 shadow" : "text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+
+    {materialsView === "grammar" && (
+      <GrammarWorksheets
+        level={selectedLevel as "A1" | "A2" | "B1"}
+        pkg={worksheetPkg(selectedLevel)}
+        levelAccess={activeAccessLevels.includes(selectedLevel)}
+        accessExpired={accessExpired}
+        onUpsell={(tier) => {
+          setUpsellPackage(tier);
+          setShowUpsell(true);
+        }}
+      />
+    )}
+
+    {materialsView === "lessons" && isFutureLiveCourseLevel && (
       <div className="mt-6 rounded-3xl border border-blue-200 bg-blue-50 p-5">
         <p className="text-xs font-black uppercase tracking-widest text-blue-700">
           Kurs sürecinde açılacak
@@ -8044,7 +8085,7 @@ if (!isPreviousThemeCompleted) {
     </div>
   </div>
 )}
-    {activeAccessLevels.includes(selectedLevel) &&
+    {materialsView === "lessons" && activeAccessLevels.includes(selectedLevel) &&
   !isFutureLiveCourseLevel &&
   pdfMaterials.length === 0 && (
       <div className="mt-6 rounded-3xl bg-slate-50 p-6 text-sm text-slate-500">
@@ -8052,7 +8093,7 @@ if (!isPreviousThemeCompleted) {
       </div>
     )}
 
-    {activeAccessLevels.includes(selectedLevel) &&
+    {materialsView === "lessons" && activeAccessLevels.includes(selectedLevel) &&
   !isFutureLiveCourseLevel &&
   pdfMaterials.length > 0 && (
   <div className="mt-6 grid gap-4 lg:grid-cols-2">

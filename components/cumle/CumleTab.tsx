@@ -6,6 +6,7 @@ import type { FinoProgressMap } from "@/lib/fino/progress";
 import { CUMLE_FREE_THEMES, CUMLE_LEVELS, cumleStations, type CumleLevel } from "@/lib/cumle";
 import { cumleNext, cumleThemes, isCumleUnlocked, themeNeedsPremium } from "@/lib/cumle/access";
 import CumleRunner from "./CumleRunner";
+import { canOpenWorksheet, worksheetTier, type WorksheetTier } from "@/lib/cumle/lessons";
 
 // Cümle Çalışması: A1–B2 sekmeleri, temalara ayrılmış duraklar (Fino ile Öğren yolu gibi).
 
@@ -20,6 +21,7 @@ export default function CumleTab({
   levelAccess,
   onUpsell,
   onLevelLocked,
+  worksheetPkg,
 }: {
   progress: FinoProgressMap;
   onComplete: (stationId: string, stars: number, score?: number) => void;
@@ -30,6 +32,8 @@ export default function CumleTab({
   levelAccess: Record<CumleLevel, boolean>;
   onUpsell?: () => void;
   onLevelLocked?: (level: CumleLevel) => void;
+  /** Gramer çalışma sayfaları için bu seviyedeki paket (starter / practice / master) */
+  worksheetPkg?: WorksheetTier;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [lockedAt, setLockedAt] = useState<{ id: string; msg: string; action?: "upsell" | "level" } | null>(null);
@@ -86,6 +90,9 @@ export default function CumleTab({
           themeTitle={`${level} · Tema ${open.theme.no}: ${open.theme.title}`}
           onClose={close}
           onFinish={(stars, score) => onComplete(open.id, stars, score)}
+          worksheetOpen={canOpenWorksheet(worksheetPkg, open.theme.no)}
+          worksheetTierLabel={worksheetTier(open.theme.no) === "master" ? "Zirve" : worksheetTier(open.theme.no) === "practice" ? "Gelişim" : "Başlangıç"}
+          onWorksheetLocked={onUpsell}
         />
       )}
 
