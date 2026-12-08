@@ -4053,12 +4053,11 @@ async function handleFreeStarterStart(level: Level) {
   const username = String(currentUser?.username || "").trim().toLowerCase();
   if (!username) return;
 
-  // Süresi dolan seviyede ücretsiz Başlangıç açılmaz — canlı kurs ve dijital öğrenci fark etmez
-  // (kullanıcı kararı, 9 Aralık 2026). Ücretsiz Başlangıç yalnızca erişimi hiç dolmamış seviye içindir.
-  if (expiredLevels.includes(level)) {
-    alert(`${level} erişim süren doldu. Devam etmek için bir paket seçebilirsin.`);
-    return;
-  }
+  // Süresi dolan seviyede ücretsiz Başlangıç yeniden açılabilir — canlı kurs ve dijital öğrenci
+  // fark etmez (kullanıcı kararı, 9 Aralık 2026). Her yenileme yeni bir Başlangıç siparişi açar;
+  // erişim o günden itibaren 3 ay sürer ve öğrenci bu sürede dijital Başlangıç haklarına sahiptir
+  // (canlı kurs / Gelişim içeriği açılmaz — bkz. paidExpiredLevels).
+  const isRenewal = expiredLevels.includes(level);
 
   const slug = `${level.toLowerCase()}-starter`;
 
@@ -4070,7 +4069,9 @@ async function handleFreeStarterStart(level: Level) {
     .in("status", ["completed", "active"])
     .limit(1);
 
-  if (!existing || existing.length === 0) {
+  // İlk açılışta aynı Başlangıç siparişi varsa tekrar açılmaz; süresi dolan seviyede
+  // eski sipariş olsa bile yeni bir sipariş (yeni 3 aylık dönem) açılır.
+  if (isRenewal || !existing || existing.length === 0) {
     const { error } = await supabase.from("orders").insert({
       username,
       product_slug: slug,
@@ -4086,7 +4087,11 @@ async function handleFreeStarterStart(level: Level) {
   }
 
   setPackagePicker(null);
-  alert(`${level} Başlangıç paketin açıldı! 🎉`);
+  alert(
+    isRenewal
+      ? `${level} Başlangıç paketin 90 gün daha uzatıldı! 🎉`
+      : `${level} Başlangıç paketin açıldı! 🎉`
+  );
   window.location.reload();
 }
 
@@ -9028,7 +9033,7 @@ if (!isPreviousThemeCompleted) {
     mode={packagePicker.mode}
     defaultLevel={packagePicker.level}
     levelPackages={levelPackages}
-    freeStartBlockedLevels={expiredLevels}
+    freeStartRenewLevels={expiredLevels}
     onFreeStart={handleFreeStarterStart}
     onClose={() => setPackagePicker(null)}
     onSelect={(slug) => {
