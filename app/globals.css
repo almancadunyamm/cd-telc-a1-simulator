@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Koyu tema yalnızca cihaz ayarına göre ve .ao-light içinde hiç uygulanmaz
+   (öğrenci paneli açık renkli; panelin içine yerleştirilen bölümler de açık kalır). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not(:where(.ao-light, .ao-light *)) {
+      @slot;
+    }
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }

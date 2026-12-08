@@ -1,5 +1,6 @@
 "use client";
-import { AO_PARTNER_MENU_KEY, AO_PARTNER_PUBLIC, PARTNER_PAGE } from "@/lib/ao-partner/config";
+import { AO_PARTNER_MENU_KEY, AO_PARTNER_PUBLIC } from "@/lib/ao-partner/config";
+import PartnerClient from "@/app/ao-partner/PartnerClient";
 import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import StudentDocumentCard from "@/components/dashboard/StudentDocumentCard";
@@ -4500,7 +4501,6 @@ if (!currentUser) {
       key={item.key}
       type="button"
       onClick={() => {
-  if (item.key === AO_PARTNER_MENU_KEY) { router.push(PARTNER_PAGE); return; }
   setActiveDashboardTab(item.key);
   // "Kelime Arenasında oyna" görevi sekmeye tıklamakla değil, bir tur oynanınca tamamlanır
 }}
@@ -4568,7 +4568,6 @@ if (!currentUser) {
           key={item.key}
           type="button"
           onClick={() => {
-  if (item.key === AO_PARTNER_MENU_KEY) { router.push(PARTNER_PAGE); return; }
   setActiveDashboardTab(item.key);
   // "Kelime Arenasında oyna" görevi sekmeye tıklamakla değil, bir tur oynanınca tamamlanır
 }}
@@ -4657,7 +4656,6 @@ if (!currentUser) {
             tabIndex={mobileMenuOpen ? 0 : -1}
             onClick={() => {
               setMobileMenuOpen(false);
-              if (item.key === AO_PARTNER_MENU_KEY) { router.push(PARTNER_PAGE); return; }
               setActiveDashboardTab(item.key);
               window.scrollTo({ top: 0 });
             }}
@@ -7270,6 +7268,11 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
       setShowUpsell(true);
     }}
   />
+)}
+{activeDashboardTab === AO_PARTNER_MENU_KEY && AO_PARTNER_PUBLIC && (
+  <section className="mb-8">
+    <PartnerClient embedded />
+  </section>
 )}
 {activeDashboardTab === "cumle" && (
   <CumleTab

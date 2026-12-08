@@ -20,7 +20,7 @@ function readLocalUser(): string | null {
   }
 }
 
-export default function PartnerClient({ showGateLogout }: { showGateLogout: boolean }) {
+export default function PartnerClient({ showGateLogout = false, embedded = false }: { showGateLogout?: boolean; embedded?: boolean }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   const load = useCallback(async () => {
@@ -68,7 +68,7 @@ export default function PartnerClient({ showGateLogout }: { showGateLogout: bool
   );
 
   if (state.kind === "member") {
-    return <PartnerView member={state.data} showGateLogout={showGateLogout} onPayout={onPayout} />;
+    return <PartnerView member={state.data} showGateLogout={showGateLogout} onPayout={onPayout} embedded={embedded} />;
   }
 
   const authSlot =
@@ -80,7 +80,7 @@ export default function PartnerClient({ showGateLogout }: { showGateLogout: bool
       <AuthBox localEmail={state.localEmail} onDone={load} />
     );
 
-  return <PartnerView member={null} authSlot={authSlot} showGateLogout={showGateLogout} panelLink={state.kind === "guest" && !!state.localEmail} />;
+  return <PartnerView member={null} authSlot={authSlot} showGateLogout={showGateLogout} panelLink={!embedded && state.kind === "guest" && !!state.localEmail} embedded={embedded} />;
 }
 
 function AuthBox({ localEmail, onDone }: { localEmail: string | null; onDone: () => void }) {

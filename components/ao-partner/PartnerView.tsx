@@ -88,9 +88,11 @@ type Props = {
   onPayout?: (fullName: string, iban: string) => Promise<{ ok: boolean; reason?: string }>;
   /** Üst çubukta "Panelime dön" (giriş yapmış öğrenci için). Varsayılan: üye verisi varsa. */
   panelLink?: boolean;
+  /** Öğrenci panelinin içinde sekme olarak: kendi üst çubuğu ve alt bilgisi yok, her zaman açık renk. */
+  embedded?: boolean;
 };
 
-export default function PartnerView({ member, authSlot, showGateLogout, onPayout, panelLink }: Props) {
+export default function PartnerView({ member, authSlot, showGateLogout, onPayout, panelLink, embedded = false }: Props) {
   const showPanelLink = panelLink ?? !!member;
   const referrals = useMemo(() => member?.referrals ?? [], [member]);
   const payouts = useMemo(() => member?.payouts ?? [], [member]);
@@ -104,8 +106,16 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F5F8FD] text-[#121D34] dark:bg-slate-950 dark:text-slate-100">
+    <div
+      className={
+        embedded
+          ? "ao-light overflow-x-clip text-[#121D34]"
+          : "min-h-screen overflow-x-clip bg-[#F5F8FD] text-[#121D34] dark:bg-slate-950 dark:text-slate-100"
+      }
+      data-role="ao-partner-view"
+    >
       {/* Üst bar */}
+      {!embedded && (
       <header className="border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:py-4">
           <a href="/" aria-label="Almanca Okulum ana sayfa" className="shrink-0 rounded-lg dark:bg-white dark:px-2 dark:py-1">
@@ -140,10 +150,11 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           </div>
         </div>
       </header>
+      )}
 
       {/* Tanıtım */}
-      <section className="border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center">
+      <section className={embedded ? "rounded-2xl border border-[#E3E9F5] bg-white shadow-sm" : "border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900"}>
+        <div className={`grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center ${embedded ? "p-5 sm:p-7" : "mx-auto max-w-6xl px-4 py-8 sm:py-12"}`}>
           <div className="min-w-0">
             <p className="text-sm font-bold uppercase tracking-wider text-[#224DE2] dark:text-blue-400">AO Partner · Tavsiye ve Kazanç Programı</p>
             <h1 className="mt-2 text-[28px] leading-tight min-[380px]:text-3xl sm:text-4xl" style={nunito}>
@@ -187,7 +198,14 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
       </section>
 
       {/* Bölüm menüsü */}
-      <nav aria-label="Bölümler" className="sticky top-0 z-30 border-b border-[#E3E9F5] bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+      <nav
+        aria-label="Bölümler"
+        className={
+          embedded
+            ? "mt-4 rounded-2xl border border-[#E3E9F5] bg-white"
+            : "sticky top-0 z-30 border-b border-[#E3E9F5] bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90"
+        }
+      >
         <div className="mx-auto max-w-6xl px-2 sm:px-4">
           <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {SECTIONS.filter((x) => member || ["genel-bakis", "hesaplayici", "sss"].includes(x.id)).map((x) => (
@@ -201,7 +219,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
         </div>
       </nav>
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-28 pt-6 sm:gap-6 sm:pb-16 sm:pt-8">
+      <main className={embedded ? "grid grid-cols-1 gap-5 pb-8 pt-4 sm:gap-6" : "mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-28 pt-6 sm:gap-6 sm:pb-16 sm:pt-8"}>
         {/* GENEL BAKIŞ (giriş yapılmamışsa giriş kutusu) */}
         {!member ? (
           <section id="genel-bakis" className={`${card} scroll-mt-16`} aria-label="Panelim">
@@ -470,9 +488,11 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
         </section>
       </main>
 
+      {!embedded && (
       <footer className="border-t border-[#E3E9F5] py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
         © {new Date().getFullYear()} Almanca Okulum · AO Partner
       </footer>
+      )}
 
       {requestOpen && (
         <RequestModal
