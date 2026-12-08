@@ -4696,27 +4696,7 @@ if (!currentUser) {
   </div>
 )}
 <div className={`relative w-full min-w-0 overflow-x-clip ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
-{/* Fino ile Öğren'de gösterilmez (kullanıcı isteği) */}
-{activeDashboardTab !== "home" && activeDashboardTab !== "fino" && activeDashboardTab !== "cumle" && (
-  <button
-    type="button"
-    onClick={() => {
-      const state = window.history.state || {};
-      if (state.dashboardTab) {
-        window.history.replaceState({ ...state, dashboardTab: undefined }, "");
-      }
-      setActiveDashboardTab("home");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }}
-    aria-label="Ana Sayfa"
-    className="absolute right-6 top-0 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur transition hover:text-slate-900 hover:ring-slate-300"
-  >
-    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5">
-      <path d="M10.7 2.3a1 1 0 0 0-1.4 0l-7 7A1 1 0 0 0 3 11h1v6a1 1 0 0 0 1 1h3v-4h4v4h3a1 1 0 0 0 1-1v-6h1a1 1 0 0 0 .7-1.7l-7-7Z" />
-    </svg>
-    Ana Sayfa
-  </button>
-)}
+{/* Sağ üstteki "Ana Sayfa" düğmesi kaldırıldı: sekmeler arası geçiş yandan açılan menüden (kullanıcı isteği) */}
 {/* Ders açıkken üstteki genel balon gösterilmez; Fino videonun altında çalışma sayfasını gösterir */}
 {activeDashboardTab !== "home" && activeDashboardTab !== "fino" && activeDashboardTab !== "cumle" && !(activeDashboardTab === "lessons" && selectedLesson) && SECTION_TIPS[activeDashboardTab] && (
   <MaskotTip
