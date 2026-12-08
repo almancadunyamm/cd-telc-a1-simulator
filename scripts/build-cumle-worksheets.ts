@@ -148,7 +148,7 @@ function html(lesson) {
 <div class="goals"><h3>BU DURAKTA ÖĞRENECEKLERİN</h3><ul>${lesson.goals.map((g) => `<li>${rich(g)}</li>`).join("")}</ul></div>
 ${lesson.sections.map((s) => `<h2>${esc(s.heading)}</h2>${s.blocks.map(block).join("")}`).join("")}
 <section class="ex"><h2>✏️ Alıştırmalar</h2>${exHtml}</section>
-<section class="key"><h2>✅ Cevap anahtarı</h2><p class="hint">Çeviri sorularında başka doğru söyleyişler de olabilir.${lesson.stationId.startsWith("a1") ? "" : " Präteritum yerine Perfekt de doğrudur."}</p>${keyHtml}
+<section class="key"><h2>✅ Cevap anahtarı</h2><p class="hint">Çeviri sorularında başka doğru söyleyişler de olabilir.${lesson.stationId.startsWith("b1") ? " Präteritum yerine Perfekt de doğrudur." : ""}</p>${keyHtml}
 <div class="next"><b>Hazırsın!</b> Şimdi panelde bu durağın kartlarına geç: Türkçe cümleyi gör, Almancasını söyle.</div></section>
 </body></html>`;
 }

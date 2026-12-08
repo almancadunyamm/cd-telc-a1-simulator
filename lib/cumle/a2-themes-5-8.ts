@@ -107,7 +107,7 @@ const t7 = theme("A2", 7, "Restoran ve davetler", [
       card("Parti saat yedide başlıyor. = Die Party fängt um sieben Uhr an.", "Kutlama bahçede olacak. = Die Feier ist im Garten.", "Lütfen cumaya kadar haber ver. = Bitte sag bis Freitag Bescheid."),
       card("Ona ne hediye etsek? = Was schenken wir ihr? ≈ Was schenken wir ihm? § Hediye alan kadınsa „ihr“, erkekse „ihm“.", "Ona bir kitap hediye edelim. = Schenken wir ihr ein Buch. ≈ Schenken wir ihm ein Buch. § Hediye alan kadınsa „ihr“, erkekse „ihm“.", "Hediyeyi birlikte alalım mı? = Kaufen wir das Geschenk zusammen?"),
       card("Bayramda bütün aile bir araya geliyor. = An Feiertagen kommt die ganze Familie zusammen.", "Yılbaşını arkadaşlarla kutluyoruz. = Silvester feiern wir mit Freunden.", "Ramazan Bayramı'nda akrabalarımızı ziyaret ediyoruz. = Am Zuckerfest besuchen wir unsere Verwandten."),
-      card("Parti çok güzeldi, çok eğlendik. = Die Party war super, wir hatten viel Spaß.", "Geç saate kadar dans ettik. = Wir haben bis spät in die Nacht getanzt.", "Çok güzel bir akşam için teşekkürler. = Danke für den schönen Abend."),
+      card("Parti çok güzeldi, çok eğlendik. = Die Party war super, wir hatten viel Spaß. ≈ Die Party ist super gewesen, wir haben viel Spaß gehabt.", "Geç saate kadar dans ettik. = Wir haben bis spät in die Nacht getanzt.", "Çok güzel bir akşam için teşekkürler. = Danke für den schönen Abend."),
     ]),
   s(7, 3, "👩‍🍳", "Yemek yapmak ve tarif", "zuerst · dann · Imperativ · man",
     "Tarif anlatırken „man“ ya da emir kipi: Zuerst schneidet man die Zwiebeln. / Schneide die Zwiebeln! Miktarlar: ein Esslöffel, eine Prise, 200 Gramm.",
