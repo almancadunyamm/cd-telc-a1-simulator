@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { B1_LESSONS } from "@/lib/cumle/lessons/b1";
+import { CUMLE_LESSONS } from "@/lib/cumle/lessons";
 import { CUMLE_THEMES } from "@/lib/cumle";
 
 const require = createRequire(__filename);
@@ -156,7 +156,9 @@ ${lesson.sections.map((s) => `<h2>${esc(s.heading)}</h2>${s.blocks.map(block).jo
 async function main() {
 const browser = await chromium.launch();
 const page = await browser.newPage();
-for (const lesson of B1_LESSONS) {
+const only = process.argv[2];
+for (const lesson of CUMLE_LESSONS) {
+  if (only && !lesson.stationId.startsWith(only)) continue;
   await page.setContent(html(lesson), { waitUntil: "load" });
   const file = path.join(outDir, `${lesson.stationId}.pdf`);
   await page.pdf({
