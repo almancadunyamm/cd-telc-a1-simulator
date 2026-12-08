@@ -40,8 +40,8 @@ export default function GrammarWorksheets({
         <p className="text-3xl" aria-hidden>
           🛠️
         </p>
-        <h3 className="mt-2 text-lg font-black text-slate-900">{level} gramer çalışma sayfaları yakında</h3>
-        <p className="mt-1 text-sm text-slate-600">Bu seviyenin konu anlatımları ve alıştırmaları hazırlanıyor.{readyLevels.length > 0 && ` Şimdilik ${readyLevels.join(" ve ")} çalışma sayfaları yayında.`}</p>
+        <h3 className="mt-2 text-lg font-black text-slate-900">{level} konu anlatımları yakında</h3>
+        <p className="mt-1 text-sm text-slate-600">Bu seviyenin konu anlatımları ve alıştırmaları hazırlanıyor.{readyLevels.length > 0 && ` Şimdilik ${readyLevels.join(" ve ")} konu anlatımları yayında.`}</p>
       </div>
     );
   }

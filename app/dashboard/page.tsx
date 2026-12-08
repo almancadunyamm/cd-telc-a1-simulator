@@ -7991,8 +7991,8 @@ if (!isPreviousThemeCompleted) {
 
     <div className="mt-5 flex gap-1 rounded-2xl bg-slate-100 p-1" role="tablist" aria-label="Materyal türü" data-role="materials-switch">
       {([
-        ["lessons", "📚 Ders materyalleri"],
-        ["grammar", "📘 Gramer çalışma sayfaları"],
+        ["lessons", "📝 Alıştırmalar"],
+        ["grammar", "📘 Konu anlatımları"],
       ] as const).map(([key, label]) => (
         <button
           key={key}
