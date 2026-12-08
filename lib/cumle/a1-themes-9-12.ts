@@ -112,14 +112,14 @@ const t11 = theme("A1", 11, "Dün ne yaptın?", [
   s(11, 3, "📜", "war ve hatte", "Wie war …? · Ich hatte …",
     "„sein“ ve „haben“ geçmişte genelde Präteritum kullanılır: ich war, du warst, er war · ich hatte, du hattest, er hatte.",
     [
-      card("Hafta sonun nasıldı? = Wie war dein Wochenende?", "Tatiliniz nasıldı? = Wie war Ihr Urlaub?", "Parti nasıldı? = Wie war die Party?"),
-      card("Çok güzeldi. = Es war sehr schön.", "Biraz sıkıcıydı. = Es war ein bisschen langweilig.", "Harikaydı! = Es war super!"),
-      card("Dün hastaydım. = Gestern war ich krank.", "Geçen hafta Hamburg'daydım. = Letzte Woche war ich in Hamburg.", "Dün evde değildim. = Gestern war ich nicht zu Hause."),
-      card("Neredeydin? = Wo warst du?", "Dün neredeydiniz? = Wo waren Sie gestern?", "Çocuklar neredeydi? = Wo waren die Kinder?"),
-      card("Zamanım yoktu. = Ich hatte keine Zeit.", "Çok işim vardı. = Ich hatte viel Arbeit.", "Ateşim vardı. = Ich hatte Fieber."),
-      card("Doğum gününü kutladın mı? = Hast du deinen Geburtstag gefeiert?", "Doğum günümde çok misafirim vardı. = An meinem Geburtstag hatte ich viele Gäste.", "Çok güzel bir gündü. = Das war ein sehr schöner Tag."),
-      card("Hava çok güzeldi. = Das Wetter war sehr schön.", "Çok soğuktu. = Es war sehr kalt.", "Otel çok pahalıydı. = Das Hotel war sehr teuer."),
-      card("Çocukken bir köpeğim vardı. = Als Kind hatte ich einen Hund.", "Çocukken çok utangaçtım. = Als Kind war ich sehr schüchtern.", "Eskiden arabam yoktu. = Früher hatte ich kein Auto."),
+      card("Hafta sonun nasıldı? = Wie war dein Wochenende? ≈ Wie ist dein Wochenende gewesen?", "Tatiliniz nasıldı? = Wie war Ihr Urlaub? ≈ Wie ist Ihr Urlaub gewesen?", "Parti nasıldı? = Wie war die Party? ≈ Wie ist die Party gewesen?"),
+      card("Çok güzeldi. = Es war sehr schön. ≈ Es ist sehr schön gewesen.", "Biraz sıkıcıydı. = Es war ein bisschen langweilig. ≈ Es ist ein bisschen langweilig gewesen.", "Harikaydı! = Es war super! ≈ Es ist super gewesen!"),
+      card("Dün hastaydım. = Gestern war ich krank. ≈ Gestern bin ich krank gewesen.", "Geçen hafta Hamburg'daydım. = Letzte Woche war ich in Hamburg. ≈ Letzte Woche bin ich in Hamburg gewesen.", "Dün evde değildim. = Gestern war ich nicht zu Hause. ≈ Gestern bin ich nicht zu Hause gewesen."),
+      card("Neredeydin? = Wo warst du? ≈ Wo bist du gewesen?", "Dün neredeydiniz? = Wo waren Sie gestern? ≈ Wo sind Sie gestern gewesen?", "Çocuklar neredeydi? = Wo waren die Kinder? ≈ Wo sind die Kinder gewesen?"),
+      card("Zamanım yoktu. = Ich hatte keine Zeit. ≈ Ich habe keine Zeit gehabt.", "Çok işim vardı. = Ich hatte viel Arbeit. ≈ Ich habe viel Arbeit gehabt.", "Ateşim vardı. = Ich hatte Fieber. ≈ Ich habe Fieber gehabt."),
+      card("Doğum gününü kutladın mı? = Hast du deinen Geburtstag gefeiert?", "Doğum günümde çok misafirim vardı. = An meinem Geburtstag hatte ich viele Gäste. ≈ An meinem Geburtstag habe ich viele Gäste gehabt.", "Çok güzel bir gündü. = Das war ein sehr schöner Tag. ≈ Das ist ein sehr schöner Tag gewesen."),
+      card("Hava çok güzeldi. = Das Wetter war sehr schön. ≈ Das Wetter ist sehr schön gewesen.", "Çok soğuktu. = Es war sehr kalt. ≈ Es ist sehr kalt gewesen.", "Otel çok pahalıydı. = Das Hotel war sehr teuer. ≈ Das Hotel ist sehr teuer gewesen."),
+      card("Çocukken bir köpeğim vardı. = Als Kind hatte ich einen Hund. ≈ Als Kind habe ich einen Hund gehabt.", "Çocukken çok utangaçtım. = Als Kind war ich sehr schüchtern. ≈ Als Kind bin ich sehr schüchtern gewesen.", "Eskiden arabam yoktu. = Früher hatte ich kein Auto. ≈ Früher habe ich kein Auto gehabt."),
     ]),
 ]);
 

@@ -28,6 +28,7 @@ export default function GrammarWorksheets({
   onUpsell: (tier: WorksheetTier) => void;
 }) {
   const lessons = useMemo(() => lessonsForLevel(level), [level]);
+  const readyLevels = (["A1", "A2", "B1"] as const).filter((lv) => lessonsForLevel(lv).length > 0);
   const themes = useMemo(() => cumleThemes(level), [level]);
   const [openTheme, setOpenTheme] = useState<number | null>(null);
   const have = new Set(lessons.map((l) => l.stationId));
@@ -40,7 +41,7 @@ export default function GrammarWorksheets({
           🛠️
         </p>
         <h3 className="mt-2 text-lg font-black text-slate-900">{level} gramer çalışma sayfaları yakında</h3>
-        <p className="mt-1 text-sm text-slate-600">Bu seviyenin konu anlatımları ve alıştırmaları hazırlanıyor. Şimdilik B1 çalışma sayfaları yayında.</p>
+        <p className="mt-1 text-sm text-slate-600">Bu seviyenin konu anlatımları ve alıştırmaları hazırlanıyor.{readyLevels.length > 0 && ` Şimdilik ${readyLevels.join(" ve ")} çalışma sayfaları yayında.`}</p>
       </div>
     );
   }
