@@ -189,8 +189,11 @@ export default function PackagePickerModal({
   levelPackages,
   onSelect,
   onFreeStart,
+  freeStartBlockedLevels = [],
   onClose,
 }: {
+  // Erişim süresi dolan seviyeler: bu seviyelerde ücretsiz Başlangıç açılamaz
+  freeStartBlockedLevels?: Level[];
   // "choose": önce "Dijital paketle aç" / "Canlı kursu incele" seçimi sorulur
   mode: "digital" | "live" | "choose";
   defaultLevel: Level;
@@ -338,9 +341,15 @@ export default function PackagePickerModal({
                 cta={
                   ownsAtLeast(starterLevel, "starter")
                     ? ownedLabel(starterLevel, "starter")
+                    : freeStartBlockedLevels.includes(starterLevel)
+                    ? "Süren doldu"
                     : "Ücretsiz Başla"
                 }
-                disabled={ownsAtLeast(starterLevel, "starter") || !onFreeStart}
+                disabled={
+                  ownsAtLeast(starterLevel, "starter") ||
+                  freeStartBlockedLevels.includes(starterLevel) ||
+                  !onFreeStart
+                }
                 onSelect={() => onFreeStart?.(starterLevel)}
               />
               <PlanCard

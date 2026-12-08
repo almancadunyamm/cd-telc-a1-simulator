@@ -4012,6 +4012,14 @@ const activeMenuItem = mobileMenuItems.find((m) => m.key === activeDashboardTab)
 async function handleFreeStarterStart(level: Level) {
   const username = String(currentUser?.username || "").trim().toLowerCase();
   if (!username) return;
+
+  // Süresi dolan seviyede ücretsiz Başlangıç açılmaz — canlı kurs ve dijital öğrenci fark etmez
+  // (kullanıcı kararı, 9 Aralık 2026). Ücretsiz Başlangıç yalnızca erişimi hiç dolmamış seviye içindir.
+  if (expiredLevels.includes(level)) {
+    alert(`${level} erişim süren doldu. Devam etmek için bir paket seçebilirsin.`);
+    return;
+  }
+
   const slug = `${level.toLowerCase()}-starter`;
 
   const { data: existing } = await supabase
@@ -8980,6 +8988,7 @@ if (!isPreviousThemeCompleted) {
     mode={packagePicker.mode}
     defaultLevel={packagePicker.level}
     levelPackages={levelPackages}
+    freeStartBlockedLevels={expiredLevels}
     onFreeStart={handleFreeStarterStart}
     onClose={() => setPackagePicker(null)}
     onSelect={(slug) => {
