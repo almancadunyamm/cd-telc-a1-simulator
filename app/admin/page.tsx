@@ -15,11 +15,16 @@ type Overview = {
   examRequests: number | null;
 };
 
+type OnlinePerson = { username: string; name: string | null; lastSeen: string; className: string | null; live: boolean };
 type OnlineStats = {
   digital: number;
   live: number;
   todayTotal: number;
+  digitalList: OnlinePerson[];
+  liveList: OnlinePerson[];
+  todayList: OnlinePerson[];
 };
+type ListKind = "digital" | "live" | "today";
 
 // Bir öğrenci "online" sayılır, eğer son 3 dakika içinde panelden ping
 // göndermişse (bkz. dashboard/page.tsx içindeki heartbeat). Bu eşik,
@@ -47,6 +52,7 @@ export default function AdminHomePage() {
   // Bugün hiç aktivite kaydı yoksa: öğrenci panelinden kayıt yazılamıyor olabilir
   const [noActivityToday, setNoActivityToday] = useState(false);
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [openList, setOpenList] = useState<ListKind | null>(null);
 
   useEffect(() => {
     const raw = localStorage.getItem("mock_logged_user");
@@ -69,62 +75,95 @@ export default function AdminHomePage() {
     let cancelled = false;
 
     async function loadOnlineStats() {
-      const onlineThresholdIso = new Date(Date.now() - ONLINE_THRESHOLD_MS).toISOString();
+      const onlineThresholdMs = Date.now() - ONLINE_THRESHOLD_MS;
       const todayStartIso = getTodayStartIsoForTurkey();
 
-      const [{ data: onlinePings, error: onlineError }, { data: todayPings, error: todayError }] =
-        await Promise.all([
-          supabase.from("user_activity_ping").select("username").gte("seen_at", onlineThresholdIso),
-          supabase.from("user_activity_ping").select("username").gte("seen_at", todayStartIso),
-        ]);
+      // Bugünün bütün ping'leri: hem "şu an online" hem "bugün kullanan" buradan çıkar
+      // Panel ~90 sn'de bir kayıt yazdığı için gün içinde binlerce satır olabilir:
+      // Supabase tek sorguda en fazla 1000 satır verir, bu yüzden sayfa sayfa okunur.
+      const todayPings: { username: string; seen_at: string }[] = [];
+      let todayError: { message?: string } | null = null;
+      for (let page = 0; page < 30; page++) {
+        const { data, error } = await supabase
+          .from("user_activity_ping")
+          .select("username, seen_at")
+          .gte("seen_at", todayStartIso)
+          .order("seen_at", { ascending: false })
+          .range(page * 1000, page * 1000 + 999);
+        if (error) {
+          todayError = error;
+          break;
+        }
+        todayPings.push(...((data || []) as any[]));
+        if (!data || data.length < 1000) break;
+      }
 
       if (cancelled) return;
 
-      if (onlineError || todayError) {
+      if (todayError) {
         // Tablo yok ya da okuma izni yok
         setStatsError(true);
-        setStatsErrorDetail(String((onlineError || todayError)?.message || ""));
+        setStatsErrorDetail(String(todayError.message || ""));
         return;
       }
 
       setStatsErrorDetail("");
-      setNoActivityToday((todayPings || []).length === 0);
+      setNoActivityToday(todayPings.length === 0);
 
-      const onlineUsernames = Array.from(new Set((onlinePings || []).map((p: any) => p.username)));
-      const todayUsernames = new Set((todayPings || []).map((p: any) => p.username));
+      // Kişi başına en son görülme
+      const lastSeen = new Map<string, string>();
+      for (const p of todayPings) {
+        const prev = lastSeen.get(p.username);
+        if (!prev || String(p.seen_at) > prev) lastSeen.set(p.username, String(p.seen_at));
+      }
+      const todayUsernames = Array.from(lastSeen.keys());
 
-      if (onlineUsernames.length === 0) {
-        setOnlineStats({ digital: 0, live: 0, todayTotal: todayUsernames.size });
+      if (todayUsernames.length === 0) {
+        setOnlineStats({ digital: 0, live: 0, todayTotal: 0, digitalList: [], liveList: [], todayList: [] });
         setStatsError(false);
         return;
       }
 
-      const [{ data: accessRows }, { data: classRows }] = await Promise.all([
+      const [{ data: accessRows }, { data: classRows }, { data: userRows }] = await Promise.all([
         supabase
           .from("student_class_access")
           .select("username, main_class_id, extra_class_access")
-          .in("username", onlineUsernames),
-        supabase.from("classes").select("id, class_type"),
+          .in("username", todayUsernames),
+        supabase.from("classes").select("id, class_type, name"),
+        supabase.from("users").select("email, name").in("email", todayUsernames),
       ]);
 
       if (cancelled) return;
 
-      const liveClassIds = new Set(
-        (classRows || []).filter((c: any) => c.class_type === "live").map((c: any) => c.id)
-      );
+      const classById = new Map<string, any>((classRows || []).map((c: any) => [c.id, c]));
+      const nameByEmail = new Map<string, string>((userRows || []).map((u: any) => [u.email, u.name]));
 
-      let live = 0;
-      let digital = 0;
-
-      for (const username of onlineUsernames) {
+      const people: OnlinePerson[] = todayUsernames.map((username) => {
         const access = (accessRows || []).find((a: any) => a.username === username);
-        const classIds = access ? [access.main_class_id, ...(access.extra_class_access || [])] : [];
-        const isLive = classIds.some((id: string) => liveClassIds.has(id));
-        if (isLive) live++;
-        else digital++;
-      }
+        const classIds: string[] = access ? [access.main_class_id, ...(access.extra_class_access || [])].filter(Boolean) : [];
+        const liveClass = classIds.map((id) => classById.get(id)).find((c) => c?.class_type === "live");
+        return {
+          username,
+          name: nameByEmail.get(username) || null,
+          lastSeen: lastSeen.get(username)!,
+          className: liveClass?.name || null,
+          live: !!liveClass,
+        };
+      });
+      people.sort((x, y) => (x.lastSeen < y.lastSeen ? 1 : -1));
 
-      setOnlineStats({ digital, live, todayTotal: todayUsernames.size });
+      const online = people.filter((p) => new Date(p.lastSeen).getTime() >= onlineThresholdMs);
+      const liveList = online.filter((p) => p.live);
+      const digitalList = online.filter((p) => !p.live);
+
+      setOnlineStats({
+        digital: digitalList.length,
+        live: liveList.length,
+        todayTotal: people.length,
+        digitalList,
+        liveList,
+        todayList: people,
+      });
       setStatsError(false);
     }
 
@@ -241,32 +280,35 @@ export default function AdminHomePage() {
           <OverviewCard label="Son 7 günde ücretli satış" value={n(overview?.sales7d)} href="/admin/activate-orders" />
         </div>
 
-        {/* CANLI SAYAÇ */}
+        {/* CANLI SAYAÇ (sayıya tıklayınca kişiler) */}
         <div className="mb-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-              <p className="text-xs font-black uppercase tracking-wider text-slate-500">Şu An Online · Dijital</p>
-            </div>
-            <p className="mt-2 text-3xl font-black text-slate-900">
-              {statsError ? "—" : onlineStats === null ? "…" : onlineStats.digital}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-              <p className="text-xs font-black uppercase tracking-wider text-slate-500">Şu An Online · Canlı Kurs</p>
-            </div>
-            <p className="mt-2 text-3xl font-black text-slate-900">
-              {statsError ? "—" : onlineStats === null ? "…" : onlineStats.live}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
-            <p className="text-xs font-black uppercase tracking-wider text-blue-700">Bugün Toplam Kullanan</p>
-            <p className="mt-2 text-3xl font-black text-slate-900">
-              {statsError ? "—" : onlineStats === null ? "…" : onlineStats.todayTotal}
-            </p>
-          </div>
+          {([
+            { kind: "digital" as const, label: "Şu An Online · Dijital", value: onlineStats?.digital, live: true },
+            { kind: "live" as const, label: "Şu An Online · Canlı Kurs", value: onlineStats?.live, live: true },
+            { kind: "today" as const, label: "Bugün Toplam Kullanan", value: onlineStats?.todayTotal, live: false },
+          ]).map((c) => (
+            <button
+              key={c.kind}
+              type="button"
+              data-role={`online-${c.kind}`}
+              disabled={statsError || onlineStats === null}
+              onClick={() => setOpenList(c.kind)}
+              className={`rounded-2xl border p-5 text-left shadow-sm transition-colors disabled:cursor-default ${
+                c.live ? "border-slate-200 bg-white hover:border-emerald-300" : "border-blue-200 bg-blue-50 hover:border-blue-400"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {c.live && <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />}
+                <p className={`text-xs font-black uppercase tracking-wider ${c.live ? "text-slate-500" : "text-blue-700"}`}>{c.label}</p>
+              </div>
+              <p className="mt-2 text-3xl font-black text-slate-900">
+                {statsError ? "—" : onlineStats === null ? "…" : c.value}
+              </p>
+              {!statsError && onlineStats !== null && (
+                <p className="mt-1 text-xs font-semibold text-slate-500">Kişileri görmek için tıkla →</p>
+              )}
+            </button>
+          ))}
         </div>
         {statsError && (
           <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
@@ -335,7 +377,85 @@ export default function AdminHomePage() {
         </div>
 
       </div>
+
+      {openList && onlineStats && (
+        <OnlineListModal
+          kind={openList}
+          people={openList === "digital" ? onlineStats.digitalList : openList === "live" ? onlineStats.liveList : onlineStats.todayList}
+          onClose={() => setOpenList(null)}
+        />
+      )}
     </main>
+  );
+}
+
+function agoText(iso: string): string {
+  const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (sec < 60) return "şimdi";
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min} dk önce`;
+  return new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function OnlineListModal({ kind, people, onClose }: { kind: ListKind; people: OnlinePerson[]; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const title = kind === "digital" ? "Şu an online · Dijital" : kind === "live" ? "Şu an online · Canlı Kurs" : "Bugün paneli kullananlar";
+  return (
+    <div className="fixed inset-0 z-[10002] flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        data-role="online-list"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[85vh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:max-w-lg sm:rounded-2xl"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div>
+            <p className="text-lg font-black text-slate-900">{title}</p>
+            <p className="text-xs text-slate-500">
+              {`${people.length} kişi · ${kind === "today" ? "Türkiye saatiyle bugün" : "son 3 dakikada panelde"} · liste 20 sn'de bir yenilenir`}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Kapat" className="rounded-lg px-2 py-1 text-lg text-slate-500 hover:bg-slate-100">✕</button>
+        </div>
+        <div className="overflow-y-auto px-2 py-2">
+          {people.length === 0 ? (
+            <p className="px-3 py-6 text-center text-sm text-slate-500">Şu anda kimse yok.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {people.map((p) => (
+                <li key={p.username} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-900">{p.name || p.username}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {p.name ? p.username : ""}
+                      {kind === "today" && (
+                        <span className={`${p.name ? "ml-1.5" : ""} rounded-full px-1.5 py-0.5 text-[10px] font-bold ${p.live ? "bg-violet-100 text-violet-700" : "bg-slate-100 text-slate-600"}`}>
+                          {p.live ? "Canlı kurs" : "Dijital"}
+                        </span>
+                      )}
+                      {p.className && <span className="ml-1.5">· {p.className}</span>}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs font-semibold text-slate-500">{agoText(p.lastSeen)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
