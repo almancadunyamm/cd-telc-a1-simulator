@@ -4588,7 +4588,7 @@ if (!currentUser) {
 </div>
 )}
 {MOBILE_MENU_STYLE === "drawer" && (
-  <div className="mb-4 lg:hidden" data-role="mobile-menu">
+  <div className="lg:hidden" data-role="mobile-menu">
     {/* Üst çubuk: ☰ düğmesi + bulunulan bölüm */}
     <div className="flex items-center gap-3 rounded-2xl bg-white px-3 py-2.5 shadow">
       <button
@@ -4695,12 +4695,13 @@ if (!currentUser) {
       )}
   </div>
 )}
-<div className={`relative w-full min-w-0 overflow-x-clip ${activeDashboardTab !== "home" ? "pt-4" : ""}`}>
+<div className="relative w-full min-w-0 overflow-x-clip">
 {/* Sağ üstteki "Ana Sayfa" düğmesi kaldırıldı: sekmeler arası geçiş yandan açılan menüden (kullanıcı isteği) */}
 {/* Ders açıkken üstteki genel balon gösterilmez; Fino videonun altında çalışma sayfasını gösterir */}
 {activeDashboardTab !== "home" && activeDashboardTab !== "fino" && activeDashboardTab !== "cumle" && !(activeDashboardTab === "lessons" && selectedLesson) && SECTION_TIPS[activeDashboardTab] && (
   <MaskotTip
     key={activeDashboardTab}
+    className="mb-5"
     greeting={welcomeFirstName ? `Hallo, ${welcomeFirstName}! 👋` : "Hallo! 👋"}
     message={
       activeDashboardTab === "lessons" && !selectedLesson
