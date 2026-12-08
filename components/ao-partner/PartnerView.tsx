@@ -210,7 +210,15 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {SECTIONS.filter((x) => member || ["genel-bakis", "hesaplayici", "sss"].includes(x.id)).map((x) => (
               <li key={x.id} className="shrink-0">
-                <a href={`#${x.id}`} className="block whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-[#F5F8FD] hover:text-[#224DE2] dark:text-slate-300 dark:hover:bg-slate-800">
+                <a
+                  href={`#${x.id}`}
+                  onClick={(e) => {
+                    // Adres çubuğuna #… yazılmaz: panelde bu "geri" sayılıp ana sayfaya dönülüyordu
+                    e.preventDefault();
+                    document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  data-role={`section-link-${x.id}`}
+                  className="block whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-[#F5F8FD] hover:text-[#224DE2] dark:text-slate-300 dark:hover:bg-slate-800">
                   {x.label}
                 </a>
               </li>
