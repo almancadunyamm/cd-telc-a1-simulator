@@ -189,8 +189,11 @@ export default function PackagePickerModal({
   levelPackages,
   onSelect,
   onFreeStart,
+  freeStartRenewLevels = [],
   onClose,
 }: {
+  // Erişim süresi dolan seviyeler: ücretsiz Başlangıç burada 3 ay daha uzatılabilir
+  freeStartRenewLevels?: Level[];
   // "choose": önce "Dijital paketle aç" / "Canlı kursu incele" seçimi sorulur
   mode: "digital" | "live" | "choose";
   defaultLevel: Level;
@@ -338,6 +341,8 @@ export default function PackagePickerModal({
                 cta={
                   ownsAtLeast(starterLevel, "starter")
                     ? ownedLabel(starterLevel, "starter")
+                    : freeStartRenewLevels.includes(starterLevel)
+                    ? "Ücretsiz 90 Gün Uzat"
                     : "Ücretsiz Başla"
                 }
                 disabled={ownsAtLeast(starterLevel, "starter") || !onFreeStart}
