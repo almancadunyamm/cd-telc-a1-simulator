@@ -80,6 +80,12 @@ const words = (x: string) =>
     .split(/\s+/)
     .filter((w) => w.length > 1);
 
+const AUX = new Set(["habe", "hast", "hat", "haben", "habt", "bin", "bist", "ist", "sind", "seid"]);
+/** Kelime grubunda Perfekt yapısı (haben/sein + Partizip II) var mı? */
+function isPerfekt(ws: string[]): boolean {
+  return ws.some((w) => AUX.has(w)) && ws.some((w) => (/^ge\w{2,}(t|en)$/.test(w) && w !== "gegen") || /\w{3,}iert$/.test(w));
+}
+
 /** Bir alternatifin ana cevaba göre ne olduğunu kısaca söyler */
 export function altLabel(main: string, alt: string): string {
   const m = words(main),
@@ -87,6 +93,8 @@ export function altLabel(main: string, alt: string): string {
   if ([...a].sort().join(" ") === [...m].sort().join(" ")) return "farklı kelime sırası";
   const onlyA = a.filter((w) => !m.includes(w));
   const onlyM = m.filter((w) => !a.includes(w));
+  if (isPerfekt(onlyA) && !isPerfekt(onlyM)) return "Perfekt hâli";
+  if (isPerfekt(onlyM) && !isPerfekt(onlyA)) return "Präteritum hâli";
   if (onlyA.length === 0) return "kısa söyleyiş";
   const genderish = (w: string, others: string[]) =>
     GENDER_WORDS.has(w) ||
