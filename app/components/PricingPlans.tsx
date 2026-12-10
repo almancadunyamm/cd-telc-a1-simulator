@@ -1,7 +1,8 @@
 "use client";
 
 // Dijital paket kartları (Başlangıç ücretsiz, Gelişim, Zirve). /digital-simulation ve /fiyatlar kullanır.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getPricedProduct } from "@/lib/billing/pricing";
 import { getDigitalPackageFeatures } from "@/lib/billing/package-features";
 import { MASKOT } from "@/lib/maskot";
 
@@ -10,6 +11,15 @@ export const PLAN_PRICES = { practice: "₺1.890", master: "₺2.490" };
 
 export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
   const [starterLevel, setStarterLevel] = useState<"A1" | "A2" | "B1">("A1");
+  // Süreli Gelişim kampanyası (lib/billing/campaign.ts). Sunucu/istemci saat farkı olmasın diye istemcide hesaplanır.
+  const [gelisimDeal, setGelisimDeal] = useState<{ now: string; old: string; percent: number } | null>(null);
+  useEffect(() => {
+    const p = getPricedProduct("a1-practice");
+    if (p?.listAmountKurus) {
+      const tl = (k: number) => `₺${(k / 100).toLocaleString("tr-TR")}`;
+      setGelisimDeal({ now: tl(p.amountKurus), old: tl(p.listAmountKurus), percent: p.campaignPercent ?? 0 });
+    }
+  }, []);
   const [practiceLevel, setPracticeLevel] = useState<"A1" | "A2" | "B1">("A1");
   const [masterLevel, setMasterLevel] = useState<"A1" | "A2" | "B1">("A1");
   return (
@@ -94,12 +104,18 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
 
           <h3 className="mt-4 text-3xl font-black">{plan.name}</h3>
 
+          {plan.name === "Gelişim" && gelisimDeal && (
+            <p className="mt-5 flex items-center gap-2 text-base font-black">
+              <span className={`line-through ${plan.highlight ? "text-white/60" : "text-slate-400"}`}>{gelisimDeal.old}</span>
+              <span className="rounded-full bg-red-500 px-2.5 py-0.5 text-xs text-white">%{gelisimDeal.percent} indirim</span>
+            </p>
+          )}
           <p
-            className={`mt-5 text-5xl font-black ${
+            className={`${plan.name === "Gelişim" && gelisimDeal ? "mt-1" : "mt-5"} text-5xl font-black ${
               plan.highlight ? "text-white" : "text-blue-700"
             }`}
           >
-            {plan.price}
+            {plan.name === "Gelişim" && gelisimDeal ? gelisimDeal.now : plan.price}
           </p>
 
           {plan.name === "Başlangıç" ? (

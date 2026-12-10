@@ -4,10 +4,16 @@
 //
 // amountKurus: TL * 100 (PayTR kuruş cinsinden tutar bekliyor)
 
+import { applyCampaign, campaignFor } from "./campaign";
+
 export type PricedProduct = {
   slug: string;
   label: string;
   amountKurus: number; // 0 = ücretsiz, ödeme akışına hiç girmez
+  /** Kampanya varsa indirimsiz liste fiyatı (kuruş) */
+  listAmountKurus?: number;
+  campaignId?: string;
+  campaignPercent?: number;
 };
 
 const TL = (lira: number) => Math.round(lira * 100);
@@ -47,8 +53,23 @@ export const PRICING_CATALOG: Record<string, PricedProduct> = {
   "ozel-test-100": { slug: "ozel-test-100", label: "Test Ödemesi", amountKurus: TL(100) },
 };
 
-export function getPricedProduct(slug: string): PricedProduct | null {
-  return PRICING_CATALOG[slug] || null;
+/**
+ * Ürünün verilen andaki gerçek fiyatı (süreli kampanyalar dahil, bkz. campaign.ts).
+ * `at` verilmezse şu an. Komisyon gibi geçmiş hesaplarda sipariş tarihi verilir.
+ */
+export function getPricedProduct(slug: string, at: Date = new Date()): PricedProduct | null {
+  const base = PRICING_CATALOG[slug];
+  if (!base) return null;
+  const c = campaignFor(slug, at);
+  if (!c) return base;
+  return {
+    ...base,
+    label: `${base.label} – %${c.percent} kampanya`,
+    amountKurus: applyCampaign(base.amountKurus, c),
+    listAmountKurus: base.amountKurus,
+    campaignId: c.id,
+    campaignPercent: c.percent,
+  };
 }
 
 export function isFreeProduct(slug: string): boolean {

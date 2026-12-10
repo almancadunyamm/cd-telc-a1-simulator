@@ -138,7 +138,8 @@ export async function syncCommissions(referrerEmail: string) {
       (o: any) => o.username === ref.referred_email && orderIsValid(o) && String(o.created_at) >= String(ref.created_at).slice(0, 10)
     );
     if (!first) continue;
-    const product = getPricedProduct(first.product_slug);
+    // Satış tutarı sipariş anındaki fiyattır (kampanya dönemindeki indirimli fiyat dahil)
+    const product = getPricedProduct(first.product_slug, new Date(first.created_at));
     if (!product || product.amountKurus <= 0) continue;
     const sale = Math.round(product.amountKurus / 100);
     const rate = rateAt(new Date(first.created_at).toISOString());

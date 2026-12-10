@@ -21,6 +21,13 @@ function formatPrice(slug: string) {
   return `₺${(product.amountKurus / 100).toLocaleString("tr-TR")}`;
 }
 
+/** Süreli kampanya varsa indirimsiz fiyat ve oran (₺1.890 · %50) */
+function formatOldPrice(slug: string) {
+  const product = getPricedProduct(slug);
+  if (!product?.listAmountKurus) return undefined;
+  return { old: `₺${(product.listAmountKurus / 100).toLocaleString("tr-TR")}`, percent: product.campaignPercent ?? 0 };
+}
+
 function LevelToggle<T extends string>({
   options,
   value,
@@ -58,6 +65,7 @@ function PlanCard({
   label,
   name,
   price,
+  oldPrice,
   subtitle,
   features,
   highlight,
@@ -70,6 +78,7 @@ function PlanCard({
   label: string;
   name: string;
   price: string;
+  oldPrice?: { old: string; percent: number };
   subtitle?: string;
   features: (string | PackageFeature)[];
   highlight?: boolean;
@@ -111,7 +120,13 @@ function PlanCard({
         {label}
       </p>
       <h3 className="mt-3 text-2xl font-black">{name}</h3>
-      <p className={`mt-3 text-4xl font-black ${highlight ? "text-white" : "text-orange-500"}`}>
+      {oldPrice && (
+        <p className="mt-3 flex items-center gap-2 text-sm font-black">
+          <span className={`line-through ${highlight ? "text-white/60" : "text-slate-400"}`}>{oldPrice.old}</span>
+          <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">%{oldPrice.percent} indirim</span>
+        </p>
+      )}
+      <p className={`${oldPrice ? "mt-1" : "mt-3"} text-4xl font-black ${highlight ? "text-white" : "text-orange-500"}`}>
         {price}
       </p>
       {mascot ? (
@@ -352,6 +367,7 @@ export default function PackagePickerModal({
                 label={`${practiceLevel} Gelişim`}
                 name="Gelişim"
                 price={formatPrice(`${practiceLevel.toLowerCase()}-practice`)}
+                oldPrice={formatOldPrice(`${practiceLevel.toLowerCase()}-practice`)}
                 subtitle={DIGITAL_TIER_SUBTITLE.practice}
                 highlight
                 toggle={

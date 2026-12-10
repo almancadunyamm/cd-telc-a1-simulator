@@ -85,6 +85,7 @@ import {
   SPEAKING_TASKS_PER_STEP,
 } from "@/app/data/speaking_patterns";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
+import CampaignPopup from "@/components/CampaignPopup";
 import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
 import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
@@ -1073,6 +1074,8 @@ const getWeekIndex = () => {
   const [dbPendingOrders, setDbPendingOrders] = useState<any[]>([]);
   const [dashboardDataLoaded, setDashboardDataLoaded] = useState(false);
   const [dbActiveOrders, setDbActiveOrders] = useState<any[]>([]);
+  // Siparişler yüklendi mi (kampanya penceresi paket bilgisi gelmeden karar vermesin)
+  const [ordersReady, setOrdersReady] = useState(false);
   // Hesabın kayıt tarihi (siparişi olmayan öğrencide erişim süresi buradan sayılır)
   const [userRegisteredAt, setUserRegisteredAt] = useState<string | null>(null);
   const [classes, setClasses] = useState<AdminClass[]>([]);
@@ -2096,6 +2099,7 @@ if (!activeStudent || activeStudent.is_active !== true) {
     .in("status", ["pending_payment", "paid_waiting_activation", "completed"])
     .order("created_at", { ascending: false });
     setDbActiveOrders(activeOrdersFromDb || []);
+    setOrdersReady(true);
 
   const latestLiveOrder = activeOrdersFromDb?.find((order: any) =>
     String(order.product_slug || "").includes("live")
@@ -9018,6 +9022,14 @@ if (!isPreviousThemeCompleted) {
 </div>
 </div>
 </div>
+{/* Duyurular aktif öğrencilere de gösterilsin (önceden sadece süresi dolanlara çıkıyordu) */}
+<AnnouncementPopup userEmail={currentUser?.username || ""} />
+{ordersReady && <CampaignPopup
+  userEmail={currentUser?.username || ""}
+  levelPackages={levelPackages}
+  defaultLevel={selectedLevel}
+  onBuy={(slug) => openPaytrCheckout(slug)}
+/>}
 <PaytrCheckoutModal
   open={!!paytrCheckoutSlug}
   slug={paytrCheckoutSlug}
