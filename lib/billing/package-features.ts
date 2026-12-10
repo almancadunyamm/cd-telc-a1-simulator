@@ -22,7 +22,7 @@ export type PackageFeature = {
 };
 
 // Ustalık testi tema sayısı (B1 henüz hazırlanıyor)
-const MASTERY_THEMES: Record<PackageLevel, number | null> = { A1: 12, A2: 12, B1: null };
+const MASTERY_THEMES: Record<PackageLevel, number | null> = { A1: 12, A2: 12, B1: 12 };
 // Sınav Hazırlık: bölüm başına dijital sınav seti (components/exam-prep/exams-config.ts)
 // A2: telc / Goethe / ÖSD her bölümde 5 set · B1: bölüm başına 3–4 set · A1 hazırlanıyor
 const EXAM_PREP_SETS: Record<PackageLevel, string | null> = { A1: null, A2: "5'er", B1: "3–4" };

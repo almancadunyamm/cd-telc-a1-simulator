@@ -131,7 +131,6 @@ export default function CampaignPopup({
             <p className="mt-1 text-sm font-bold text-slate-600">
               Aylık karşılığı yaklaşık <b className="text-slate-900">{monthly}</b>
             </p>
-            <p className="mt-1 text-xs text-slate-500">Ödeme tek seferde alınır, aylık ödeme yoktur.</p>
           </div>
 
           <h3 className="mt-5 text-base font-black text-slate-900">Gelişim'e geçince neler kazanırsın?</h3>
