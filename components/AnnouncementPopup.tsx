@@ -12,8 +12,16 @@ type Announcement = {
   button_url: string;
   show_countdown: boolean;
   is_active: boolean;
+  starts_at?: string | null;
   ends_at: string | null;
 };
+
+/** Duyuru şu an yayın aralığında mı? (başlangıç geldi, bitiş geçmedi) */
+function inWindow(ann: Announcement, now = Date.now()) {
+  if (ann.starts_at && new Date(ann.starts_at).getTime() > now) return false;
+  if (ann.ends_at && new Date(ann.ends_at).getTime() <= now) return false;
+  return true;
+}
 
 function Countdown({ endsAt }: { endsAt: string }) {
   const [timeLeft, setTimeLeft] = useState("");
@@ -76,7 +84,6 @@ export default function AnnouncementPopup({ userEmail }: { userEmail: string }) 
       console.error("Duyuru sorgu hatası:", error);
       return;
     }
-    console.log("Aktif duyurular:", data);
 
     if (!data || data.length === 0) return;
 
@@ -92,6 +99,7 @@ export default function AnnouncementPopup({ userEmail }: { userEmail: string }) 
     const viewedIds = new Set((views || []).map((v: any) => v.announcement_id));
 
     const toShow = data.filter((ann: Announcement) => {
+      if (!inWindow(ann)) return false;
       if (ann.show_frequency === "every_login") return true;
       if (ann.show_frequency === "once" && viewedIds.has(ann.id)) return false;
       if (ann.show_frequency === "until_closed" && viewedIds.has(ann.id)) return false;

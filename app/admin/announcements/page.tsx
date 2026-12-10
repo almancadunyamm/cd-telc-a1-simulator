@@ -17,6 +17,12 @@ type Announcement = {
   ends_at: string;
 };
 
+/** datetime-local alanı için yerel saat (yyyy-MM-ddTHH:mm). toISOString UTC verdiği için saat kayıyordu. */
+function toLocalInput(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 const emptyForm: Announcement = {
   title: "",
   description: "",
@@ -26,7 +32,7 @@ const emptyForm: Announcement = {
   button_url: "",
   show_countdown: false,
   is_active: true,
-  starts_at: new Date().toISOString().slice(0, 16),
+  starts_at: "",
   ends_at: "",
 };
 
@@ -51,10 +57,11 @@ export default function AnnouncementsAdminPage() {
   }, []);
 
   async function loadAnnouncements() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("announcements")
       .select("*")
       .order("created_at", { ascending: false });
+    if (error) alert(`Duyurular yüklenemedi: ${error.message}`);
     setAnnouncements(data || []);
   }
 
@@ -73,12 +80,14 @@ export default function AnnouncementsAdminPage() {
       starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : new Date().toISOString(),
       ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
     };
-    if (editingId) {
-      await supabase.from("announcements").update(payload).eq("id", editingId);
-    } else {
-      await supabase.from("announcements").insert(payload);
-    }
+    const { error } = editingId
+      ? await supabase.from("announcements").update(payload).eq("id", editingId)
+      : await supabase.from("announcements").insert(payload);
     setSaving(false);
+    if (error) {
+      alert(`Duyuru kaydedilemedi: ${error.message}`);
+      return;
+    }
     setForm(emptyForm);
     setEditingId(null);
     setShowForm(false);
@@ -87,20 +96,22 @@ export default function AnnouncementsAdminPage() {
 
   async function handleDelete(id: number) {
     if (!confirm("Bu duyuruyu silmek istiyor musunuz?")) return;
-    await supabase.from("announcements").delete().eq("id", id);
+    const { error } = await supabase.from("announcements").delete().eq("id", id);
+    if (error) alert(`Duyuru silinemedi: ${error.message}`);
     loadAnnouncements();
   }
 
   async function toggleActive(ann: Announcement) {
-    await supabase.from("announcements").update({ is_active: !ann.is_active }).eq("id", ann.id!);
+    const { error } = await supabase.from("announcements").update({ is_active: !ann.is_active }).eq("id", ann.id!);
+    if (error) alert(`Durum değiştirilemedi: ${error.message}`);
     loadAnnouncements();
   }
 
   function startEdit(ann: Announcement) {
     setForm({
       ...ann,
-      starts_at: ann.starts_at ? new Date(ann.starts_at).toISOString().slice(0, 16) : "",
-      ends_at: ann.ends_at ? new Date(ann.ends_at).toISOString().slice(0, 16) : "",
+      starts_at: ann.starts_at ? toLocalInput(new Date(ann.starts_at)) : "",
+      ends_at: ann.ends_at ? toLocalInput(new Date(ann.ends_at)) : "",
     });
     setEditingId(ann.id!);
     setShowForm(true);
@@ -140,7 +151,7 @@ export default function AnnouncementsAdminPage() {
               className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-black text-slate-700 hover:bg-slate-50">
               ← Geri
             </button>
-            <button onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); }}
+            <button onClick={() => { setForm({ ...emptyForm, starts_at: toLocalInput(new Date()) }); setEditingId(null); setShowForm(true); }}
               className="rounded-2xl bg-yellow-400 px-4 py-2 text-sm font-black text-slate-900 hover:bg-yellow-300">
               + Yeni Duyuru
             </button>
