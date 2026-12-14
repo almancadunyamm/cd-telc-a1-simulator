@@ -16,6 +16,7 @@ const nextConfig = {
       { source: "/ao-partner-preview", headers: noindex },
       { source: "/ao-partner-preview/:path*", headers: noindex },
       { source: "/api/ao-partner-preview", headers: noindex },
+      { source: "/sinav-kampi-onizleme", headers: noindex },
     ]
   },
 }
