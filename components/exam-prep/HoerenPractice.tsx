@@ -48,7 +48,7 @@ export default function HoerenPractice({ set, onBack, onScore, freeTeile, onLock
       <div className="sticky top-0 z-20 -mx-1 rounded-3xl border-2 border-emerald-700 bg-gradient-to-r from-emerald-700 to-teal-700 p-4 text-white shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p lang="de" className="text-xs font-black uppercase tracking-widest opacity-80">🎧 Goethe-Zertifikat B1 · Hören · ca. {set.minutes} Minuten</p>
+            <p lang="de" className="text-xs font-black uppercase tracking-widest opacity-80">🎧 {set.examLabel ?? "Goethe-Zertifikat B1"} · Hören · ca. {set.minutes} Minuten</p>
             <p className="text-lg font-black">{set.title}</p>
           </div>
           {checked && (
@@ -77,7 +77,7 @@ export default function HoerenPractice({ set, onBack, onScore, freeTeile, onLock
           </p>
         )}
         <p className="mt-2 text-[11px] leading-4 opacity-80">
-          Ses: {set.sourceLabel}. © Goethe-Institut / ÖSD. Kayıt Goethe-Institut&apos;un resmî sunucusundan oynatılır.{" "}
+          Ses: {set.sourceLabel}. © {set.copyright ?? "Goethe-Institut / ÖSD"}. Kayıt Goethe-Institut&apos;un resmî sunucusundan oynatılır.{" "}
           <a href={set.sourcePage} target="_blank" rel="noopener noreferrer" className="underline">
             Kaynak
           </a>
@@ -87,7 +87,7 @@ export default function HoerenPractice({ set, onBack, onScore, freeTeile, onLock
 
       <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-slate-700">
         <b>Gerçek sınav gibi çöz:</b>{" "}Kaydı başlat ve durdurmadan sonuna kadar dinle. Kayıt sana her bölümde soruları okuman
-        için süre verir (Teil 1&apos;de her metin <b>iki kez</b>, Teil 2 ve 3 <b>bir kez</b>, Teil 4 <b>iki kez</b>{" "}çalınır).
+        için süre verir ({set.playsNote ?? <>Teil 1&apos;de her metin <b>iki kez</b>, Teil 2 ve 3 <b>bir kez</b>, Teil 4 <b>iki kez</b>{" "}çalınır</>}).
         Bitince &quot;Cevapları Kontrol Et&quot;e bas. Sınavda kayıt geri sarılamaz!
       </div>
 

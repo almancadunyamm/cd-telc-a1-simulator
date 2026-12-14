@@ -146,6 +146,50 @@ function renderSet(teil: Teil, set: any): string {
       h += `<table class="grid10"><tr>${ids.map((i: number) => `<th>${i}</th>`).join("")}</tr><tr>${ids.map(() => "<td></td>").join("")}</tr></table>`;
       return h;
     }
+    case "a1items": {
+      const card = (c: any) => {
+        if (!c) return "";
+        if (c.type === "letter") return `<div class="text">${c.label ? `<p style="font-family:'DejaVu Sans';font-size:8pt;color:#64748b;margin:0 0 3px">${esc(c.label)}</p>` : ""}${c.greeting ? `<p>${esc(c.greeting)}</p>` : ""}${c.paragraphs.map((p: string) => `<p>${esc(p)}</p>`).join("")}${c.closing ? `<p>${c.closing.map(esc).join("<br>")}</p>` : ""}</div>`;
+        if (c.type === "sign") return `${c.place ? `<p style="font-size:8.5pt;color:#64748b;margin:6px 0 2px"><b>${esc(c.place)}</b></p>` : ""}<div class="ad" style="text-align:center;border:3px double #334155;background:#fffbeb">${c.title ? `<b>${esc(c.title)}</b><br>` : ""}${c.lines.map(esc).join("<br>")}</div>`;
+        if (c.type === "web") return `<div class="ad"><span style="font-size:8pt;color:#64748b">${esc(c.url)}</span><br><b>${esc(c.title)}</b><br>${c.lines.map(esc).join("<br>")}</div>`;
+        if (c.type === "ad") return `<div class="ad"><b>${esc(c.title)}</b><br>${c.lines.map(esc).join("<br>")}</div>`;
+        if (c.type === "picture") return `<div class="ad" style="text-align:center;font-size:20pt">${esc(c.emoji)}</div>`;
+        return "";
+      };
+      let h = "";
+      if (set.shared) h += `<p><b>${esc(set.shared.title)}</b></p><div class="ads">${set.shared.cards.map((c: any) => `<div><b class="k" style="background:#1e3a8a;color:#fff;border-radius:4px;padding:0 6px">${esc(c.key)}</b>${card(c)}</div>`).join("")}</div>`;
+      const task = (t: any, ex = false) => {
+        let opts = "";
+        if (t.mode === "rf") opts = `${ex && t.answer === "richtig" ? "☒" : box} Richtig &nbsp;&nbsp; ${ex && t.answer === "falsch" ? "☒" : box} Falsch`;
+        else if (t.mode === "jn") opts = `${ex && t.answer === "ja" ? "☒" : box} JA &nbsp;&nbsp; ${ex && t.answer === "nein" ? "☒" : box} NEIN`;
+        else if (t.mode === "pick") opts = `Nr.: ${ex ? `<b>${esc(t.answer)}</b>` : '<span class="ansbox"></span>'}`;
+        else if (t.options.some((o: any) => o.card)) opts = `<div class="ads">${t.options.map((o: any) => `<div>${ex && o.key === t.answer ? "☒" : box} <b>${esc(o.key)}</b>${card(o.card)}</div>`).join("")}</div>`;
+        else opts = t.options.map((o: any) => `<div>${ex && o.key === t.answer ? "☒" : box} <b>${esc(o.key)})</b> ${esc(o.text)}</div>`).join("");
+        const inner = `<div class="q"><span class="num">${esc(String(t.id))}</span>${esc(t.prompt)}</div><div class="opts">${opts}</div>`;
+        return card(t.card) + (ex ? `<div class="ex"><span class="tag">BEISPIEL</span>${inner}</div>` : `<div class="task">${inner}</div>`);
+      };
+      if (set.example) h += task(set.example, true);
+      h += set.tasks.map((t: any) => task(t)).join("");
+      return h;
+    }
+    case "form": {
+      let h = `<div class="text" style="font-family:'DejaVu Sans'">${set.situation.map((p: string) => `<p>${esc(p)}</p>`).join("")}</div>`;
+      h += `<table><tr><th colspan="2">${esc(set.formTitle)}</th></tr>${set.fields
+        .map((f: any) =>
+          f.kind === "given"
+            ? `<tr><td style="width:38%">${esc(f.label)}</td><td><i>${esc(f.value)}</i></td></tr>`
+            : `<tr><td style="width:38%"><span class="num">${f.id}</span>${esc(f.label)}</td><td style="height:26px">${f.choices ? f.choices.map((c: string) => `${box}${esc(c)}`).join(" &nbsp; ") : ""}</td></tr>`
+        )
+        .join("")}</table>`;
+      return h;
+    }
+    case "write": {
+      let h = `<div class="instr" style="background:#f8fafc;border-color:#64748b">${esc(set.situation)}</div>`;
+      if (set.incoming) h += `<div class="text"><p style="font-size:8pt;color:#64748b">Von: ${esc(set.incoming.from)} · Betreff: ${esc(set.incoming.subject)}</p><p>${esc(set.incoming.greeting)}</p>${set.incoming.paragraphs.map((p: string) => `<p>${esc(p)}</p>`).join("")}<p>${set.incoming.closing.map(esc).join("<br>")}</p></div>`;
+      h += `<ul>${set.points.map((p: string) => `<li><b>${esc(p)}</b></li>`).join("")}</ul>`;
+      h += `<div style="border:1px solid #94a3b8;border-radius:8px;height:230px;margin-top:8px;background:repeating-linear-gradient(#fff,#fff 27px,#e2e8f0 28px)"></div>`;
+      return h;
+    }
     case "yesno": {
       let h = `<div class="instr" style="background:#f8fafc;border-color:#64748b">${esc(set.context)}<br><b>${esc(set.question)}</b></div>`;
       const card = (t: any, ex = false) =>
@@ -159,7 +203,8 @@ function renderSet(teil: Teil, set: any): string {
 
 async function build() {
   const manifest: { file: string; level: string; exam: string; teil: string; sets: number }[] = [];
-  for (const level of ["A2", "B1"] as Level[]) {
+  const levels = (process.argv[3] ? process.argv[3].split(",") : ["A1", "A2", "B1"]) as Level[];
+  for (const level of levels) {
     for (const exam of EXAMS_BY_LEVEL[level].filter((e: ExamConfig) => e.ready)) {
       for (const teil of exam.teile) {
         const slug = teilSlug(teil);

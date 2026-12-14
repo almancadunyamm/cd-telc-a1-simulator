@@ -32,6 +32,12 @@ export type HoerenSet = {
   sourceLabel: string;
   sourcePage: string;
   sourcePdf?: string;
+  /** Oynatıcı başlığındaki sınav adı (varsayılan: Goethe-Zertifikat B1) */
+  examLabel?: string;
+  /** © satırı (varsayılan: Goethe-Institut / ÖSD) */
+  copyright?: string;
+  /** "Gerçek sınav gibi çöz" kutusundaki dinleme sayısı notu */
+  playsNote?: string;
   teile: HoerenTeil[];
 };
 

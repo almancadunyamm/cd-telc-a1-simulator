@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const url = `${SITE_URL}/sinav-hazirlik/${level.toLowerCase()}/${f.exam.key}/hoeren`;
   return {
     title: `${f.exam.full} Hören – Übung mit Lösungen | Almanca Okulum`,
-    description: `${f.exam.full} Hören (dinleme) online alıştırma: resmî sınav kaydını dinle, Teil 1–4 sorularını çöz, puanını ve Türkçe açıklamaları anında gör.`,
+    description: `${f.exam.full} Hören (dinleme) online alıştırma: resmî sınav kaydını dinle, bütün bölümlerin sorularını çöz, puanını ve Türkçe açıklamaları anında gör.`,
     alternates: { canonical: url },
   };
 }

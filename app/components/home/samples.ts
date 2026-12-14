@@ -20,7 +20,7 @@ export type SampleQuestion = {
 };
 
 export type ExamChoice = {
-  key: "telc" | "goethe" | "osd";
+  key: "telc" | "goethe" | "osd" | "fit";
   name: string;
   full: string;
   /** örnek bölümün adı (sitede gerçekten mevcut) */
@@ -43,8 +43,62 @@ const p = (level: string, exam: string, slug: string) => ({
 });
 
 export const EXAM_CHOICES: Record<Lvl, ExamChoice[]> = {
-  // A1 Sınav Hazırlık içeriği hazırlanıyor.
-  A1: [],
+  A1: [
+    {
+      key: "goethe",
+      name: "Goethe / telc",
+      full: "Goethe-Zertifikat A1 / telc Deutsch A1 (Start Deutsch 1)",
+      part: "Lesen, Teil 3",
+      teilIndex: 2,
+      ...p("a1", "goethe", "lesen-teil-3"),
+      startHref: "/sinav-hazirlik/a1/goethe/lesen-teil-1",
+      startPart: "Lesen, Teil 1",
+      sample: {
+        kind: "yesno",
+        prompt: "Sie können hier am Sonntagvormittag Brötchen kaufen.",
+        text: "Öffnungszeiten · Mo–Sa 6.00–18.00 Uhr · So 8.00–11.00 Uhr",
+        textMeta: "An der Bäckerei",
+        options: [
+          { key: "richtig", text: "Richtig" },
+          { key: "falsch", text: "Falsch" },
+        ],
+        answer: "richtig",
+        explanation: "Fırın pazar günü 8–11 arası açık: pazar sabahı ekmek alınabilir.",
+      },
+    },
+    {
+      key: "osd",
+      name: "ÖSD",
+      full: "ÖSD Zertifikat A1 (ZA1)",
+      part: "Lesen, Aufgabe 2",
+      teilIndex: 1,
+      ...p("a1", "osd", "lesen-aufgabe-2"),
+      startHref: "/sinav-hazirlik/a1/osd/lesen-aufgabe-1",
+      startPart: "Lesen, Aufgabe 1",
+      sample: {
+        kind: "yesno",
+        prompt: "Ist das Museum am Montag geöffnet?",
+        text: "Stadtmuseum · Di–So 10–18 Uhr, Montag geschlossen · Eintritt 8 €",
+        options: [
+          { key: "ja", text: "JA" },
+          { key: "nein", text: "NEIN" },
+        ],
+        answer: "nein",
+        explanation: "Müze pazartesi kapalı (Montag geschlossen).",
+      },
+    },
+    {
+      key: "fit",
+      name: "Fit in Deutsch",
+      full: "Goethe-Zertifikat A1: Fit in Deutsch 1 (Jugendliche)",
+      part: "Lesen, Teil 2",
+      teilIndex: 1,
+      ...p("a1", "fit", "lesen-teil-2"),
+      startHref: "/sinav-hazirlik/a1/fit/lesen-teil-1",
+      startPart: "Lesen, Teil 1",
+      sample: null,
+    },
+  ],
   A2: [
     {
       key: "telc",

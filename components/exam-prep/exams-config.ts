@@ -2,6 +2,13 @@
 // /sinav-hazirlik sayfaları kullanır. "use client" YOK: sunucu bileşenlerinden de okunabilir.
 
 import { GOETHE_B1_HOEREN_SETS, type HoerenSet } from "@/app/data/exam-prep/goethe_b1_hoeren";
+import type { A1FormSet, A1ItemsSet, A1WriteSet } from "@/app/data/exam-prep/a1_types";
+import { SD1_LESEN_INSTRUCTIONS, SD1_TEIL1_SETS as SD1_L1, SD1_TEIL2_SETS as SD1_L2, SD1_TEIL3_SETS as SD1_L3 } from "@/app/data/exam-prep/sd1_a1_lesen";
+import { SD1_SCHREIBEN_INSTRUCTIONS, SD1_TEIL1_SETS as SD1_S1, SD1_TEIL2_SETS as SD1_S2 } from "@/app/data/exam-prep/sd1_a1_schreiben";
+import { SD1_HOEREN_SETS } from "@/app/data/exam-prep/sd1_a1_hoeren";
+import { SD1_SPRECHEN, type SprechenGuide } from "@/app/data/exam-prep/sd1_a1_sprechen";
+import { FIT_A1_INSTRUCTIONS, FIT_HOEREN_SETS, FIT_L1_SETS, FIT_L2_SETS, FIT_S_SETS, FIT_SPRECHEN } from "@/app/data/exam-prep/fit_a1";
+import { OSD_A1_A1_SETS, OSD_A1_A2_SETS, OSD_A1_A3_SETS, OSD_A1_INSTRUCTIONS, OSD_A1_S1_SETS, OSD_A1_S2_SETS, OSD_A1_SPRECHEN } from "@/app/data/exam-prep/osd_a1";
 import {
   TELC_A2_LESEN_INSTRUCTIONS,
   TELC_A2_TEIL1_SETS,
@@ -55,7 +62,7 @@ import {
 } from "@/app/data/exam-prep/osd_b1_lesen";
 
 export type Level = "A1" | "A2" | "B1";
-export type ExamKey = "telc" | "goethe" | "osd";
+export type ExamKey = "telc" | "goethe" | "osd" | "fit";
 
 // Görev türleri:
 //  board → bilgi panosu + a/b/c (telc Teil 1, Goethe Teil 2)
@@ -74,7 +81,10 @@ export type TeilConfig =
   | { kind: "clozeMc"; sets: ClozeMcSet[] }
   | { kind: "clozeBank"; sets: ClozeBankSet[] }
   | { kind: "double"; sets: DoubleTextSet[] }
-  | { kind: "yesno"; sets: YesNoSet[] };
+  | { kind: "yesno"; sets: YesNoSet[] }
+  | { kind: "a1items"; sets: A1ItemsSet[] } // A1: kısa metin / tabela / web sitesi / ilan / resim görevleri
+  | { kind: "form"; sets: A1FormSet[] } // A1 Schreiben: form doldurma
+  | { kind: "write"; sets: A1WriteSet[] }; // A1 Schreiben: kısa mesaj yazma
 
 export type Teil = TeilConfig & {
   no: number;
@@ -102,6 +112,10 @@ export type ExamConfig = {
   progressSlug: string;
   teile: Teil[];
   hoeren?: HoerenSet[]; // resmî kayıt + özgün sorular
+  /** Hören kaydı yoksa sınav sayfasında gösterilen not */
+  hoerenNote?: string;
+  /** Sprechen: sınavdaki konuşma bölümleri, kalıplar ve örnekler (puanlanmaz) */
+  sprechen?: SprechenGuide;
 };
 
 
@@ -124,6 +138,253 @@ const MC_TIPS = [
   "Metinde aynı kelimeleri değil, aynı anlamı ara (seltener krank = weniger oft krank).",
   "Yanlış seçenekler çoğu zaman metinde geçen kelimeleri kullanır ama anlamı değiştirir. Dikkat: früher ↔ jetzt, nur ↔ alle, nie ↔ manchmal.",
   "Kim söylüyor? Bir kişinin görüşünü başka bir kişiyle karıştırma.",
+];
+
+
+const A1_RF_TIPS = [
+  "Önce cümleyi oku, sonra metinde aynı bilgiyi ara. Cümleler metindeki sırayla gelir.",
+  "Günlere, saatlere, kişilere dikkat: Kim? Ne zaman? Nerede?",
+  "nicht, kein, nur, schon, noch gibi küçük kelimeler cevabı değiştirir.",
+  "Metinde aynı kelime geçiyor diye cümle doğru olmaz; anlam aynı mı, kontrol et.",
+];
+
+const EXAMS_A1: ExamConfig[] = [
+  {
+    key: "goethe",
+    name: "Goethe / telc",
+    full: "Goethe-Zertifikat A1 / telc Deutsch A1 (Start Deutsch 1)",
+    ready: true,
+    color: "from-emerald-600 to-sky-700",
+    accent: "bg-emerald-800",
+    partLabel: "Teil",
+    summary: "Lesen 3 Teil · Schreiben 2 Teil · Hören 3 set · Sprechen",
+    header: "Start Deutsch 1 · Lesen ca. 25 Min. · Schreiben ca. 20 Min.",
+    intro:
+      "Start Deutsch 1, Goethe-Institut ile telc'in ortak sınavıdır: Goethe-Zertifikat A1 ve telc Deutsch A1 aynı formattadır. Hören 15, Lesen 15, Schreiben 15, Sprechen 15 puan; toplam 60, geçme sınırı 36. Aşağıdaki alıştırmalar resmî örnek sınavlarla aynı yapıda hazırlandı.",
+    progressSlug: "sd1-a1",
+    teile: [
+      {
+        no: 1,
+        kind: "a1items",
+        sets: SD1_L1,
+        title: "Lesen, Teil 1",
+        desc: "İki kısa metin (mektup, e-posta, not) · 5 cümle · Richtig / Falsch",
+        points: "5 görev · ~8 dakika",
+        tips: A1_RF_TIPS,
+        instructions: SD1_LESEN_INSTRUCTIONS.teil1,
+      },
+      {
+        no: 2,
+        kind: "a1items",
+        sets: SD1_L2,
+        title: "Lesen, Teil 2",
+        desc: "5 durum · iki web sitesi · bilgiyi nerede bulursun? a / b",
+        points: "5 görev · ~8 dakika",
+        tips: [
+          "Önce durumu oku ve en önemli bilgiyi bul: Ne arıyorsun? Ne zaman? Kimin için?",
+          "İki sitenin konusu benzer olabilir. Detaya bak: sabah mı akşam mı, satın almak mı kiralamak mı, çocuk mu yetişkin mi?",
+          "Site adına değil içeriğine bak; bazen adı uygun görünen site doğru cevap değildir.",
+        ],
+        instructions: SD1_LESEN_INSTRUCTIONS.teil2,
+      },
+      {
+        no: 3,
+        kind: "a1items",
+        sets: SD1_L3,
+        title: "Lesen, Teil 3",
+        desc: "Tabelalar ve duyurular · 5 cümle · Richtig / Falsch",
+        points: "5 görev · ~8 dakika",
+        tips: [
+          "Tabelanın nerede olduğuna bak (Am Bahnhof, Im Museum …); bu sana konuyu söyler.",
+          "Saatleri ve günleri dikkatle karşılaştır: Mo–Fr, Sa, So; 8–12 Uhr …",
+          "verboten, geschlossen, nur, kostenlos, frei gibi kelimeler genelde cevabın anahtarıdır.",
+        ],
+        instructions: SD1_LESEN_INSTRUCTIONS.teil3,
+      },
+      {
+        no: 4,
+        kind: "form",
+        sets: SD1_S1,
+        title: "Schreiben, Teil 1",
+        desc: "Formular · 5 eksik bilgiyi yaz",
+        points: "5 görev · 5 puan · ~10 dakika",
+        tips: [
+          "Önce formdaki boş alanları oku, sonra metinde bu bilgileri ara.",
+          "Bazı bilgiler formda hazır yazılı; sadece boş 5 alanı doldur.",
+          "Sayılar (tarih, telefon, posta kodu, yaş) tam doğru olmalı. Kelimelerde küçük yazım hatası genelde sorun değil.",
+          "Tam cümle gerekmez: bir kelime veya kısa bilgi yeterli (ör. „abends“, „Doppelzimmer“).",
+        ],
+        instructions: SD1_SCHREIBEN_INSTRUCTIONS.teil1,
+      },
+      {
+        no: 5,
+        kind: "write",
+        sets: SD1_S2,
+        title: "Schreiben, Teil 2",
+        desc: "Kısa mesaj / e-posta · 3 madde · ~30 kelime",
+        points: "10 puan · ~10 dakika",
+        tips: [
+          "Her maddeye 1–2 cümle yaz; üç maddeden biri eksikse 3 puan kaybedersin.",
+          "Arkadaşa: Liebe … / Lieber … / Hallo …, ve Viele Grüße / Liebe Grüße. Resmî: Sehr geehrte Damen und Herren, … Mit freundlichen Grüßen.",
+          "„Bitten Sie“ = rica et: Können Sie bitte …? / Kannst du bitte …?  „Fragen Sie“ = sor: Wie viel kostet …? Wann …?",
+          "Kısa ve basit cümleler kur. Uzun ve karmaşık cümle puan getirmez, hata getirir.",
+        ],
+        instructions: SD1_SCHREIBEN_INSTRUCTIONS.teil2,
+      },
+    ],
+    hoeren: SD1_HOEREN_SETS,
+    sprechen: SD1_SPRECHEN,
+  },
+  {
+    key: "osd",
+    name: "ÖSD",
+    full: "ÖSD Zertifikat A1 (ZA1)",
+    ready: true,
+    color: "from-rose-600 to-red-700",
+    accent: "bg-rose-800",
+    partLabel: "Aufgabe",
+    summary: "Lesen 3 Aufgabe · Schreiben 2 Aufgabe · Sprechen",
+    header: "ÖSD Zertifikat A1 · Lesen 25 Min. · Schreiben 20 Min.",
+    intro:
+      "ÖSD ZA1'de Lesen 30, Hören 30, Schreiben 15, Sprechen 25 puandır. Lesen ve Hören'den en az 6'şar puan almak gerekir. Metinlerde Avusturya'ya özgü kelimeler de geçebilir (Jänner, Gasse, Matura …). Aşağıdaki alıştırmalar ÖSD Modellsatz formatında hazırlandı.",
+    progressSlug: "osd-a1",
+    teile: [
+      {
+        no: 1,
+        kind: "a1items",
+        sets: OSD_A1_A1_SETS,
+        title: "Lesen, Aufgabe 1",
+        desc: "5 durum ↔ 6 ilan · bir ilan fazla",
+        points: "10 puan",
+        upperKeys: true,
+        tips: [
+          "Önce durumu oku: Kim, ne istiyor? Sonra ilanların başlıklarına bak.",
+          "Her ilan bir kez kullanılır; bir ilan hiçbir duruma uymaz.",
+          "Detaylara dikkat: akşam mı sabah mı, çocuk mu yetişkin mi, satın almak mı kiralamak mı?",
+        ],
+        instructions: OSD_A1_INSTRUCTIONS.a1,
+      },
+      {
+        no: 2,
+        kind: "a1items",
+        sets: OSD_A1_A2_SETS,
+        title: "Lesen, Aufgabe 2",
+        desc: "3 ilan · 6 soru · JA / NEIN",
+        points: "10 puan",
+        tips: [
+          "Sorular ilan sırasıyla gelir: 1–2 birinci ilan, 3–4 ikinci, 5–6 üçüncü.",
+          "Saatlere, fiyatlara ve „nur“, „kein“, „frei“ gibi kelimelere dikkat.",
+          "Bir soruda iki kutu işaretlersen 0 puan alırsın.",
+        ],
+        instructions: OSD_A1_INSTRUCTIONS.a2,
+      },
+      {
+        no: 3,
+        kind: "a1items",
+        sets: OSD_A1_A3_SETS,
+        title: "Lesen, Aufgabe 3",
+        desc: "5 kısa metin ↔ 6 resim · bir resim fazla",
+        points: "10 puan",
+        tips: [
+          "Metindeki anahtar kelimeyi bul (Handy, Hund, Fahrrad …) ve resimde ara.",
+          "Yasak mı, izin mi? Bitte nicht … / … verboten = yasak.",
+          "Bir resim fazladır; emin olduğun eşleşmelerden başla.",
+        ],
+        instructions: OSD_A1_INSTRUCTIONS.a3,
+      },
+      {
+        no: 4,
+        kind: "form",
+        sets: OSD_A1_S1_SETS,
+        title: "Schreiben, Aufgabe 1",
+        desc: "Formular · bilgileri yaz, kutucukları işaretle",
+        points: "5 puan",
+        tips: [
+          "Formdaki her alanın bilgisi metinde var; sırayla bul.",
+          "Ad ve harf harf verilen bilgiler tam doğru yazılmalı; tarih için 26.11.1979 gibi yaygın her yazım kabul edilir.",
+          "Kutucuklarda yalnızca bir seçenek işaretle (iki kutu = 0 puan).",
+        ],
+        instructions: OSD_A1_INSTRUCTIONS.s1,
+      },
+      {
+        no: 5,
+        kind: "write",
+        sets: OSD_A1_S2_SETS,
+        title: "Schreiben, Aufgabe 2",
+        desc: "E-postaya cevap · 3 soru · ~30 kelime",
+        points: "10 puan",
+        tips: [
+          "Gelen e-postadaki üç soruyu bul ve her birine bir cümleyle cevap ver.",
+          "Hitapla başla (Liebe … / Lieber …) ve selamla bitir (Liebe Grüße …).",
+          "Soruda geçen kelimeleri cevabında kullan: Wann kommst du? → Ich komme am …",
+        ],
+        instructions: OSD_A1_INSTRUCTIONS.s2,
+      },
+    ],
+    hoerenNote:
+      "ÖSD ZA1 Hören kayıtları herkese açık bir adreste yayınlanmıyor; ÖSD web mağazasından (testsam.at) ücretsiz indiriliyor. Bu yüzden ÖSD Hören alıştırmalarını şimdilik ekleyemedik. Hören'i Start Deutsch 1 kayıtlarıyla çalışabilirsin: soru tipleri farklı ama dinleme becerisi aynı.",
+    sprechen: OSD_A1_SPRECHEN,
+  },
+  {
+    key: "fit",
+    name: "Fit in Deutsch",
+    full: "Goethe-Zertifikat A1: Fit in Deutsch 1 (Jugendliche)",
+    ready: true,
+    color: "from-amber-500 to-orange-600",
+    accent: "bg-orange-700",
+    partLabel: "Teil",
+    summary: "Gençler (10–16 yaş) · Lesen 2 Teil · Schreiben · Hören · Sprechen",
+    header: "Fit in Deutsch 1 · Lesen ca. 20 Min. · Schreiben ca. 20 Min.",
+    intro:
+      "Fit in Deutsch 1, Goethe-Institut'un 10–16 yaş gençler için A1 sınavıdır. Hören, Lesen, Schreiben ve Sprechen 15'er puan; toplam 60. Konular okul, aile, boş zaman ve tatil. Aşağıdaki alıştırmalar resmî Übungssatz formatında hazırlandı.",
+    progressSlug: "fit-a1",
+    teile: [
+      {
+        no: 1,
+        kind: "a1items",
+        sets: FIT_L1_SETS,
+        title: "Lesen, Teil 1",
+        desc: "İki gazete ilanı · 6 soru · a / b / c",
+        points: "6 görev",
+        tips: [
+          "Önce ilanın başlığına bak: Ne için ilan? (kamp, kurs, ürün …)",
+          "Kim için? Ne zaman? Ne kadar? Nerede? sorularının cevaplarını işaretle.",
+          "„nur“, „alle“, „ab 14 Jahren“ gibi ifadeler cevabı belirler.",
+        ],
+        instructions: FIT_A1_INSTRUCTIONS.l1,
+      },
+      {
+        no: 2,
+        kind: "a1items",
+        sets: FIT_L2_SETS,
+        title: "Lesen, Teil 2",
+        desc: "Gençlerin iki tanıtım metni · 6 cümle · richtig / falsch",
+        points: "6 görev",
+        tips: [
+          "Aile, yaş, okul ve hobi bilgilerini metinde bul ve cümleyle karşılaştır.",
+          "Zamanlara dikkat: şimdi mi yapıyor, yoksa ileride mi yapmak istiyor (möchte, später, nächstes Jahr)?",
+          "Kardeşler: älter / jünger, Bruder / Schwester karışmasın.",
+        ],
+        instructions: FIT_A1_INSTRUCTIONS.l2,
+      },
+      {
+        no: 3,
+        kind: "write",
+        sets: FIT_S_SETS,
+        title: "Schreiben",
+        desc: "E-postaya cevap · en az 30 kelime",
+        points: "12 puan (2 değerlendirici × 6)",
+        tips: [
+          "Kendini kısaca tanıt ve e-postanın sonundaki soruyu MUTLAKA cevapla.",
+          "En az 30 kelime yaz; e-postadaki cümleleri aynen kopyalama.",
+          "Arkadaşa yazıyorsun: Hallo … / Liebe … / Lieber …, ve Viele Grüße / Bis bald!",
+        ],
+        instructions: FIT_A1_INSTRUCTIONS.s,
+      },
+    ],
+    hoeren: FIT_HOEREN_SETS,
+    sprechen: FIT_SPRECHEN,
+  },
 ];
 
 const EXAMS_A2: ExamConfig[] = [
@@ -548,8 +809,8 @@ const EXAMS_B1: ExamConfig[] = [
   },
 ];
 
-export const EXAMS_BY_LEVEL: Record<Level, ExamConfig[]> = { A1: [], A2: EXAMS_A2, B1: EXAMS_B1 };
-export const ALL_EXAMS: ExamConfig[] = [...EXAMS_A2, ...EXAMS_B1];
+export const EXAMS_BY_LEVEL: Record<Level, ExamConfig[]> = { A1: EXAMS_A1, A2: EXAMS_A2, B1: EXAMS_B1 };
+export const ALL_EXAMS: ExamConfig[] = [...EXAMS_A1, ...EXAMS_A2, ...EXAMS_B1];
 // Sınav Hazırlık içeriği hazır olan seviyeler (en az bir sınavı hazır olanlar).
 export const READY_LEVELS: Level[] = (["A1", "A2", "B1"] as Level[]).filter((lvl) => EXAMS_BY_LEVEL[lvl].some((e) => e.ready));
 
@@ -578,7 +839,26 @@ export type OfficialResource = {
 };
 
 export const OFFICIAL_RESOURCES: Record<Level, OfficialResource[]> = {
-  A1: [],
+  A1: [
+    {
+      exam: "goethe",
+      title: "Goethe-Zertifikat A1: Start Deutsch 1 – Prüfungstraining",
+      desc: "Modellsatz, Übungssatz 01 ve 02 (PDF), Hören kayıtları ve Sprechen örnek videosu. telc Deutsch A1 aynı sınavdır.",
+      links: [
+        { label: "Goethe-Institut sayfası", url: "https://www.goethe.de/de/spr/prf/ueb/pa1.html" },
+        { label: "telc Almanca sınavları", url: "https://www.telc.net/en/language-examinations/certificate-exams/german/" },
+      ],
+    },
+    {
+      exam: "osd",
+      title: "ÖSD Zertifikat A1 (ZA1) – Modellsatz",
+      desc: "Modellsatz PDF ücretsiz; Hören dosyaları ÖSD web mağazasından (testsam.at) ücretsiz alınır.",
+      links: [
+        { label: "Modellsatz broşürü (PDF)", url: "https://www.osd.at/wp-content/uploads/2024/09/ZA1-Modellsatzbroschure_WEB.pdf" },
+        { label: "Sınav sayfası", url: "https://osd.at/en/portfolio-item/oesd-zertifikat-a1-za1/" },
+      ],
+    },
+  ],
   A2: [
     {
       exam: "telc",

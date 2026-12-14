@@ -19,7 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ].map((p) => ({ url: `${SITE_URL}${p.path}`, lastModified: now, priority: p.priority }));
 
   const examPages: MetadataRoute.Sitemap = [];
-  for (const level of ["A2", "B1"] as Level[]) {
+  for (const level of ["A1", "A2", "B1"] as Level[]) {
     for (const exam of EXAMS_BY_LEVEL[level].filter((e) => e.ready)) {
       const base = `${SITE_URL}/sinav-hazirlik/${level.toLowerCase()}/${exam.key}`;
       examPages.push({ url: base, lastModified: now, priority: 0.8 });

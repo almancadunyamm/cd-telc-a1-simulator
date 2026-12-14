@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LEVELS: Level[] = ["A2", "B1"];
+const LEVELS: Level[] = ["A1", "A2", "B1"];
 
 export default function SinavHazirlikHub() {
   return (

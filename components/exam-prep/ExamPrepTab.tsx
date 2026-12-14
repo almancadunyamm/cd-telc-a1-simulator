@@ -1,5 +1,7 @@
 "use client";
 
+import { A1FormView, A1ItemsView, SprechenGuideView, WritingPractice, formFieldRight } from "./A1Views";
+import type { A1FormSet } from "@/app/data/exam-prep/a1_types";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   TELC_A2_LESEN_INSTRUCTIONS,
@@ -356,7 +358,7 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
           {exam && !teil && hoerenIndex === null && (
             <div className="mt-4">
               <div className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-                <b>{exam.full} · Lesen:</b> {exam.intro}
+                <b>{exam.full}{exam.teile.every((t) => t.title.startsWith("Lesen")) ? " · Lesen" : ""}:</b> {exam.intro}
               </div>
               <div className={`mt-4 grid gap-4 ${exam.teile.length === 5 ? "sm:grid-cols-2 lg:grid-cols-3" : exam.teile.length === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : exam.teile.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
                 {exam.teile.map((t, i) => {
@@ -382,6 +384,9 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
                   );
                 })}
               </div>
+              {exam.hoerenNote && (
+                <p className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-slate-700">🎧 {exam.hoerenNote}</p>
+              )}
               {exam.hoeren && exam.hoeren.length > 0 && (
                 <div className="mt-8">
                   <h3 className="text-lg font-black text-slate-900">🎧 Hören – resmî sınav kaydıyla</h3>
@@ -397,7 +402,7 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
                           className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-left shadow-sm transition hover:border-emerald-400 hover:shadow-md"
                         >
                           <div>
-                            <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Hören · Teil 1–4 · {h.minutes} dk</p>
+                            <p className="text-xs font-black uppercase tracking-widest text-emerald-700">Hören · Teil 1–{h.teile.length} · {h.minutes} dk</p>
                             <p className="mt-1 font-black text-slate-900">{h.title}</p>
                           </div>
                           {best !== undefined ? (
@@ -411,6 +416,7 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
                   </div>
                 </div>
               )}
+              {exam.sprechen && <SprechenGuideView guide={exam.sprechen} />}
             </div>
           )}
 
@@ -461,7 +467,18 @@ export default function ExamPrepTab({ level, onLevelChange, accessLevels, access
           )}
 
           {/* 4) Alıştırma */}
-          {exam && teil && setIndex !== null && (
+          {exam && teil && setIndex !== null && teil.kind === "write" && (
+            <WritingPractice
+              key={`${exam.key}-${teil.no}-${setIndex}`}
+              set={teil.sets[setIndex]}
+              header={exam.header}
+              instructions={teil.instructions}
+              onBack={() => setSetIndex(null)}
+              onNext={() => setSetIndex((i) => (i === null ? 0 : (i + 1) % teil.sets.length))}
+              onScore={recordScore}
+            />
+          )}
+          {exam && teil && setIndex !== null && teil.kind !== "write" && (
             <PracticeShell
               key={`${exam.key}-${teil.no}-${setIndex}`}
               exam={exam}
@@ -525,11 +542,13 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
   const partial = freeCount !== undefined;
   const freeTasks = partial ? tasks.slice(0, freeCount) : [];
   const freeIds = new Set(freeTasks.map((t) => t.id));
-  const freeAnswered = freeTasks.filter((t) => answers[t.id]).length;
+  const freeAnswered = freeTasks.filter((t) => (answers[t.id] ?? "").trim()).length;
   const max = tasks.length;
   const total = teil.sets.length;
-  const allAnswered = tasks.every((t) => answers[t.id]);
-  const score = useMemo(() => tasks.filter((t) => answers[t.id] === t.answer).length, [answers, tasks]);
+  const isRight = (t: { id: number; answer: string }) =>
+    teil.kind === "form" ? formFieldRight(teil.sets[setIndex] as A1FormSet, t.id, answers[t.id]) : answers[t.id] === t.answer;
+  const allAnswered = tasks.every((t) => (answers[t.id] ?? "").trim());
+  const score = useMemo(() => tasks.filter((t) => isRight(t)).length, [answers, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setAnswer = (id: number, value: string) => {
     if (partial && !freeIds.has(id)) {
@@ -556,7 +575,7 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
   };
 
   const sourceWord =
-    teil.kind === "yesno" ? "yorumlar" : teil.kind === "double" ? "metinler" : teil.kind === "board" ? "bilgi panosu" : teil.kind === "match" ? "ilanlar" : teil.kind === "headlines" ? "başlıklar" : teil.kind === "clozeMc" || teil.kind === "clozeBank" ? "seçenekler" : teil.kind === "mc" && (teil.sets[setIndex] as McTextSet).text.kind === "email" ? "e-posta" : "metin";
+    teil.kind === "a1items" ? "metinler" : teil.kind === "form" ? "form" : teil.kind === "yesno" ? "yorumlar" : teil.kind === "double" ? "metinler" : teil.kind === "board" ? "bilgi panosu" : teil.kind === "match" ? "ilanlar" : teil.kind === "headlines" ? "başlıklar" : teil.kind === "clozeMc" || teil.kind === "clozeBank" ? "seçenekler" : teil.kind === "mc" && (teil.sets[setIndex] as McTextSet).text.kind === "email" ? "e-posta" : "metin";
 
   return (
     <div className="mt-4">
@@ -582,9 +601,11 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
         </div>
       </div>
 
-      <p className="mt-3 rounded-xl bg-indigo-50 px-3 py-2 text-xs leading-5 text-indigo-800 lg:hidden">
-        💻 Telefondasın: {sourceWord} soruların altında. Gerçek sınav deneyimi için bilgisayardan çalışmanı tavsiye ederiz.
-      </p>
+      {teil.kind !== "a1items" && (
+        <p className="mt-3 rounded-xl bg-indigo-50 px-3 py-2 text-xs leading-5 text-indigo-800 lg:hidden">
+          💻 Telefondasın: {sourceWord} soruların {teil.kind === "form" ? "üstünde" : "altında"}. Gerçek sınav deneyimi için bilgisayardan çalışmanı tavsiye ederiz.
+        </p>
+      )}
 
       {checked && !partial && (
         <div
@@ -617,11 +638,11 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
       {partial && checked && (
         <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-xl font-black text-slate-900">
-            {freeTasks.filter((t) => answers[t.id] === t.answer).length}/{freeTasks.length} doğru
+            {freeTasks.filter((t) => isRight(t)).length}/{freeTasks.length} doğru
           </p>
           <ul className="mt-3 space-y-2">
             {freeTasks.map((t) => {
-              const ok = answers[t.id] === t.answer;
+              const ok = isRight(t);
               const label = (v?: string) => (v ? (teil.upperKeys ? v.toUpperCase() : v) : "–");
               return (
                 <li key={t.id} className={`rounded-2xl px-3 py-2 text-sm leading-6 ${ok ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900"}`}>
@@ -647,6 +668,8 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
         {teil.kind === "clozeBank" && <ClozeBankView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
         {teil.kind === "double" && <DoubleView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
         {teil.kind === "yesno" && <YesNoView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "a1items" && <A1ItemsView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
+        {teil.kind === "form" && <A1FormView set={teil.sets[setIndex]} answers={answers} checked={checked && !partial} onAnswer={setAnswer} />}
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -683,7 +706,7 @@ export function PracticeShell({ exam, teil, setIndex, onBack, onNext, onScore, a
               allAnswered ? "bg-blue-600 hover:bg-blue-700" : "cursor-not-allowed bg-slate-300"
             }`}
           >
-            {allAnswered ? "Cevapları Kontrol Et" : `Tüm görevleri cevapla (${Object.keys(answers).length}/${max})`}
+            {allAnswered ? "Cevapları Kontrol Et" : `Tüm görevleri cevapla (${tasks.filter((t) => (answers[t.id] ?? "").trim()).length}/${max})`}
           </button>
         ) : (
           <>

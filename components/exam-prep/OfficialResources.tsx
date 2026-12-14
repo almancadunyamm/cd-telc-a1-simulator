@@ -5,8 +5,9 @@ const BADGE: Record<ExamKey, string> = {
   telc: "bg-red-100 text-red-700",
   goethe: "bg-emerald-100 text-emerald-700",
   osd: "bg-rose-100 text-rose-700",
+  fit: "bg-amber-100 text-amber-700",
 };
-const NAME: Record<ExamKey, string> = { telc: "telc", goethe: "Goethe", osd: "ÖSD" };
+const NAME: Record<ExamKey, string> = { telc: "telc", goethe: "Goethe", osd: "ÖSD", fit: "Fit in Deutsch" };
 
 export default function OfficialResources({ level, only }: { level: Level; only?: ExamKey }) {
   const items = OFFICIAL_RESOURCES[level].filter((r) => !only || r.exam === only);
