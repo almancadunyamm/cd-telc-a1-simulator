@@ -172,24 +172,6 @@ function renderSet(teil: Teil, set: any): string {
       h += set.tasks.map((t: any) => task(t)).join("");
       return h;
     }
-    case "form": {
-      let h = `<div class="text" style="font-family:'DejaVu Sans'">${set.situation.map((p: string) => `<p>${esc(p)}</p>`).join("")}</div>`;
-      h += `<table><tr><th colspan="2">${esc(set.formTitle)}</th></tr>${set.fields
-        .map((f: any) =>
-          f.kind === "given"
-            ? `<tr><td style="width:38%">${esc(f.label)}</td><td><i>${esc(f.value)}</i></td></tr>`
-            : `<tr><td style="width:38%"><span class="num">${f.id}</span>${esc(f.label)}</td><td style="height:26px">${f.choices ? f.choices.map((c: string) => `${box}${esc(c)}`).join(" &nbsp; ") : ""}</td></tr>`
-        )
-        .join("")}</table>`;
-      return h;
-    }
-    case "write": {
-      let h = `<div class="instr" style="background:#f8fafc;border-color:#64748b">${esc(set.situation)}</div>`;
-      if (set.incoming) h += `<div class="text"><p style="font-size:8pt;color:#64748b">Von: ${esc(set.incoming.from)} · Betreff: ${esc(set.incoming.subject)}</p><p>${esc(set.incoming.greeting)}</p>${set.incoming.paragraphs.map((p: string) => `<p>${esc(p)}</p>`).join("")}<p>${set.incoming.closing.map(esc).join("<br>")}</p></div>`;
-      h += `<ul>${set.points.map((p: string) => `<li><b>${esc(p)}</b></li>`).join("")}</ul>`;
-      h += `<div style="border:1px solid #94a3b8;border-radius:8px;height:230px;margin-top:8px;background:repeating-linear-gradient(#fff,#fff 27px,#e2e8f0 28px)"></div>`;
-      return h;
-    }
     case "yesno": {
       let h = `<div class="instr" style="background:#f8fafc;border-color:#64748b">${esc(set.context)}<br><b>${esc(set.question)}</b></div>`;
       const card = (t: any, ex = false) =>

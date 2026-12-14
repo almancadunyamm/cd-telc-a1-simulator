@@ -2,13 +2,11 @@
 // /sinav-hazirlik sayfaları kullanır. "use client" YOK: sunucu bileşenlerinden de okunabilir.
 
 import { GOETHE_B1_HOEREN_SETS, type HoerenSet } from "@/app/data/exam-prep/goethe_b1_hoeren";
-import type { A1FormSet, A1ItemsSet, A1WriteSet } from "@/app/data/exam-prep/a1_types";
+import type { A1ItemsSet } from "@/app/data/exam-prep/a1_types";
 import { SD1_LESEN_INSTRUCTIONS, SD1_TEIL1_SETS as SD1_L1, SD1_TEIL2_SETS as SD1_L2, SD1_TEIL3_SETS as SD1_L3 } from "@/app/data/exam-prep/sd1_a1_lesen";
-import { SD1_SCHREIBEN_INSTRUCTIONS, SD1_TEIL1_SETS as SD1_S1, SD1_TEIL2_SETS as SD1_S2 } from "@/app/data/exam-prep/sd1_a1_schreiben";
 import { SD1_HOEREN_SETS } from "@/app/data/exam-prep/sd1_a1_hoeren";
-import { SD1_SPRECHEN, type SprechenGuide } from "@/app/data/exam-prep/sd1_a1_sprechen";
-import { FIT_A1_INSTRUCTIONS, FIT_HOEREN_SETS, FIT_L1_SETS, FIT_L2_SETS, FIT_S_SETS, FIT_SPRECHEN } from "@/app/data/exam-prep/fit_a1";
-import { OSD_A1_A1_SETS, OSD_A1_A2_SETS, OSD_A1_A3_SETS, OSD_A1_INSTRUCTIONS, OSD_A1_S1_SETS, OSD_A1_S2_SETS, OSD_A1_SPRECHEN } from "@/app/data/exam-prep/osd_a1";
+import { FIT_A1_INSTRUCTIONS, FIT_HOEREN_SETS, FIT_L1_SETS, FIT_L2_SETS } from "@/app/data/exam-prep/fit_a1";
+import { OSD_A1_A1_SETS, OSD_A1_A2_SETS, OSD_A1_A3_SETS, OSD_A1_INSTRUCTIONS } from "@/app/data/exam-prep/osd_a1";
 import {
   TELC_A2_LESEN_INSTRUCTIONS,
   TELC_A2_TEIL1_SETS,
@@ -82,9 +80,7 @@ export type TeilConfig =
   | { kind: "clozeBank"; sets: ClozeBankSet[] }
   | { kind: "double"; sets: DoubleTextSet[] }
   | { kind: "yesno"; sets: YesNoSet[] }
-  | { kind: "a1items"; sets: A1ItemsSet[] } // A1: kısa metin / tabela / web sitesi / ilan / resim görevleri
-  | { kind: "form"; sets: A1FormSet[] } // A1 Schreiben: form doldurma
-  | { kind: "write"; sets: A1WriteSet[] }; // A1 Schreiben: kısa mesaj yazma
+  | { kind: "a1items"; sets: A1ItemsSet[] }; // A1: kısa metin / tabela / web sitesi / ilan / resim görevleri
 
 export type Teil = TeilConfig & {
   no: number;
@@ -112,10 +108,6 @@ export type ExamConfig = {
   progressSlug: string;
   teile: Teil[];
   hoeren?: HoerenSet[]; // resmî kayıt + özgün sorular
-  /** Hören kaydı yoksa sınav sayfasında gösterilen not */
-  hoerenNote?: string;
-  /** Sprechen: sınavdaki konuşma bölümleri, kalıplar ve örnekler (puanlanmaz) */
-  sprechen?: SprechenGuide;
 };
 
 
@@ -157,10 +149,9 @@ const EXAMS_A1: ExamConfig[] = [
     color: "from-emerald-600 to-sky-700",
     accent: "bg-emerald-800",
     partLabel: "Teil",
-    summary: "Lesen 3 Teil · Schreiben 2 Teil · Hören 3 set · Sprechen",
-    header: "Start Deutsch 1 · Lesen ca. 25 Min. · Schreiben ca. 20 Min.",
+    header: "Goethe-Zertifikat A1 / telc Deutsch A1 · Lesen · ca. 25 Minuten",
     intro:
-      "Start Deutsch 1, Goethe-Institut ile telc'in ortak sınavıdır: Goethe-Zertifikat A1 ve telc Deutsch A1 aynı formattadır. Hören 15, Lesen 15, Schreiben 15, Sprechen 15 puan; toplam 60, geçme sınırı 36. Aşağıdaki alıştırmalar resmî örnek sınavlarla aynı yapıda hazırlandı.",
+      "Start Deutsch 1, Goethe-Institut ile telc'in ortak sınavıdır: Goethe-Zertifikat A1 ve telc Deutsch A1 aynı formattadır. Lesen bölümü yaklaşık 25 dakikadır ve üç bölümden oluşur: kısa mektuplar, internet sayfaları, tabela ve duyurular. Her bölümde 5 görev vardır, toplam 15 puan. Aşağıdaki alıştırmalar gerçek sınavla aynı yapıda hazırlandı.",
     progressSlug: "sd1-a1",
     teile: [
       {
@@ -201,39 +192,8 @@ const EXAMS_A1: ExamConfig[] = [
         ],
         instructions: SD1_LESEN_INSTRUCTIONS.teil3,
       },
-      {
-        no: 4,
-        kind: "form",
-        sets: SD1_S1,
-        title: "Schreiben, Teil 1",
-        desc: "Formular · 5 eksik bilgiyi yaz",
-        points: "5 görev · 5 puan · ~10 dakika",
-        tips: [
-          "Önce formdaki boş alanları oku, sonra metinde bu bilgileri ara.",
-          "Bazı bilgiler formda hazır yazılı; sadece boş 5 alanı doldur.",
-          "Sayılar (tarih, telefon, posta kodu, yaş) tam doğru olmalı. Kelimelerde küçük yazım hatası genelde sorun değil.",
-          "Tam cümle gerekmez: bir kelime veya kısa bilgi yeterli (ör. „abends“, „Doppelzimmer“).",
-        ],
-        instructions: SD1_SCHREIBEN_INSTRUCTIONS.teil1,
-      },
-      {
-        no: 5,
-        kind: "write",
-        sets: SD1_S2,
-        title: "Schreiben, Teil 2",
-        desc: "Kısa mesaj / e-posta · 3 madde · ~30 kelime",
-        points: "10 puan · ~10 dakika",
-        tips: [
-          "Her maddeye 1–2 cümle yaz; üç maddeden biri eksikse 3 puan kaybedersin.",
-          "Arkadaşa: Liebe … / Lieber … / Hallo …, ve Viele Grüße / Liebe Grüße. Resmî: Sehr geehrte Damen und Herren, … Mit freundlichen Grüßen.",
-          "„Bitten Sie“ = rica et: Können Sie bitte …? / Kannst du bitte …?  „Fragen Sie“ = sor: Wie viel kostet …? Wann …?",
-          "Kısa ve basit cümleler kur. Uzun ve karmaşık cümle puan getirmez, hata getirir.",
-        ],
-        instructions: SD1_SCHREIBEN_INSTRUCTIONS.teil2,
-      },
     ],
     hoeren: SD1_HOEREN_SETS,
-    sprechen: SD1_SPRECHEN,
   },
   {
     key: "osd",
@@ -243,10 +203,9 @@ const EXAMS_A1: ExamConfig[] = [
     color: "from-rose-600 to-red-700",
     accent: "bg-rose-800",
     partLabel: "Aufgabe",
-    summary: "Lesen 3 Aufgabe · Schreiben 2 Aufgabe · Sprechen",
-    header: "ÖSD Zertifikat A1 · Lesen 25 Min. · Schreiben 20 Min.",
+    header: "ÖSD Zertifikat A1 · Lesen · 25 Minuten",
     intro:
-      "ÖSD ZA1'de Lesen 30, Hören 30, Schreiben 15, Sprechen 25 puandır. Lesen ve Hören'den en az 6'şar puan almak gerekir. Metinlerde Avusturya'ya özgü kelimeler de geçebilir (Jänner, Gasse, Matura …). Aşağıdaki alıştırmalar ÖSD Modellsatz formatında hazırlandı.",
+      "ÖSD ZA1 sınavında Lesen bölümü 25 dakikadır ve üç bölümden oluşur: ilanlar, JA/NEIN soruları ve resim eşleştirme. Her bölüm 10 puan, toplam 30 puan. Metinlerde Avusturya'ya özgü kelimeler de geçebilir. Aşağıdaki alıştırmalar gerçek sınavla aynı yapıda hazırlandı.",
     progressSlug: "osd-a1",
     teile: [
       {
@@ -292,38 +251,7 @@ const EXAMS_A1: ExamConfig[] = [
         ],
         instructions: OSD_A1_INSTRUCTIONS.a3,
       },
-      {
-        no: 4,
-        kind: "form",
-        sets: OSD_A1_S1_SETS,
-        title: "Schreiben, Aufgabe 1",
-        desc: "Formular · bilgileri yaz, kutucukları işaretle",
-        points: "5 puan",
-        tips: [
-          "Formdaki her alanın bilgisi metinde var; sırayla bul.",
-          "Ad ve harf harf verilen bilgiler tam doğru yazılmalı; tarih için 26.11.1979 gibi yaygın her yazım kabul edilir.",
-          "Kutucuklarda yalnızca bir seçenek işaretle (iki kutu = 0 puan).",
-        ],
-        instructions: OSD_A1_INSTRUCTIONS.s1,
-      },
-      {
-        no: 5,
-        kind: "write",
-        sets: OSD_A1_S2_SETS,
-        title: "Schreiben, Aufgabe 2",
-        desc: "E-postaya cevap · 3 soru · ~30 kelime",
-        points: "10 puan",
-        tips: [
-          "Gelen e-postadaki üç soruyu bul ve her birine bir cümleyle cevap ver.",
-          "Hitapla başla (Liebe … / Lieber …) ve selamla bitir (Liebe Grüße …).",
-          "Soruda geçen kelimeleri cevabında kullan: Wann kommst du? → Ich komme am …",
-        ],
-        instructions: OSD_A1_INSTRUCTIONS.s2,
-      },
     ],
-    hoerenNote:
-      "ÖSD ZA1 Hören kayıtları herkese açık bir adreste yayınlanmıyor; ÖSD web mağazasından (testsam.at) ücretsiz indiriliyor. Bu yüzden ÖSD Hören alıştırmalarını şimdilik ekleyemedik. Hören'i Start Deutsch 1 kayıtlarıyla çalışabilirsin: soru tipleri farklı ama dinleme becerisi aynı.",
-    sprechen: OSD_A1_SPRECHEN,
   },
   {
     key: "fit",
@@ -333,10 +261,9 @@ const EXAMS_A1: ExamConfig[] = [
     color: "from-amber-500 to-orange-600",
     accent: "bg-orange-700",
     partLabel: "Teil",
-    summary: "Gençler (10–16 yaş) · Lesen 2 Teil · Schreiben · Hören · Sprechen",
-    header: "Fit in Deutsch 1 · Lesen ca. 20 Min. · Schreiben ca. 20 Min.",
+    header: "Fit in Deutsch 1 · Lesen · ca. 20 Minuten",
     intro:
-      "Fit in Deutsch 1, Goethe-Institut'un 10–16 yaş gençler için A1 sınavıdır. Hören, Lesen, Schreiben ve Sprechen 15'er puan; toplam 60. Konular okul, aile, boş zaman ve tatil. Aşağıdaki alıştırmalar resmî Übungssatz formatında hazırlandı.",
+      "Fit in Deutsch 1, Goethe-Institut'un 10–16 yaş gençler için A1 sınavıdır. Lesen bölümü yaklaşık 20 dakikadır ve iki bölümden oluşur: gazete ilanları ve gençlerin kendini tanıttığı metinler. Toplam 12 görev. Aşağıdaki alıştırmalar gerçek sınavla aynı yapıda hazırlandı.",
     progressSlug: "fit-a1",
     teile: [
       {
@@ -367,23 +294,8 @@ const EXAMS_A1: ExamConfig[] = [
         ],
         instructions: FIT_A1_INSTRUCTIONS.l2,
       },
-      {
-        no: 3,
-        kind: "write",
-        sets: FIT_S_SETS,
-        title: "Schreiben",
-        desc: "E-postaya cevap · en az 30 kelime",
-        points: "12 puan (2 değerlendirici × 6)",
-        tips: [
-          "Kendini kısaca tanıt ve e-postanın sonundaki soruyu MUTLAKA cevapla.",
-          "En az 30 kelime yaz; e-postadaki cümleleri aynen kopyalama.",
-          "Arkadaşa yazıyorsun: Hallo … / Liebe … / Lieber …, ve Viele Grüße / Bis bald!",
-        ],
-        instructions: FIT_A1_INSTRUCTIONS.s,
-      },
     ],
     hoeren: FIT_HOEREN_SETS,
-    sprechen: FIT_SPRECHEN,
   },
 ];
 

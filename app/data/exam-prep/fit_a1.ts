@@ -2,11 +2,9 @@
 // Resmî Übungssatz 01 formatı birebir örnek alınarak yazılmış ÖZGÜN alıştırmalar (resmî metinler kopyalanmadı).
 //   Lesen Teil 1: iki gazete ilanı, her biri için 3 soru (a / b / c)
 //   Lesen Teil 2: gençlerin iki tanıtım metni, her biri için 3 cümle (richtig / falsch)
-//   Schreiben: bir e-postaya / ilana cevap (en az 30 kelime)
 //   Hören: Goethe-Institut'un resmî kaydı (Übungssatz 01) + özgün sorular
-import { writeTasks, type A1Card, type A1ItemsSet, type A1Task, type A1WriteSet } from "./a1_types";
+import type { A1Card, A1ItemsSet, A1Task } from "./a1_types";
 import type { HoerenOption, HoerenSet } from "./goethe_b1_hoeren";
-import type { SprechenGuide } from "./sd1_a1_sprechen";
 
 export const FIT_A1_INSTRUCTIONS = {
   l1: {
@@ -16,10 +14,6 @@ export const FIT_A1_INSTRUCTIONS = {
   l2: {
     de: ["In einer Zeitschrift findest du zwei Texte über Jugendliche.", "Was ist richtig und was ist falsch?"],
     tr: "Gençlerin kendilerini tanıttığı iki metni okuyun. Cümle metne uyuyorsa richtig, uymuyorsa falsch işaretleyin.",
-  },
-  s: {
-    de: ["Du hast diese E-Mail bekommen.", "Antworte auf die E-Mail und die Frage am Ende. Schreibe mindestens 30 Wörter."],
-    tr: "Gelen e-postayı okuyun ve cevap yazın: kendinizi tanıtın ve sondaki soruyu mutlaka cevaplayın. En az 30 kelime. Değerlendirme: içerik ve uzunluk 3 puan, dilbilgisi doğruluğu 3 puan (iki değerlendirici: toplam 12).",
   },
 };
 
@@ -174,80 +168,6 @@ export const FIT_L2_SETS: A1ItemsSet[] = [
   },
 ];
 
-// ───────────────────────── Schreiben ─────────────────────────
-const FIT_SCORING =
-  "Fit in Deutsch 1'de metin madde madde değil, iki ölçütle puanlanır: içerik ve uzunluk (en az 30 kelime) en fazla 3 puan, dilbilgisi doğruluğu en fazla 3 puan. İki değerlendiricinin puanı toplanır (en fazla 12).";
-const write = (s: Omit<A1WriteSet, "tasks">): A1WriteSet => ({ ...s, scoringNote: FIT_SCORING, tasks: writeTasks(s.points, s.pointsTr) });
-
-export const FIT_S_SETS: A1WriteSet[] = [
-  write({
-    id: "fit-s-1",
-    title: "Brieffreundin aus Polen",
-    situation: "Du hast diese E-Mail in einem Forum für Deutschlernende gefunden. Antworte Kasia.",
-    incoming: {
-      from: "kasia.nowak@mail.pl",
-      subject: "Brieffreunde gesucht!",
-      greeting: "Hallo!",
-      paragraphs: ["Ich heiße Kasia, bin 14 und wohne in Krakau. Ich lerne seit zwei Jahren Deutsch. Meine Hobbys sind Zeichnen und Volleyball.", "Wer schreibt mir? Erzähl mir von dir! Und: Was machst du gern am Wochenende?"],
-      closing: ["Bis bald!", "Kasia"],
-    },
-    points: ["Stell dich vor (Name, Alter, Wohnort).", "Erzähl von deinen Hobbys oder deiner Familie.", "Antworte auf die Frage: Was machst du gern am Wochenende?"],
-    pointsTr: ["Kendini tanıt (ad, yaş, şehir).", "Hobilerini veya aileni anlat.", "Soruya cevap ver: Hafta sonu ne yapmayı seversin?"],
-    model: [
-      "Hallo Kasia,",
-      "ich heiße Can, bin 15 Jahre alt und wohne in Izmir in der Türkei.",
-      "Ich lerne auch Deutsch, seit einem Jahr. Ich spiele gern Volleyball und ich zeichne auch gern!",
-      "Am Wochenende gehe ich gern mit meinen Freunden ans Meer oder ins Kino.",
-      "Schreib mir bald!",
-      "Viele Grüße, Can",
-    ],
-  }),
-  write({
-    id: "fit-s-2",
-    title: "Neue Mitschülerin",
-    situation: "Eine neue Schülerin aus Österreich schreibt an die Klasse. Antworte Hanna.",
-    incoming: {
-      from: "hanna.gruber@schule.at",
-      subject: "Hallo Klasse 8b!",
-      greeting: "Hallo zusammen!",
-      paragraphs: ["Ich bin Hanna, 13 Jahre alt, und komme ab Montag in eure Klasse. Wir sind gerade aus Graz hierher gezogen.", "Ich kenne hier noch niemanden. Was kann man in eurer Stadt am Nachmittag machen?"],
-      closing: ["Liebe Grüße", "Hanna"],
-    },
-    points: ["Begrüße Hanna und stell dich vor.", "Erzähl etwas über deine Klasse oder Schule.", "Antworte auf die Frage: Was kann man am Nachmittag machen?"],
-    pointsTr: ["Hanna'yı selamla ve kendini tanıt.", "Sınıfın veya okulun hakkında bir şey anlat.", "Soruya cevap ver: Öğleden sonra ne yapılabilir?"],
-    model: [
-      "Liebe Hanna,",
-      "herzlich willkommen! Ich bin Ece, 13 Jahre alt, und sitze in der zweiten Reihe.",
-      "Unsere Klasse ist sehr nett und unser Mathelehrer ist lustig.",
-      "Am Nachmittag kann man hier ins Schwimmbad gehen oder im Park Fußball spielen. Möchtest du am Montag mitkommen?",
-      "Bis Montag!",
-      "Ece",
-    ],
-  }),
-  write({
-    id: "fit-s-3",
-    title: "Ferien-Umfrage",
-    situation: "Eine Jugendzeitschrift macht eine Umfrage zum Thema „Ferien“. Antworte Jakob von der Redaktion.",
-    incoming: {
-      from: "jakob@jugend-magazin.de",
-      subject: "Deine Ferien",
-      greeting: "Hallo!",
-      paragraphs: ["Für unser nächstes Heft suchen wir Ferien-Geschichten von Jugendlichen aus der ganzen Welt.", "Schreib uns: Wer bist du? Und wo machst du am liebsten Ferien – und warum?"],
-      closing: ["Danke und viele Grüße", "Jakob, Redaktion „Jugend-Magazin“"],
-    },
-    points: ["Stell dich kurz vor.", "Sag: Wo machst du am liebsten Ferien?", "Sag: Warum? Was machst du dort?"],
-    pointsTr: ["Kısaca kendini tanıt.", "Tatili en çok nerede yaparsın?", "Neden? Orada ne yaparsın?"],
-    model: [
-      "Hallo Jakob,",
-      "ich bin Elif, 14 Jahre alt, und komme aus Ankara.",
-      "Am liebsten mache ich Ferien bei meinen Großeltern am Schwarzen Meer.",
-      "Dort ist es grün und nicht so heiß. Ich gehe schwimmen und spiele mit meinen Cousins.",
-      "Viele Grüße",
-      "Elif",
-    ],
-  }),
-];
-
 // ───────────────────────── Hören ─────────────────────────
 const ABC = (a: string, b: string, c: string): HoerenOption[] => [
   { key: "a", text: a },
@@ -303,54 +223,3 @@ export const FIT_HOEREN_SETS: HoerenSet[] = [
     ],
   },
 ];
-
-// ───────────────────────── Sprechen ─────────────────────────
-export const FIT_SPRECHEN: SprechenGuide = {
-  intro:
-    "Sözlü sınav grup hâlinde yapılır (en fazla 6 genç) ve yaklaşık 15 dakika sürer. Birinci bölümde kendini tanıtırsın; ikinci ve üçüncü bölümde bir arkadaşınla kısa konuşmalar yaparsın.",
-  teile: [
-    {
-      title: "Teil 1 · Sich vorstellen",
-      how: "Kartta anahtar kelimeler var: Name, Alter, Land, Wohnort, Schule, Sprachen, Hobby. Bunlarla kendini tanıtırsın. Görevli sana ek bir soru sorabilir.",
-      phrases: [
-        { de: "Ich heiße … und bin 14 Jahre alt.", tr: "Adım …, 14 yaşındayım." },
-        { de: "Ich komme aus der Türkei und wohne in Antalya.", tr: "Türkiye'denim, Antalya'da oturuyorum." },
-        { de: "Ich gehe in die 8. Klasse.", tr: "8. sınıfa gidiyorum." },
-        { de: "Mein Lieblingsfach ist Englisch.", tr: "En sevdiğim ders İngilizce." },
-        { de: "In meiner Freizeit spiele ich Basketball.", tr: "Boş zamanımda basketbol oynarım." },
-      ],
-      examples: [
-        { lines: ["Hallo! Ich heiße Defne und bin 13 Jahre alt. Ich komme aus der Türkei und wohne in Antalya.", "Ich gehe in die 7. Klasse. Ich spreche Türkisch, Englisch und ein bisschen Deutsch. Mein Hobby ist Tanzen."] },
-      ],
-    },
-    {
-      title: "Teil 2 · Fragen stellen und auf Fragen antworten",
-      how: "Bir konu (ör. Wohnen, Ferien, Freizeit) ve kelime kartları var. Karttaki kelimeyle bir arkadaşına soru sorarsın, o cevap verir; sonra o sana sorar.",
-      phrases: [
-        { de: "Wo wohnst du? In einem Haus oder in einer Wohnung?", tr: "Nerede oturuyorsun? Müstakil evde mi dairede mi?" },
-        { de: "Hast du ein Haustier?", tr: "Evcil hayvanın var mı?" },
-        { de: "Wohin fährst du in den Ferien?", tr: "Tatilde nereye gidiyorsun?" },
-        { de: "Was liest du gern?", tr: "Ne okumayı seversin?" },
-      ],
-      examples: [
-        { card: "Thema: Wohnen · Haustier", lines: ["A: Hast du ein Haustier?", "B: Ja, ich habe eine Katze. Sie heißt Minnoş."] },
-        { card: "Thema: Ferien · Buch", lines: ["A: Liest du in den Ferien Bücher?", "B: Ja, am Strand lese ich gern Comics."] },
-      ],
-    },
-    {
-      title: "Teil 3 · Bitten formulieren und darauf reagieren",
-      how: "Resimli kartlar var (ör. bir kalem, bir top, bir pencere). Resme göre arkadaşından bir şey rica edersin; o da cevap verir.",
-      phrases: [
-        { de: "Kannst du mir bitte deinen Bleistift geben?", tr: "Bana kurşun kalemini verebilir misin?" },
-        { de: "Leihst du mir bitte dein Fahrrad?", tr: "Bisikletini bana ödünç verir misin?" },
-        { de: "Klar, hier!", tr: "Tabii, al!" },
-        { de: "Tut mir leid, das geht nicht.", tr: "Üzgünüm, olmaz." },
-      ],
-      examples: [
-        { card: "Bild: Ball", lines: ["A: Spielst du mit mir Fußball?", "B: Ja, gern! Nach der Schule?"] },
-        { card: "Bild: Heft", lines: ["A: Kann ich bitte dein Heft haben? Ich möchte die Hausaufgaben sehen.", "B: Klar, hier ist es."] },
-      ],
-      tip: "Gençler arasında „du“ kullanılır: Kannst du …? Gib mir bitte …",
-    },
-  ],
-};
