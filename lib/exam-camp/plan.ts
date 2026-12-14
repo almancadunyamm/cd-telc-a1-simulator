@@ -1,12 +1,21 @@
-// ── Sınav Kampı: plan verisi ──────────────────────────────────────────────
+// ── Sınav Kampı: plan üretici ─────────────────────────────────────────────
 // Öğrenci seviye + sınav + gün sayısı (20/30/40/50) seçer; plan "kapılara" bölünür.
 // Her kapı: o günün görevleri + 10 soruluk kapı sınavı (7 doğru = geçti).
-// ÖRNEK SÜRÜM: yalnızca A2 · 30 gün · 1. kapının içeriği hazır; diğer kapıların başlığı plandan üretilir.
+// İçerik elle yazılmaz: mevcut modüllerden (Dersler, Fino, Cümle + konu anlatımı PDF, Kelime Arenası,
+// Ustalık, Sınav Hazırlık, Konuşma Kulübü, Deneme Sınavları) üretilir. Şu an A2 hazır.
+
+import { FINO_UNITS } from "@/lib/fino/units";
+import type { FinoExercise, FinoUnit } from "@/lib/fino/types";
+import { cumleThemes } from "@/lib/cumle";
+import { cumleWorksheetUrl } from "@/lib/cumle/lessons";
+import { EXAMS_BY_LEVEL } from "@/components/exam-prep/exams-config";
 
 export type CampLevel = "A1" | "A2" | "B1";
 export type CampDays = 20 | 30 | 40 | 50;
 export const CAMP_DAY_OPTIONS: CampDays[] = [20, 30, 40, 50];
+export const CAMP_READY_LEVELS: CampLevel[] = ["A2"];
 export const CAMP_PASS = 7; // 10 sorudan
+export const CAMP_QUIZ_SIZE = 10;
 export const CAMP_DOORS_PER_DAY = 2; // aynı gün en fazla iki kapı
 export const CAMP_STARTER_DOORS = 3; // Başlangıç öğrencisi ilk 3 kapı
 
@@ -19,41 +28,37 @@ export const CAMP_EXAMS: { key: CampExam; label: string }[] = [
 
 /** Görevin açtığı panel bölümü */
 export type CampTarget =
-  | { tab: "lessons"; lessons: number[] }
+  | { tab: "lessons"; lesson: number }
   | { tab: "materials"; pdf: string }
-  | { tab: "cumle"; station: string }
   | { tab: "fino"; unit: number }
-  | { tab: "vocabulary"; theme: number }
+  | { tab: "cumle"; station: string }
   | { tab: "wordgame"; theme: number }
+  | { tab: "vocabulary"; theme: number }
   | { tab: "examprep"; exam: CampExam; part: number }
   | { tab: "speaking" }
   | { tab: "exams" };
 
-export type CampTask = {
-  id: string;
-  icon: string;
-  title: string;
-  detail: string;
-  minutes: number;
-  target: CampTarget;
-};
-
-export type CampQuestion = { q: string; options: string[]; answer: number; explain: string; topic: string };
+export type CampTask = { id: string; icon: string; title: string; detail: string; minutes: number; target: CampTarget };
+export type CampQuestion = { q: string; sub?: string; options: string[]; answer: number; explain: string; topic: string; theme: number };
 
 export type CampPhase = 1 | 2 | 3;
-export const PHASE_INFO: Record<CampPhase, { name: string; color: string }> = {
-  1: { name: "Genel tekrar", color: "sky" },
-  2: { name: "Sınav pratiği", color: "violet" },
-  3: { name: "Deneme ve son tekrar", color: "amber" },
+export const PHASE_INFO: Record<CampPhase, { name: string }> = {
+  1: { name: "Genel tekrar" },
+  2: { name: "Sınav pratiği" },
+  3: { name: "Deneme ve son tekrar" },
 };
 
 export type CampDoor = {
   day: number;
   phase: CampPhase;
   title: string;
-  /** İçeriği hazır mı (örnek sürümde yalnızca 1. kapı) */
-  tasks?: CampTask[];
-  quiz?: CampQuestion[];
+  /** Kapı sınavı sorularının çekileceği temalar */
+  themes: number[];
+  tasks: CampTask[];
+  /** Son kapı: "Sınava hazır mısın?" raporu */
+  final?: boolean;
+  /** Zayıf konular kapısı: görevler öğrencinin kapı sınavı sonuçlarına göre eklenir */
+  review?: boolean;
 };
 
 // Gün sayısına göre evre dağılımı (genel tekrar / sınav pratiği / deneme)
@@ -64,201 +69,402 @@ const PHASE_SPLIT: Record<CampDays, [number, number, number]> = {
   50: [30, 14, 6],
 };
 
-// A2 12 tema (Ustalık / ders sırası)
-const A2_THEMES = [
-  "Kişisel bilgiler",
-  "Günlük hayat",
-  "Yemek ve sağlık",
-  "Ev ve taşınma",
-  "Alışveriş",
-  "Ulaşım",
-  "İş hayatı",
-  "Boş zaman",
-  "Hava ve çevre",
-  "Sosyal ilişkiler",
-  "Medya",
-  "Yazma ve konuşma",
-];
+// ── Yardımcılar ───────────────────────────────────────────────────────────
+function rng(seed: number) {
+  let s = Math.abs(Math.floor(seed)) % 233280;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+function shuffle<T>(arr: T[], seed: number): T[] {
+  const a = [...arr];
+  const r = rng(seed);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function levelUnits(level: CampLevel): FinoUnit[] {
+  return FINO_UNITS.filter((u) => u.level === level).sort((a, b) => a.no - b.no);
+}
+export function themeName(level: CampLevel, theme: number): string {
+  return levelUnits(level).find((u) => u.no === theme)?.title ?? `Tema ${theme}`;
+}
 
-const EXAM_PRACTICE_TITLES = [
-  "Lesen Teil 1",
-  "Lesen Teil 2",
-  "Lesen Teil 3",
-  "Schreiben: kısa mesaj",
-  "Sprechen: kendini tanıtma",
-  "Sprachbausteine ve dilbilgisi",
-  "Schreiben: resmî e-posta",
-  "Sprechen: birlikte plan yapma",
-  "Lesen karışık",
-  "Hören ve Lesen karışık",
-  "Schreiben + Sprechen tekrarı",
-  "Zayıf bölümler",
-  "Hız çalışması",
-  "Sınav stratejileri",
-];
+// ── 1. evre: tema görevleri ───────────────────────────────────────────────
+/** Bir temanın görevleri. light = 20 günlük plan (kısaltılmış). */
+function themeTasks(level: CampLevel, unit: FinoUnit, light: boolean): CampTask[] {
+  const t = unit.no;
+  const tasks: CampTask[] = [];
+  const lessons = [3 * t - 2, 3 * t - 1, 3 * t];
+  const cumle = cumleThemes(level).find((c) => c.no === t);
+  const cumleStations = cumle ? cumle.stations.slice(0, light ? 1 : 2) : [];
+  const finoStations = unit.stations.slice(0, 2);
 
-/** Kapı başlıkları (genel tekrarda temalar günlere eşit yayılır) */
-export function buildDoors(level: CampLevel, days: CampDays): CampDoor[] {
-  const [p1, p2, p3] = PHASE_SPLIT[days];
-  const themes = A2_THEMES; // örnek: A2
+  // Sıra: video → Fino → konu anlatımı + Cümle → video 2 → Fino 2 → Cümle 2 → Kelime → Ustalık
+  const rounds = light ? 1 : 2;
+  for (let r = 0; r < Math.max(rounds, finoStations.length); r++) {
+    if (r < rounds)
+      tasks.push({
+        id: `t${t}-video-${lessons[r]}`,
+        icon: "🎬",
+        title: `Video ders ${lessons[r]}: izle ve tekrar et`,
+        detail: `${unit.title}: konuyu dinle, örnek cümleleri yüksek sesle tekrar et.`,
+        minutes: 15,
+        target: { tab: "lessons", lesson: lessons[r] },
+      });
+    const s = finoStations[r];
+    if (s)
+      tasks.push({
+        id: `t${t}-fino-${r + 1}`,
+        icon: "🦊",
+        title: `Fino ile Öğren: Ünite ${t}, Durak ${r + 1}`,
+        detail: `„${s.title}“: ${s.subtitle}. Dinle, söyle, kur.`,
+        minutes: 10,
+        target: { tab: "fino", unit: t },
+      });
+    const st = cumleStations[r];
+    if (st) {
+      const pdf = cumleWorksheetUrl(st.id);
+      if (pdf)
+        tasks.push({
+          id: `t${t}-pdf-${r + 1}`,
+          icon: "📘",
+          title: `Konu anlatımı: ${st.title}`,
+          detail: "Kuralları oku, alıştırmaları çöz ve cevap anahtarından kontrol et.",
+          minutes: 10,
+          target: { tab: "materials", pdf },
+        });
+      tasks.push({
+        id: `t${t}-cumle-${r + 1}`,
+        icon: "✍️",
+        title: `Cümle Çalışması: Tema ${t}, Durak ${r + 1}`,
+        detail: `„${st.title}“: Türkçe cümleleri Almanca söyle. En az %80 ile durağı geç.`,
+        minutes: 10,
+        target: { tab: "cumle", station: st.id },
+      });
+    }
+  }
+  tasks.push({
+    id: `t${t}-kelime`,
+    icon: "🎮",
+    title: `Kelime Arenası: Tema ${t}`,
+    detail: `${unit.title} kelimelerini oyunla tekrar et.`,
+    minutes: 5,
+    target: { tab: "wordgame", theme: t },
+  });
+  tasks.push({
+    id: `t${t}-ustalik`,
+    icon: "📚",
+    title: `Ustalık Testi: Tema ${t}`,
+    detail: "15 soru. Temayı ne kadar oturttuğunu gör.",
+    minutes: 10,
+    target: { tab: "vocabulary", theme: t },
+  });
+  return tasks;
+}
+
+/** Görevleri sırayı bozmadan n kapıya, dakikaları dengeleyerek böler. */
+function splitTasks<T extends { task: CampTask }>(items: T[], n: number): T[][] {
+  const total = items.reduce((s, x) => s + x.task.minutes, 0);
+  const out: T[][] = Array.from({ length: n }, () => []);
+  let acc = 0;
+  let door = 0;
+  items.forEach((x, idx) => {
+    const remainingItems = items.length - idx;
+    const remainingDoorsAfter = n - door - 1;
+    const target = ((door + 1) * total) / n;
+    if (door < n - 1 && out[door].length > 0) {
+      // Bu görevi eklemek hedefi aşıyorsa ve sonraki kapıya geçmek hedefe daha yakınsa geç
+      const over = acc + x.task.minutes - target;
+      const under = target - acc;
+      if ((over > 0 && over > under) || remainingItems <= remainingDoorsAfter) door++;
+    }
+    out[door].push(x);
+    acc += x.task.minutes;
+  });
+  return out;
+}
+
+function themesTitle(level: CampLevel, themes: number[]) {
+  const names = themes.map((t) => themeName(level, t));
+  return themes.length > 1 ? `Tema ${themes[0]}–${themes[themes.length - 1]}: ${names.join(" + ")}` : `Tema ${themes[0]}: ${names[0]}`;
+}
+
+// ── 2. evre: sınav pratiği ────────────────────────────────────────────────
+function examPracticeDoors(level: CampLevel, exam: CampExam, n: number, startDay: number): CampDoor[] {
+  const cfg = EXAMS_BY_LEVEL[level].find((e) => e.key === exam);
+  const parts = cfg?.teile ?? [];
+  const lv = level.toLowerCase();
+  const writeSt = `${lv}-cumle-t12-s3`;
+  const writePdf = cumleWorksheetUrl(writeSt);
+  const extras: CampTask[][] = [
+    [
+      ...(writePdf
+        ? [{ id: "schreiben-pdf", icon: "📘", title: "Yazma kalıpları (konu anlatımı)", detail: "Mesaj ve e-posta kalıplarını oku: hitap, sebep, rica, kapanış.", minutes: 10, target: { tab: "materials", pdf: writePdf } as CampTarget }]
+        : []),
+      { id: "schreiben", icon: "✉️", title: "Schreiben: kısa mesaj / e-posta", detail: "Cümle Çalışması Tema 12'deki yazma durağını yap; sonra kendi kısa e-postanı yaz.", minutes: 15, target: { tab: "cumle", station: writeSt } },
+    ],
+    [
+      { id: "sprechen", icon: "🎙️", title: "Sprechen: Konuşma Kulübü", detail: "Bir görev seç; partnerinle ya da kendi kendine yüksek sesle konuş (kendini tanıt, soru sor, plan yap).", minutes: 20, target: { tab: "speaking" } },
+    ],
+  ];
   const doors: CampDoor[] = [];
-  for (let d = 1; d <= p1; d++) {
-    const from = Math.floor(((d - 1) * themes.length) / p1);
-    const to = Math.max(from, Math.ceil((d * themes.length) / p1) - 1);
-    const names = themes.slice(from, to + 1);
-    doors.push({ day: d, phase: 1, title: names.length > 1 ? `Tema ${from + 1}–${to + 1}: ${names.join(" + ")}` : `Tema ${from + 1}: ${names[0]}` });
+  const allThemes = levelUnits(level).map((u) => u.no);
+  for (let i = 0; i < n; i++) {
+    const day = startDay + i;
+    const partIdx = parts.length ? i % parts.length : 0;
+    const p = parts[partIdx];
+    const repeat = parts.length > 0 && i >= parts.length;
+    const extra = extras[i % extras.length];
+    const themes = shuffle(allThemes, 97 * day).slice(0, 3).sort((a, b) => a - b);
+    const tasks: CampTask[] = [];
+    if (p)
+      tasks.push({
+        id: `exam-${partIdx}-${i}`,
+        icon: "🎯",
+        title: `${cfg?.name ?? exam}: ${p.title}${repeat ? " (tekrar)" : ""}`,
+        detail: repeat
+          ? "Bu bölümden çözmediğin 2 set seç ve süre tutarak çöz. Yanlışlarının açıklamasını mutlaka oku."
+          : "Önce ipuçlarını oku, sonra bu bölümden 2 set çöz. Yanlışlarının açıklamasını oku.",
+        minutes: 25,
+        target: { tab: "examprep", exam, part: partIdx },
+      });
+    tasks.push(...extra);
+    tasks.push({
+      id: `mix-ustalik-${i}`,
+      icon: "📚",
+      title: `Karışık tekrar: Ustalık Tema ${themes[0]}`,
+      detail: `${themeName(level, themes[0])} testini tekrar çöz; unuttuğun kelimeleri not al.`,
+      minutes: 10,
+      target: { tab: "vocabulary", theme: themes[0] },
+    });
+    const extraName = extra[extra.length - 1].title.split(":")[0];
+    doors.push({ day, phase: 2, title: p ? `${p.title}${repeat ? " (tekrar)" : ""} + ${extraName}` : `Sınav pratiği + ${extraName}`, themes, tasks });
   }
-  for (let i = 0; i < p2; i++) doors.push({ day: p1 + i + 1, phase: 2, title: EXAM_PRACTICE_TITLES[i % EXAM_PRACTICE_TITLES.length] });
-  for (let i = 0; i < p3; i++) {
-    const last = i === p3 - 1;
-    doors.push({ day: p1 + p2 + i + 1, phase: 3, title: last ? "Büyük deneme + Sınava hazır mısın?" : i === 0 ? "Deneme sınavı 1" : `Zayıf konuların tekrarı ${i}` });
-  }
-  // Örnek içerik: A2 · 1. kapı (gün sayısından bağımsız aynı)
-  if (level === "A2") Object.assign(doors[0], A2_DOOR_1);
   return doors;
 }
 
-// ── A2 · 1. kapı: Kişisel bilgiler (seit, vor, geboren, weil) ─────────────
-const A2_DOOR_1: Pick<CampDoor, "tasks" | "quiz"> = {
-  tasks: [
-    {
-      id: "video",
-      icon: "🎬",
-      title: "Ders 1'i izle",
-      detail: "Kendini daha ayrıntılı tanıtma: medenî durum, seit, vor, geboren. İzlerken örnek cümleleri yüksek sesle tekrar et.",
-      minutes: 15,
-      target: { tab: "lessons", lessons: [1] },
-    },
-    {
-      id: "fino",
-      icon: "🦊",
-      title: "Fino ile Öğren: Ünite 1, Durak 1",
-      detail: "„Kendimi tanıtıyorum“: verheiratet, ledig, seit. Dinle, söyle, kur.",
-      minutes: 10,
-      target: { tab: "fino", unit: 1 },
-    },
-    {
-      id: "pdf",
-      icon: "📘",
-      title: "Konu anlatımı: Kendimi anlatıyorum",
-      detail: "seit + şimdiki zaman ve weil (fiil sona) kurallarını oku, alıştırmaları çöz ve cevap anahtarından kontrol et.",
-      minutes: 10,
-      target: { tab: "materials", pdf: "/calisma-sayfalari/cumle/a2-cumle-t1-s1.pdf" },
-    },
-    {
-      id: "cumle",
-      icon: "✍️",
-      title: "Cümle Çalışması: Tema 1, Durak 1",
-      detail: "Türkçe cümleleri Almanca söyle. En az %80 ile durağı geç.",
-      minutes: 10,
-      target: { tab: "cumle", station: "a2-cumle-t1-s1" },
-    },
-    {
-      id: "kelime",
-      icon: "🎮",
-      title: "Kelime Arenası: Tema 1",
-      detail: "Kişisel bilgiler ve tanışma kelimeleri (der Vorname, geboren, ledig, verheiratet …).",
-      minutes: 5,
-      target: { tab: "wordgame", theme: 1 },
-    },
-    {
-      id: "sinav",
-      icon: "🎯",
-      title: "Sınav ısınması: Lesen Teil 1, 1 set",
-      detail: "Sınavdaki gerçek görev biçimiyle tanış. Süre tutmadan çöz, yanlışlarının açıklamasını oku.",
-      minutes: 10,
-      target: { tab: "examprep", exam: "telc", part: 0 },
-    },
-  ],
-  quiz: [
-    {
-      topic: "seit",
-      q: "„Üç yıldır Zürih'te oturuyorum.“",
-      options: ["Ich wohne seit drei Jahren in Zürich.", "Ich habe seit drei Jahren in Zürich gewohnt.", "Ich wohne vor drei Jahren in Zürich."],
-      answer: 0,
-      explain: "Hâlâ süren durum: seit + şimdiki zaman (wohne).",
-    },
-    {
-      topic: "vor",
-      q: "„İki yıl önce Almanya'ya geldim.“",
-      options: ["Ich bin seit zwei Jahren nach Deutschland gekommen.", "Ich bin vor zwei Jahren nach Deutschland gekommen.", "Ich bin zwei Jahre vor nach Deutschland gekommen."],
-      answer: 1,
-      explain: "„… önce“ → vor + Dativ (vor zwei Jahren), Almancada başta gelir.",
-    },
-    {
-      topic: "weil",
-      q: "Ich lerne Deutsch, weil ich hier ___ .",
-      options: ["arbeite", "arbeiten", "arbeite ich"],
-      answer: 0,
-      explain: "weil-cümlesinde çekimli fiil en sona gider: weil ich hier arbeite.",
-    },
-    {
-      topic: "weil",
-      q: "Hangisi doğru?",
-      options: ["…, weil ich habe Kinder.", "…, weil ich Kinder habe.", "…, weil habe ich Kinder."],
-      answer: 1,
-      explain: "weil → fiil sonda: weil ich Kinder habe.",
-    },
-    {
-      topic: "geboren",
-      q: "„Nerede doğdunuz?“",
-      options: ["Wo sind Sie geboren?", "Wo haben Sie geboren?", "Wo bist Sie geboren?"],
-      answer: 0,
-      explain: "Doğum yeri: sein + geboren → Wo sind Sie geboren?",
-    },
-    {
-      topic: "Yıl",
-      q: "„1990'da doğdum.“",
-      options: ["Ich bin in 1990 geboren.", "Ich bin 1990 geboren.", "Ich bin am 1990 geboren."],
-      answer: 1,
-      explain: "Yıldan önce edat kullanılmaz: Ich bin 1990 geboren.",
-    },
-    {
-      topic: "Seit wann?",
-      q: "„Ne zamandan beri Almanca öğreniyorsun?“",
-      options: ["Wie lange lernst du Deutsch seit?", "Seit wann lernst du Deutsch?", "Seit wann du lernst Deutsch?"],
-      answer: 1,
-      explain: "Seit wann + fiil + özne.",
-    },
-    {
-      topic: "Kelime",
-      q: "„ledig“ ne demek?",
-      options: ["evli", "bekâr", "boşanmış"],
-      answer: 1,
-      explain: "ledig = bekâr, verheiratet = evli, geschieden = boşanmış.",
-    },
-    {
-      topic: "Kelime",
-      q: "„der Familienname“ ne demek?",
-      options: ["soyadı", "ad", "aile adresi"],
-      answer: 0,
-      explain: "der Familienname / der Nachname = soyadı, der Vorname = ad.",
-    },
-    {
-      topic: "Kelime sırası",
-      q: "„Boş zamanımda çok okurum.“",
-      options: ["In meiner Freizeit ich lese viel.", "In meiner Freizeit lese ich viel.", "Ich in meiner Freizeit lese viel."],
-      answer: 1,
-      explain: "Cümle bir zaman ifadesiyle başlarsa fiil 2. sırada, özne fiilden sonra gelir.",
-    },
-  ],
-};
+// ── 3. evre: deneme ve son tekrar ────────────────────────────────────────
+function finalDoors(level: CampLevel, n: number, startDay: number): CampDoor[] {
+  const all = levelUnits(level).map((u) => u.no);
+  const doors: CampDoor[] = [];
+  let reviewNo = 0;
+  for (let i = 0; i < n; i++) {
+    const day = startDay + i;
+    const last = i === n - 1;
+    if (i === 0 || last) {
+      doors.push({
+        day,
+        phase: 3,
+        title: last ? "Büyük deneme + Sınava hazır mısın?" : "Deneme sınavı",
+        themes: all,
+        final: last,
+        tasks: [
+          {
+            id: `deneme-${i}`,
+            icon: "📝",
+            title: last ? "Son deneme sınavını çöz" : "Deneme sınavını çöz",
+            detail: last
+              ? "Daha önce çözmediğin denemeyi seç. Gerçek sınav gibi: süre tut, ara verme, sözlük kullanma."
+              : "Gerçek sınav gibi: süre tut, ara verme, sözlük kullanma. Sonra yanlışlarını incele.",
+            minutes: 60,
+            target: { tab: "exams" },
+          },
+        ],
+      });
+    } else {
+      reviewNo++;
+      doors.push({
+        day,
+        phase: 3,
+        title: `Zayıf konuların tekrarı${n > 3 ? ` ${reviewNo}` : ""}`,
+        themes: all,
+        review: true,
+        tasks: [
+          {
+            id: `review-speak-${i}`,
+            icon: "🎙️",
+            title: "Konuşma Kulübü: bir görev",
+            detail: "Sınavın konuşma bölümü için bir görevi yüksek sesle baştan sona yap.",
+            minutes: 15,
+            target: { tab: "speaking" },
+          },
+        ],
+      });
+    }
+  }
+  return doors;
+}
 
-/** Görevin hangi bölümü açtığını söyleyen kısa metin (önizleme için) */
+/** Temalara göre kapı sınavı ortalamaları (yüzde) */
+export function themeScores(doors: CampDoor[], scores: Record<number, number>): Map<number, number> {
+  const sum = new Map<number, { s: number; c: number }>();
+  for (const d of doors) {
+    if (d.phase !== 1) continue;
+    const sc = scores[d.day];
+    if (typeof sc !== "number") continue;
+    for (const t of d.themes) {
+      const cur = sum.get(t) ?? { s: 0, c: 0 };
+      sum.set(t, { s: cur.s + sc, c: cur.c + 1 });
+    }
+  }
+  const out = new Map<number, number>();
+  sum.forEach((v, k) => out.set(k, Math.round((v.s / v.c) * 10)));
+  return out;
+}
+
+/** En zayıf temalar (kapı sınavı puanı en düşük olanlar) */
+export function weakestThemes(level: CampLevel, doors: CampDoor[], scores: Record<number, number>, count: number, skip = 0): number[] {
+  const ts = themeScores(doors, scores);
+  const all = levelUnits(level).map((u) => u.no);
+  return [...all].sort((a, b) => (ts.get(a) ?? 100) - (ts.get(b) ?? 100) || a - b).slice(skip, skip + count);
+}
+
+/** Zayıf konular kapısının öğrenciye göre görevleri */
+export function reviewTasks(level: CampLevel, weak: number[]): CampTask[] {
+  return weak.flatMap((t) => [
+    {
+      id: `rv-fino-${t}`,
+      icon: "🦊",
+      title: `Fino: Ünite ${t} sınavı`,
+      detail: `${themeName(level, t)} ünitesini kısaca gözden geçir ve ünite sınavını çöz.`,
+      minutes: 15,
+      target: { tab: "fino", unit: t } as CampTarget,
+    },
+    {
+      id: `rv-ustalik-${t}`,
+      icon: "📚",
+      title: `Ustalık Testi: Tema ${t} (tekrar)`,
+      detail: "Testi tekrar çöz; bu kez daha az hata hedefle.",
+      minutes: 10,
+      target: { tab: "vocabulary", theme: t } as CampTarget,
+    },
+  ]);
+}
+
+/** Planın bütün kapıları */
+export function buildDoors(level: CampLevel, days: CampDays, exam: CampExam = "telc"): CampDoor[] {
+  const [p1, p2, p3] = PHASE_SPLIT[days];
+  const units = levelUnits(level);
+  const light = days === 20;
+  const items = units.flatMap((u) => themeTasks(level, u, light).map((task) => ({ task, theme: u.no })));
+  const groups = splitTasks(items, p1);
+  const doors: CampDoor[] = groups.map((g, i) => {
+    const themes = Array.from(new Set(g.map((x) => x.theme)));
+    return { day: i + 1, phase: 1 as CampPhase, title: themesTitle(level, themes), themes, tasks: g.map((x) => x.task) };
+  });
+  doors.push(...examPracticeDoors(level, exam, p2, p1 + 1));
+  doors.push(...finalDoors(level, p3, p1 + p2 + 1));
+  return doors;
+}
+
+/** Kurulum ekranı için: kapı başına ortalama süre (dk, kapı sınavı dahil) */
+export function averageMinutes(level: CampLevel, days: CampDays): number {
+  const doors = buildDoors(level, days, "telc");
+  const total = doors.reduce((s, d) => s + d.tasks.reduce((a, t) => a + t.minutes, 0) + (d.review ? 50 : 0) + 5, 0);
+  return Math.round(total / doors.length / 5) * 5;
+}
+
+// ── Kapı sınavı soruları (Fino ünitelerinin alıştırmalarından) ──────────
+function toQuestion(ex: FinoExercise, topic: string, theme: number, seed: number): CampQuestion | null {
+  let q: string;
+  let sub: string | undefined;
+  let options: string[];
+  let answer: string;
+  let explain: string;
+  switch (ex.type) {
+    case "gap":
+      q = ex.sentence;
+      sub = ex.tr;
+      options = ex.options;
+      answer = ex.answer;
+      explain = ex.hint;
+      break;
+    case "translate":
+      q = `„${ex.tr}“`;
+      sub = "Almancası hangisi?";
+      options = ex.options;
+      answer = ex.answer;
+      explain = ex.hint;
+      break;
+    case "dialog":
+      q = ex.line;
+      sub = ex.lineTr ? `(${ex.lineTr}) En uygun cevap hangisi?` : "En uygun cevap hangisi?";
+      options = ex.options;
+      answer = ex.answer;
+      explain = ex.hint;
+      break;
+    case "listen":
+      q = `„${ex.de}“`;
+      sub = "Türkçesi hangisi?";
+      options = ex.options;
+      answer = ex.answer;
+      explain = ex.hint;
+      break;
+    default:
+      return null;
+  }
+  if (options.length < 2 || !options.includes(answer) || new Set(options).size !== options.length) return null;
+  const opts = shuffle(options, seed);
+  return { q, sub, options: opts, answer: opts.indexOf(answer), explain, topic, theme };
+}
+
+const bankCache = new Map<string, CampQuestion[]>();
+/** Bir temanın soru bankası (istasyon alıştırmaları + ünite sınavı) */
+export function themeQuestionBank(level: CampLevel, theme: number): CampQuestion[] {
+  const key = `${level}-${theme}`;
+  const hit = bankCache.get(key);
+  if (hit) return hit;
+  const u = levelUnits(level).find((x) => x.no === theme);
+  if (!u) return [];
+  const exs: { ex: FinoExercise; topic: string }[] = [
+    ...u.stations.flatMap((s) => s.exercises.map((ex) => ({ ex, topic: s.title }))),
+    ...u.exam.questions.map((ex) => ({ ex, topic: u.title })),
+  ];
+  const seen = new Set<string>();
+  const out = exs
+    .map((x, i) => toQuestion(x.ex, x.topic, theme, theme * 1000 + i))
+    .filter((x): x is CampQuestion => {
+      if (!x || seen.has(x.q)) return false;
+      seen.add(x.q);
+      return true;
+    });
+  bankCache.set(key, out);
+  return out;
+}
+
+/** Kapı sınavı: kapının temalarından 10 soru. attempt her denemede farklı soru seçer. */
+export function doorQuiz(level: CampLevel, door: CampDoor, attempt = 0, themesOverride?: number[]): CampQuestion[] {
+  const themes = themesOverride && themesOverride.length ? themesOverride : door.themes;
+  const banks = themes.map((t) => shuffle(themeQuestionBank(level, t), door.day * 31 + t * 7 + attempt * 101));
+  const out: CampQuestion[] = [];
+  let k = 0;
+  while (out.length < CAMP_QUIZ_SIZE && banks.some((b) => b.length > 0)) {
+    const q = banks[k % banks.length].shift();
+    if (q) out.push(q);
+    k++;
+  }
+  return shuffle(out, door.day * 13 + attempt * 7);
+}
+
+/** Görevin hangi bölümü açtığını söyleyen kısa metin */
 export function targetLabel(t: CampTarget): string {
   switch (t.tab) {
     case "lessons":
-      return `Dersler → Ders ${t.lessons.join(", ")}`;
+      return `Dersler → Ders ${t.lesson}`;
     case "materials":
-      return "Çalışma Sayfaları → Konu anlatımları (PDF)";
-    case "cumle":
-      return "Cümle Çalışması → ilgili durak";
+      return "Çalışma Sayfaları → Konu anlatımı (PDF)";
     case "fino":
       return `Fino ile Öğren → Ünite ${t.unit}`;
-    case "vocabulary":
-      return `Ustalık → Tema ${t.theme}`;
+    case "cumle":
+      return "Cümle Çalışması";
     case "wordgame":
       return `Kelime Arenası → Tema ${t.theme}`;
+    case "vocabulary":
+      return `Ustalık Testleri → Tema ${t.theme}`;
     case "examprep":
       return `Sınav Hazırlık → ${t.exam} · Bölüm ${t.part + 1}`;
     case "speaking":

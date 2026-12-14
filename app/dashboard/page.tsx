@@ -16,6 +16,8 @@ import dynamic from "next/dynamic";
 import { getTrialClassIds } from "@/lib/trial";
 const KelimeOyunu = dynamic(() => import("@/components/KelimeOyunu"), { ssr: false });
 const ExamPrepTab = dynamic(() => import("@/components/exam-prep/ExamPrepTab"), { ssr: false });
+const ExamCamp = dynamic(() => import("@/components/exam-camp/ExamCamp"), { ssr: false });
+import type { CampTask } from "@/lib/exam-camp/plan";
 import ClassLeagueTab from "@/components/ClassLeagueTab";
 import {
   getActiveOrderForUserAndLevel,
@@ -291,6 +293,7 @@ const SECTION_TIPS: Record<string, string> = {
   vocabulary: "Sıradaki temayı seç ve Ustalık Testini çöz: 15 soru, 3 can. En az 11 doğru yaparsan sonraki tema açılır.",
   wordgame: "Bir tema seç ve bir tur oyna. Her doğru kelime seni bir sonraki rozete yaklaştırır!",
   speaking: "Partnerinle her gün kısa bir konuşma yap: biri Türkçesini söyler, diğeri Almancasını. Görevi bitirince ikiniz de bildirin, seviye böyle açılır.",
+  kamp: "Sınava kaç günde hazırlanmak istediğini seç. Her gün bir kapı aç, görevleri yap ve 10 soruluk kapı sınavını geç. Telefonda ve bilgisayarda kaldığın yerden devam edersin.",
   examprep: "Gireceğin sınavı seç ve gerçek sınavla aynı formattaki alıştırmaları çöz. Hören'de resmî kaydı dinleyip soruları burada cevaplayabilirsin.",
   classleague: "Sınıfındaki yerini gör. Ustalık testlerini çözdükçe yukarı çıkarsın!",
   exams: "Deneme sınavını gerçek sınav gibi çöz: süreyi başlat ve ara verme.",
@@ -2732,6 +2735,48 @@ useEffect(() => {
     setActiveDashboardTab("lessons");
   }
 
+  // Sınav Kampı görevlerindeki "Aç ▶": ilgili bölümü A2 seviyesinde açar
+  function openCampTask(task: CampTask) {
+    const t = task.target;
+    window.scrollTo({ top: 0 });
+    switch (t.tab) {
+      case "lessons":
+        openFinoLesson(t.lesson, "A2");
+        return;
+      case "fino":
+        setFinoLevel("A2");
+        setActiveDashboardTab("fino");
+        return;
+      case "cumle":
+        setCumleLevel("A2");
+        setActiveDashboardTab("cumle");
+        return;
+      case "vocabulary":
+        setSelectedMasteryLevel("A2");
+        setActiveDashboardTab("vocabulary");
+        return;
+      case "examprep":
+        setSelectedLevel("A2");
+        setExamPrepInitial({ exam: t.exam, teil: t.part });
+        setActiveDashboardTab("examprep");
+        return;
+      case "exams":
+        setSelectedLevel("A2");
+        setActiveDashboardTab("exams");
+        return;
+      case "speaking":
+        setSpeakingViewLevel("A2");
+        setActiveDashboardTab("speaking");
+        return;
+      case "wordgame":
+        setActiveDashboardTab("wordgame");
+        return;
+      case "materials":
+        window.open(t.pdf, "_blank", "noopener");
+        return;
+    }
+  }
+
   const welcomeAudioRef = useRef<HTMLAudioElement | null>(null);
   function playWelcomeAudio() {
     if (!MASKOT.greetingAudio) return;
@@ -4042,6 +4087,7 @@ const mobileMenuItems: { key: string; label: string; icon: React.ReactNode }[] =
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
   { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
+  { key: "kamp", label: "Sınav Kampı", icon: "🏕️" },
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
@@ -4553,6 +4599,7 @@ if (!currentUser) {
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
   { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
+  { key: "kamp", label: "Sınav Kampı", icon: "🏕️" },
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
@@ -4620,6 +4667,7 @@ if (!currentUser) {
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
   { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
+  { key: "kamp", label: "Sınav Kampı", icon: "🏕️" },
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
@@ -8296,6 +8344,40 @@ if (!isPreviousThemeCompleted) {
 )}
   </section>
 )}
+{activeDashboardTab === "kamp" && (
+  <section className="mb-8 mx-auto max-w-3xl" data-role="kamp-tab">
+    {finoHasLevel("A2") ? (
+      <ExamCamp
+        level="A2"
+        storageKey={`ao_exam_camp_A2_${String(currentUser?.username || currentUsername || "guest").toLowerCase()}`}
+        sync={!!currentUser?.username}
+        doorLimit={canAccessLessonPackage(levelPackages.A2 ?? undefined, "practice") ? undefined : 3}
+        onOpenTarget={openCampTask}
+        onUpsell={() => {
+          setUpsellPackage("practice");
+          setShowUpsell(true);
+        }}
+      />
+    ) : (
+      <div className="rounded-3xl bg-white p-6 text-center shadow-sm">
+        <p className="text-4xl" aria-hidden>🏕️</p>
+        <h2 className="mt-2 text-2xl font-black text-slate-900">A2 Sınav Kampı</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          20, 30, 40 veya 50 günde A2 sınavına (telc, Goethe, ÖSD) adım adım hazırlan: her gün bir kapı, görevler ve kısa bir kapı sınavı. Kamp A2 paketiyle açılır.
+        </p>
+        <button
+          type="button"
+          onClick={() => setPackagePicker({ mode: "choose", level: "A2" })}
+          className="mt-4 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white"
+        >
+          A2 paketlerine bak
+        </button>
+      </div>
+    )}
+    <p className="mt-4 text-center text-xs font-bold text-slate-400">A1 ve B1 sınav kampları yakında.</p>
+  </section>
+)}
+
 {activeDashboardTab === "examprep" && (
   <ExamPrepTab
     level={selectedLevel}
