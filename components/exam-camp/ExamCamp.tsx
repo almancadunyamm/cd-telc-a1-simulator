@@ -70,7 +70,7 @@ export default function ExamCamp({
 }: {
   level: CampLevel;
   storageKey: string;
-  onOpenTarget?: (task: CampTask) => void;
+  onOpenTarget?: (task: CampTask, level: CampLevel) => void;
   preview?: boolean;
   /** Veritabanı ile eşitle (giriş yapmış öğrenci) */
   sync?: boolean;
@@ -201,7 +201,7 @@ export default function ExamCamp({
       window.open(t.target.pdf, "_blank", "noopener");
       return;
     }
-    if (onOpenTarget) onOpenTarget(t);
+    if (onOpenTarget) onOpenTarget(t, level);
     else setNote(`Panelde açılır: ${targetLabel(t.target)}`);
   };
 

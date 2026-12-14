@@ -17,7 +17,7 @@ import { getTrialClassIds } from "@/lib/trial";
 const KelimeOyunu = dynamic(() => import("@/components/KelimeOyunu"), { ssr: false });
 const ExamPrepTab = dynamic(() => import("@/components/exam-prep/ExamPrepTab"), { ssr: false });
 const ExamCamp = dynamic(() => import("@/components/exam-camp/ExamCamp"), { ssr: false });
-import type { CampTask } from "@/lib/exam-camp/plan";
+import { CAMP_READY_LEVELS, type CampLevel, type CampTask } from "@/lib/exam-camp/plan";
 import ClassLeagueTab from "@/components/ClassLeagueTab";
 import {
   getActiveOrderForUserAndLevel,
@@ -2712,6 +2712,11 @@ useEffect(() => {
   const [finoAutoStart, setFinoAutoStart] = useState(false);
   // Cümle Çalışması seviyesi (A1–B2); varsayılan panelde seçili seviye
   const [cumleLevel, setCumleLevel] = useState<CumleLevel>("A1");
+  // Sınav Kampı seviyesi: panelde seçili seviye (kampı hazır olan seviyelerden), değilse A2
+  const [campLevel, setCampLevel] = useState<CampLevel>("A2");
+  useEffect(() => {
+    if (CAMP_READY_LEVELS.includes(selectedLevel as CampLevel)) setCampLevel(selectedLevel as CampLevel);
+  }, [selectedLevel]);
   useEffect(() => {
     setCumleLevel(selectedLevel === "A2" || selectedLevel === "B1" ? selectedLevel : "A1");
   }, [selectedLevel]);
@@ -2735,37 +2740,37 @@ useEffect(() => {
     setActiveDashboardTab("lessons");
   }
 
-  // Sınav Kampı görevlerindeki "Aç ▶": ilgili bölümü A2 seviyesinde açar
-  function openCampTask(task: CampTask) {
+  // Sınav Kampı görevlerindeki "Aç ▶": ilgili bölümü kampın seviyesinde açar
+  function openCampTask(task: CampTask, lv: CampLevel) {
     const t = task.target;
     window.scrollTo({ top: 0 });
     switch (t.tab) {
       case "lessons":
-        openFinoLesson(t.lesson, "A2");
+        openFinoLesson(t.lesson, lv);
         return;
       case "fino":
-        setFinoLevel("A2");
+        setFinoLevel(lv);
         setActiveDashboardTab("fino");
         return;
       case "cumle":
-        setCumleLevel("A2");
+        setCumleLevel(lv);
         setActiveDashboardTab("cumle");
         return;
       case "vocabulary":
-        setSelectedMasteryLevel("A2");
+        setSelectedMasteryLevel(lv);
         setActiveDashboardTab("vocabulary");
         return;
       case "examprep":
-        setSelectedLevel("A2");
+        setSelectedLevel(lv);
         setExamPrepInitial({ exam: t.exam, teil: t.part });
         setActiveDashboardTab("examprep");
         return;
       case "exams":
-        setSelectedLevel("A2");
+        setSelectedLevel(lv);
         setActiveDashboardTab("exams");
         return;
       case "speaking":
-        setSpeakingViewLevel("A2");
+        setSpeakingViewLevel(lv);
         setActiveDashboardTab("speaking");
         return;
       case "wordgame":
@@ -8346,12 +8351,33 @@ if (!isPreviousThemeCompleted) {
 )}
 {activeDashboardTab === "kamp" && (
   <section className="mb-8 mx-auto max-w-3xl" data-role="kamp-tab">
-    {finoHasLevel("A2") ? (
+    <div className="mb-4 flex flex-wrap items-center gap-2" data-role="kamp-levels">
+      {(["A1", "A2", "B1"] as const).map((lv) => {
+        const ready = CAMP_READY_LEVELS.includes(lv);
+        return (
+          <button
+            key={lv}
+            type="button"
+            disabled={!ready}
+            onClick={() => setCampLevel(lv)}
+            aria-pressed={campLevel === lv}
+            className={`rounded-full px-4 py-2 text-sm font-black transition ${
+              !ready ? "bg-slate-100 text-slate-400" : campLevel === lv ? "bg-emerald-600 text-white shadow" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            {lv}
+            {!ready && " · yakında"}
+          </button>
+        );
+      })}
+    </div>
+    {finoHasLevel(campLevel) ? (
       <ExamCamp
-        level="A2"
-        storageKey={`ao_exam_camp_A2_${String(currentUser?.username || currentUsername || "guest").toLowerCase()}`}
+        key={campLevel}
+        level={campLevel}
+        storageKey={`ao_exam_camp_${campLevel}_${String(currentUser?.username || currentUsername || "guest").toLowerCase()}`}
         sync={!!currentUser?.username}
-        doorLimit={canAccessLessonPackage(levelPackages.A2 ?? undefined, "practice") ? undefined : 3}
+        doorLimit={canAccessLessonPackage(levelPackages[campLevel] ?? undefined, "practice") ? undefined : 3}
         onOpenTarget={openCampTask}
         onUpsell={() => {
           setUpsellPackage("practice");
@@ -8361,20 +8387,19 @@ if (!isPreviousThemeCompleted) {
     ) : (
       <div className="rounded-3xl bg-white p-6 text-center shadow-sm">
         <p className="text-4xl" aria-hidden>🏕️</p>
-        <h2 className="mt-2 text-2xl font-black text-slate-900">A2 Sınav Kampı</h2>
+        <h2 className="mt-2 text-2xl font-black text-slate-900">{campLevel} Sınav Kampı</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          20, 30, 40 veya 50 günde A2 sınavına (telc, Goethe, ÖSD) adım adım hazırlan: her gün bir kapı, görevler ve kısa bir kapı sınavı. Kamp A2 paketiyle açılır.
+          20, 30, 40 veya 50 günde {campLevel} sınavına (telc, Goethe, ÖSD) adım adım hazırlan: her gün bir kapı, görevler ve kısa bir kapı sınavı. Kamp {campLevel} paketiyle açılır.
         </p>
         <button
           type="button"
-          onClick={() => setPackagePicker({ mode: "choose", level: "A2" })}
+          onClick={() => setPackagePicker({ mode: "choose", level: campLevel })}
           className="mt-4 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white"
         >
-          A2 paketlerine bak
+          {campLevel} paketlerine bak
         </button>
       </div>
     )}
-    <p className="mt-4 text-center text-xs font-bold text-slate-400">A1 ve B1 sınav kampları yakında.</p>
   </section>
 )}
 

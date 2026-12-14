@@ -13,7 +13,7 @@ import { EXAMS_BY_LEVEL } from "@/components/exam-prep/exams-config";
 export type CampLevel = "A1" | "A2" | "B1";
 export type CampDays = 20 | 30 | 40 | 50;
 export const CAMP_DAY_OPTIONS: CampDays[] = [20, 30, 40, 50];
-export const CAMP_READY_LEVELS: CampLevel[] = ["A2"];
+export const CAMP_READY_LEVELS: CampLevel[] = ["A1", "A2"];
 export const CAMP_PASS = 7; // 10 sorudan
 export const CAMP_QUIZ_SIZE = 10;
 export const CAMP_DOORS_PER_DAY = 2; // aynı gün en fazla iki kapı
@@ -93,14 +93,52 @@ export function themeName(level: CampLevel, theme: number): string {
   return levelUnits(level).find((u) => u.no === theme)?.title ?? `Tema ${theme}`;
 }
 
+// A1'de Cümle Çalışması temaları Fino ünitelerinden farklı sırada: Fino ünitesi → konuya uyan Cümle durakları
+const A1_CUMLE_MAP: Record<number, string[]> = {
+  1: ["a1-cumle-t1-s1", "a1-cumle-t1-s2"],
+  2: ["a1-cumle-t3-s1", "a1-cumle-t3-s2"],
+  3: ["a1-cumle-t1-s3", "a1-cumle-t2-s3"],
+  4: ["a1-cumle-t5-s1", "a1-cumle-t5-s2"],
+  5: ["a1-cumle-t4-s1", "a1-cumle-t4-s3"],
+  6: ["a1-cumle-t4-s2", "a1-cumle-t9-s3"],
+  7: ["a1-cumle-t7-s1", "a1-cumle-t7-s3"],
+  8: ["a1-cumle-t6-s1", "a1-cumle-t6-s2"],
+  9: ["a1-cumle-t8-s2", "a1-cumle-t8-s3"],
+  10: ["a1-cumle-t10-s1", "a1-cumle-t10-s2"],
+  11: ["a1-cumle-t12-s1", "a1-cumle-t11-s1"],
+  12: ["a1-cumle-t2-s1", "a1-cumle-t10-s3"],
+};
+
+function cumleStationById(level: CampLevel, id: string) {
+  for (const th of cumleThemes(level)) {
+    const st = th.stations.find((x) => x.id === id);
+    if (st) return st;
+  }
+  return null;
+}
+
+function themeCumleStations(level: CampLevel, t: number) {
+  if (level === "A1") return (A1_CUMLE_MAP[t] ?? []).map((id) => cumleStationById(level, id)).filter((x): x is NonNullable<typeof x> => !!x);
+  return cumleThemes(level).find((c) => c.no === t)?.stations ?? [];
+}
+
+function cumleTask(level: CampLevel, id: string, icon: string, title: string, detail: string, minutes = 15): CampTask[] {
+  const st = cumleStationById(level, id);
+  if (!st) return [];
+  const pdf = cumleWorksheetUrl(id);
+  return [
+    ...(pdf ? [{ id: `${id}-pdf`, icon: "📘", title: `Konu anlatımı: ${st.title}`, detail: "Kuralları oku, alıştırmaları çöz ve cevap anahtarından kontrol et.", minutes: 10, target: { tab: "materials", pdf } as CampTarget }] : []),
+    { id, icon, title: `${title}: ${st.title}`, detail, minutes, target: { tab: "cumle", station: id } },
+  ];
+}
+
 // ── 1. evre: tema görevleri ───────────────────────────────────────────────
 /** Bir temanın görevleri. light = 20 günlük plan (kısaltılmış). */
 function themeTasks(level: CampLevel, unit: FinoUnit, light: boolean): CampTask[] {
   const t = unit.no;
   const tasks: CampTask[] = [];
   const lessons = [3 * t - 2, 3 * t - 1, 3 * t];
-  const cumle = cumleThemes(level).find((c) => c.no === t);
-  const cumleStations = cumle ? cumle.stations.slice(0, light ? 1 : 2) : [];
+  const cumleStations = themeCumleStations(level, t).slice(0, light ? 1 : 2);
   const finoStations = unit.stations.slice(0, 2);
 
   // Sıra: video → Fino → konu anlatımı + Cümle → video 2 → Fino 2 → Cümle 2 → Kelime → Ustalık
@@ -140,8 +178,8 @@ function themeTasks(level: CampLevel, unit: FinoUnit, light: boolean): CampTask[
       tasks.push({
         id: `t${t}-cumle-${r + 1}`,
         icon: "✍️",
-        title: `Cümle Çalışması: Tema ${t}, Durak ${r + 1}`,
-        detail: `„${st.title}“: Türkçe cümleleri Almanca söyle. En az %80 ile durağı geç.`,
+        title: `Cümle Çalışması: ${st.title}`,
+        detail: `Türkçe cümleleri Almanca söyle. En az %80 ile durağı geç.`,
         minutes: 10,
         target: { tab: "cumle", station: st.id },
       });
@@ -194,7 +232,50 @@ function themesTitle(level: CampLevel, themes: number[]) {
 }
 
 // ── 2. evre: sınav pratiği ────────────────────────────────────────────────
+// A1: Sınav Hazırlık bölümü henüz yok → sınav pratiği yazma, konuşma ve deneme bölümleriyle
+const A1_EXAM_STEPS: { title: string; tasks: CampTask[] }[] = [
+  {
+    title: "Schreiben: form doldurma",
+    tasks: [
+      { id: "a1-fino-12", icon: "🦊", title: "Fino ile Öğren: Ünite 12 (Form doldurma)", detail: "Formdaki alanları (Name, Geburtsdatum, Wohnort …) tanı ve doğru doldur.", minutes: 15, target: { tab: "fino", unit: 12 } },
+    ],
+  },
+  { title: "Sprechen 1: kendini tanıt", tasks: [] },
+  { title: "Schreiben: kısa mesaj", tasks: [] },
+  { title: "Sprechen 2: soru sor, cevap ver", tasks: [] },
+  {
+    title: "Lesen + Hören: deneme bölümleri",
+    tasks: [
+      { id: "a1-deneme-lh", icon: "📝", title: "Deneme Sınavları: Lesen ve Hören bölümleri", detail: "Bir A1 denemesinin yalnızca Lesen ve Hören bölümlerini çöz; yanlışlarının açıklamasını oku.", minutes: 30, target: { tab: "exams" } },
+    ],
+  },
+  { title: "Sprechen 3: rica et, teklif et", tasks: [] },
+];
+function a1StepTasks(i: number, title: string, base: CampTask[]): CampTask[] {
+  const sp = (detail: string): CampTask => ({ id: `a1-speak-${i}`, icon: "🎙️", title: "Konuşma Kulübü: bir görev", detail, minutes: 15, target: { tab: "speaking" } });
+  if (title.startsWith("Schreiben: form")) return [...base, ...cumleTask("A1", "a1-cumle-t2-s1", "✍️", "Cümle Çalışması", "Form bilgilerini tam cümleyle söyle.")];
+  if (title.startsWith("Sprechen 1")) return [...cumleTask("A1", "a1-cumle-t1-s1", "✍️", "Cümle Çalışması", "Adın, yaşın, ülken, dillerin, mesleğin: sınavdaki gibi kendini tanıt."), sp("Kendini 6–8 cümleyle tanıt: Name, Alter, Land, Wohnort, Sprachen, Beruf, Hobby.")];
+  if (title.startsWith("Schreiben: kısa")) return [...cumleTask("A1", "a1-cumle-t10-s3", "✍️", "Cümle Çalışması", "Randevu iptali, haber verme: kısa mesaj kalıplarını söyle."), { id: `a1-fino-12b-${i}`, icon: "🦊", title: "Fino ile Öğren: Ünite 12 (Mektup başı, sonu ve cümleleri)", detail: "Liebe … / Viele Grüße kalıplarıyla kısa bir mesaj yaz ve sesli oku.", minutes: 15, target: { tab: "fino", unit: 12 } }];
+  if (title.startsWith("Sprechen 2")) return [...cumleTask("A1", "a1-cumle-t2-s2", "✍️", "Cümle Çalışması", "W-soruları ve evet/hayır soruları kur; cevapla."), sp("Bir kelime kartı seç (ör. Wohnung, Geburtstag) ve onunla bir soru sor, cevabını söyle.")];
+  if (title.startsWith("Sprechen 3")) return [...cumleTask("A1", "a1-cumle-t6-s3", "✍️", "Cümle Çalışması", "Kibarca rica et ve teklif et: Können Sie …? Ich möchte …"), sp("Bir resim düşün (ör. pencere, kahve) ve ondan bir rica cümlesi kur: Machen Sie bitte das Fenster auf!")];
+  return base;
+}
+
 function examPracticeDoors(level: CampLevel, exam: CampExam, n: number, startDay: number): CampDoor[] {
+  if (level === "A1") {
+    const all = levelUnits(level).map((u) => u.no);
+    return Array.from({ length: n }, (_, i) => {
+      const day = startDay + i;
+      const step = A1_EXAM_STEPS[i % A1_EXAM_STEPS.length];
+      const repeat = i >= A1_EXAM_STEPS.length;
+      const themes = shuffle(all, 97 * day).slice(0, 3).sort((a, b) => a - b);
+      const tasks: CampTask[] = [
+        ...a1StepTasks(i, step.title, step.tasks).map((t) => ({ ...t, id: `${t.id}-${i}` })),
+        { id: `mix-ustalik-${i}`, icon: "📚", title: `Karışık tekrar: Ustalık Tema ${themes[0]}`, detail: `${themeName(level, themes[0])} testini tekrar çöz; unuttuğun kelimeleri not al.`, minutes: 10, target: { tab: "vocabulary", theme: themes[0] } },
+      ];
+      return { day, phase: 2 as CampPhase, title: `${step.title}${repeat ? " (tekrar)" : ""}`, themes, tasks };
+    });
+  }
   const cfg = EXAMS_BY_LEVEL[level].find((e) => e.key === exam);
   const parts = cfg?.teile ?? [];
   const lv = level.toLowerCase();
