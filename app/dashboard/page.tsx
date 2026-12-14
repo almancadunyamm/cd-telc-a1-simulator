@@ -2575,6 +2575,20 @@ const isFutureLiveCourseLevel =
     });
   }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds]);
 
+  // Kampanya penceresi kime açılır (kullanıcı kararı, 15 Aralık 2026):
+  // yeni kaydolan ücretsiz Başlangıç öğrencisi ilk girişlerde görmesin ("ücretli" diye kaçmasın).
+  // Görenler: ücretli erişimi (canlı sınıf / Gelişim / Zirve) bitmiş öğrenciler ve
+  // sistemi en az CAMPAIGN_MIN_DAYS gündür kullanan öğrenciler.
+  const CAMPAIGN_MIN_DAYS = 3;
+  const campaignAudience = useMemo(() => {
+    if (paidExpiredLevels.length > 0) return true;
+    const dates = [userRegisteredAt, ...dbActiveOrders.map((o: any) => o.created_at)]
+      .map((d) => (d ? Date.parse(d) : NaN))
+      .filter((t) => Number.isFinite(t));
+    if (!dates.length) return false;
+    return Date.now() - Math.min(...dates) >= CAMPAIGN_MIN_DAYS * 86400000;
+  }, [paidExpiredLevels, userRegisteredAt, dbActiveOrders]);
+
   // Ders listesi için sınıf erişimi: ücretli süresi dolan seviyenin canlı sınıfı ders açmaz.
   const lessonClassIds: string[] = useMemo(
     () =>
@@ -9131,10 +9145,10 @@ if (!isPreviousThemeCompleted) {
 </div>
 {/* Duyurular aktif öğrencilere de gösterilsin (önceden sadece süresi dolanlara çıkıyordu) */}
 <AnnouncementPopup userEmail={currentUser?.username || ""} />
-{ordersReady && <CampaignPopup
+{ordersReady && campaignAudience && <CampaignPopup
   userEmail={currentUser?.username || ""}
   levelPackages={levelPackages}
-  defaultLevel={selectedLevel}
+  defaultLevel={paidExpiredLevels[0] ?? selectedLevel}
   onBuy={(slug) => openPaytrCheckout(slug)}
 />}
 <PaytrCheckoutModal
