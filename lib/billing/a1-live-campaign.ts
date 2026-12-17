@@ -18,9 +18,9 @@ export const A1_CAMPAIGN_PRICES = {
 // Havale bilgileri. IBAN boş kaldığı sürece ödeme ekranında
 // "Banka bilgilerini WhatsApp'tan iste" butonu gösterilir.
 export const BANK_TRANSFER = {
-  recipient: "",
-  bank: "",
-  iban: "",
+  recipient: "Sultan Sağlam",
+  bank: "Türkiye İş Bankası",
+  iban: "TR71 0006 4000 0011 2890 3810 63",
 };
 
 export const WHATSAPP_NUMBER = "905013434419";

@@ -52,6 +52,11 @@ export default function CampaignPaymentChoice({ username, displayName, onCardPay
     }
   }
 
+  const selStyle = (on: boolean) =>
+    on
+      ? { borderColor: "#2563eb", backgroundColor: "#eff6ff", boxShadow: "0 0 0 3px #bfdbfe" }
+      : { borderColor: "#e2e8f0", backgroundColor: "#ffffff" };
+
   const optionBase =
     "w-full rounded-2xl border-2 p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200";
 
@@ -69,6 +74,7 @@ export default function CampaignPaymentChoice({ username, displayName, onCardPay
           role="radio"
           aria-checked={method === "havale"}
           onClick={pickHavale}
+          style={selStyle(method === "havale")}
           className={`${optionBase} ${method === "havale" ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-blue-300"}`}
         >
           <span className="flex items-start justify-between gap-3">
@@ -92,6 +98,7 @@ export default function CampaignPaymentChoice({ username, displayName, onCardPay
           role="radio"
           aria-checked={method === "kart"}
           onClick={() => setMethod("kart")}
+          style={selStyle(method === "kart")}
           className={`${optionBase} ${method === "kart" ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-blue-300"}`}
         >
           <span className="flex items-start justify-between gap-3">
