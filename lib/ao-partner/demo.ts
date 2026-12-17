@@ -10,16 +10,21 @@ export const DEMO_TODAY = "2026-12-07";
 export const DEMO_REF_CODE = "AO12345";
 export const DEMO_REF_LINK = `https://almancaokulum.com/?ref=${DEMO_REF_CODE}`;
 
-export type PackageKey = "baslangic" | "gelisim" | "zirve";
+export type PackageKey = "baslangic" | "gelisim" | "zirve" | "a1kurs";
 
 export const AO_PACKAGES: Record<PackageKey, { name: string; price: number }> = {
   baslangic: { name: "Başlangıç", price: 0 },
   gelisim: { name: "Gelişim", price: 1890 },
   zirve: { name: "Zirve", price: 2490 },
+  a1kurs: { name: "A1 Canlı Kurs", price: 4000 },
 };
+
+/** A1 canlı kursta davet ödülü oran değil sabit tutardır (lib/billing/a1-live-campaign.ts). */
+export const A1_COURSE_REWARD = 1000;
 
 /** Paket başına komisyon (Başlangıç ücretsiz → 0 TL). */
 export function commissionFor(pkg: PackageKey, rate = COMMISSION_RATE): number {
+  if (pkg === "a1kurs") return A1_COURSE_REWARD;
   return Math.round(AO_PACKAGES[pkg].price * rate);
 }
 

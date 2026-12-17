@@ -8,6 +8,11 @@
 //   bitiyorsa o geçerli).
 // - Konuşma Kulübü (konusma-...) ve ozel-test-... siparişleri süreyi etkilemez.
 
+import { A1_COURSE, A1_MONTHLY_SLUG, computeA1Plan, isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
+
+// - A1 Canlı Online Kurs (live-a1-aylik / live-a1-pesin, 17 Aralık 2026): peşin 4 ay; aylıkta ödenen her ay
+//   (+ davetle kazanılan bedava aylar) ilk ödemeden itibaren art arda eklenir, ardından 3 gün ek süre.
+
 export type AccessLevel = "A1" | "A2" | "B1";
 export const ACCESS_LEVELS: AccessLevel[] = ["A1", "A2", "B1"];
 
@@ -17,6 +22,8 @@ export const B1_CLASS_ACCESS_END = "2027-02-28T23:59:59+03:00";
 export function orderDurationMonths(slug: string): number | null {
   const v = String(slug || "").toLowerCase();
   if (v.startsWith("konusma-") || v.startsWith("ozel-test")) return null;
+  if (v === A1_MONTHLY_SLUG) return 1;
+  if (isA1CourseSlug(v)) return A1_COURSE.months;
   if (v.includes("master") || v.includes("zirve")) return 12;
   if (v.startsWith("live-")) return 6;
   if (v.includes("practice") || v.includes("gelisim")) return 6;
@@ -49,6 +56,8 @@ export function computeLevelAccessEnds(input: {
   registeredAt: string | null | undefined;
   hasLiveClass: boolean;
   inB1Class: boolean;
+  /** A1 canlı kursta davetle kazanılan bedava aylar (/api/a1-kurs) */
+  a1FreeMonths?: number;
 }): Record<AccessLevel, string | null> {
   const out: Record<AccessLevel, string | null> = { A1: null, A2: null, B1: null };
   const username = String(input.username || "").trim().toLowerCase();
@@ -57,6 +66,7 @@ export function computeLevelAccessEnds(input: {
     if (String(o.username || "").trim().toLowerCase() !== username) return;
     if (!["completed", "active"].includes(o.status)) return;
     const slug = String(o.product_slug || o.productSlug || "");
+    if (isA1CourseSlug(slug)) return; // aşağıda plan olarak hesaplanır
     const m = orderDurationMonths(slug);
     const startRaw = o.created_at || o.createdAt;
     if (!m || !startRaw) return;
@@ -66,6 +76,9 @@ export function computeLevelAccessEnds(input: {
       if (!out[lv] || end > (out[lv] as string)) out[lv] = end;
     });
   });
+
+  const a1 = computeA1Plan(input.orders || [], username, input.a1FreeMonths || 0);
+  if (a1.accessEnd && (!out.A1 || a1.accessEnd > (out.A1 as string))) out.A1 = a1.accessEnd;
 
   // B1 sınıfı: B1 Şubat sonunda kapanır; yalnızca daha geç biten bir B1 siparişi bunu uzatır
   // (kayıt tarihi kuralı B1'i uzatmaz).

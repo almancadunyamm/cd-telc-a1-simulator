@@ -118,7 +118,7 @@ export default function HomePage() {
               Canlı online kurs
             </span>
             <span className="mt-1.5 block text-lg font-black leading-tight sm:text-xl">Sıfırdan Almanca A1 Kursu</span>
-            <span className="mt-0.5 block text-sm text-white/85">4 ay · 32 canlı ders · QR kodlu sertifika · peşin 2.500 TL</span>
+            <span className="mt-0.5 block text-sm text-white/85">4 ay · 32 canlı ders · aylık 1.000 TL · 4 arkadaşını getir, kursun bedava</span>
           </span>
           <span className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-5 py-3 text-[15px] font-black text-[#224DE2] group-hover:bg-orange-50">
             A1 canlı kursuna kayıt ol →

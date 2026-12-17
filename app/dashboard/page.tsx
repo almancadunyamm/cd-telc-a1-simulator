@@ -88,6 +88,8 @@ import {
 } from "@/app/data/speaking_patterns";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import CampaignPopup from "@/components/CampaignPopup";
+import A1CourseCard, { type A1StatusData } from "@/components/a1-campaign/A1CourseCard";
+import { isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
 import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
 import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
@@ -1077,6 +1079,8 @@ const getWeekIndex = () => {
   const [dbPendingOrders, setDbPendingOrders] = useState<any[]>([]);
   const [dashboardDataLoaded, setDashboardDataLoaded] = useState(false);
   const [dbActiveOrders, setDbActiveOrders] = useState<any[]>([]);
+  // A1 Canlı Online Kurs: aylık plan ve davetle kazanılan bedava aylar (/api/a1-kurs)
+  const [a1Status, setA1Status] = useState<A1StatusData | null>(null);
   // Siparişler yüklendi mi (kampanya penceresi paket bilgisi gelmeden karar vermesin)
   const [ordersReady, setOrdersReady] = useState(false);
   // Hesabın kayıt tarihi (siparişi olmayan öğrencide erişim süresi buradan sayılır)
@@ -2527,6 +2531,22 @@ const isFutureLiveCourseLevel =
     );
   });
 }, [currentUser, selectedLevel, firstActiveLiveLevel]);
+  const hasA1CourseOrder = dbActiveOrders.some((o: any) => isA1CourseSlug(o.product_slug || o.productSlug));
+  useEffect(() => {
+    if (!currentUser?.username || !hasA1CourseOrder) return;
+    let alive = true;
+    fetch(`/api/a1-kurs?u=${encodeURIComponent(String(currentUser.username).trim().toLowerCase())}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (alive && d?.status === "success") setA1Status(d as A1StatusData);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.username, hasA1CourseOrder]);
+  const a1FreeMonths = a1Status?.freeMonthsEarned || 0;
+
   // ── Seviye seviye erişim bitiş tarihleri (tek kaynak) ─────────────────
   // Sipariş varsa: o seviyeyi kapsayan siparişlerin en geç biteni (Başlangıç 3, Gelişim/canlı 6, Zirve 12 ay).
   // Hiç süreli siparişi yoksa: hesabın kayıt tarihinden (canlı sınıf 6 ay, diğer 3 ay).
@@ -2542,8 +2562,9 @@ const isFutureLiveCourseLevel =
       registeredAt: userRegisteredAt,
       hasLiveClass: userClasses.some((c) => c.classType === "live"),
       inB1Class: classes.filter((c) => c.name === B1_PROTECTED_CLASS_NAME).some((c) => accessibleClassIds.includes(c.id)),
+      a1FreeMonths,
     }) as Record<Level, string | null>;
-  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds]);
+  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds, a1FreeMonths]);
 
   const expiredLevels: Level[] = useMemo(() => {
     const now = Date.now();
@@ -2567,13 +2588,14 @@ const isFutureLiveCourseLevel =
       registeredAt: userRegisteredAt,
       hasLiveClass: userClasses.some((c) => c.classType === "live"),
       inB1Class: classes.filter((c) => c.name === B1_PROTECTED_CLASS_NAME).some((c) => accessibleClassIds.includes(c.id)),
+      a1FreeMonths,
     }) as Record<Level, string | null>;
     const now = Date.now();
     return (["A1", "A2", "B1"] as Level[]).filter((lv) => {
       const end = paidEnds[lv];
       return !!end && new Date(end).getTime() <= now;
     });
-  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds]);
+  }, [currentUser, dbActiveOrders, userRegisteredAt, userClasses, classes, accessibleClassIds, a1FreeMonths]);
 
   // Kampanya penceresi kime açılır (kullanıcı kararı, 15 Aralık 2026):
   // yeni kaydolan ücretsiz Başlangıç öğrencisi ilk girişlerde görmesin ("ücretli" diye kaçmasın).
@@ -5422,6 +5444,10 @@ const isOpen =
 )}
 </aside>
 </section>
+
+{activeDashboardTab === "home" && a1Status?.plan && (
+  <A1CourseCard status={a1Status} username={String(currentUser?.username || "").trim().toLowerCase()} />
+)}
 
 {activeDashboardTab === "home" && (
   <>

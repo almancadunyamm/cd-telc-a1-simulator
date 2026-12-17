@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { A1_CAMPAIGN_SLUG } from "@/lib/billing/a1-live-campaign";
+import { A1_MONTHLY_SLUG } from "@/lib/billing/a1-live-campaign";
 
 // "Kayıt ol" butonu: paketi seçili hale getirir ve kayıt formuna götürür.
 // Zaten giriş yapmış öğrenci doğrudan ödeme yöntemi seçimine gider.
@@ -20,13 +20,12 @@ export default function CampaignCta() {
   }, []);
 
   function start() {
-    localStorage.setItem("selected_product_slug", A1_CAMPAIGN_SLUG);
-    localStorage.setItem("selectedProductSlug", A1_CAMPAIGN_SLUG);
-    localStorage.setItem("pending_payment_slug", A1_CAMPAIGN_SLUG);
+    localStorage.setItem("selected_product_slug", A1_MONTHLY_SLUG);
+    localStorage.setItem("selectedProductSlug", A1_MONTHLY_SLUG);
+    localStorage.setItem("pending_payment_slug", A1_MONTHLY_SLUG);
     localStorage.setItem("product_selected_at", String(Date.now()));
     if (loggedUser) {
-      // Kayıt adımı olmadığı için sipariş, havale seçilince ödeme ekranında açılır.
-      localStorage.setItem("a1_campaign_order_needed", loggedUser);
+      // Ödeme planı (aylık / peşin) ödeme ekranında seçilir; sipariş kart ödemesi başlarken açılır.
       router.push("/payment/pending");
       return;
     }
@@ -40,7 +39,7 @@ export default function CampaignCta() {
       data-role="a1-campaign-register"
       className="mt-5 w-full rounded-2xl bg-[#224DE2] px-5 py-4 text-base font-black text-white shadow-md hover:bg-[#1a3fc0]"
     >
-      {loggedUser ? "Ödeme yöntemini seç →" : "Hemen kayıt ol →"}
+      {loggedUser ? "Ödeme planını seç →" : "Hemen kayıt ol →"}
     </button>
   );
 }

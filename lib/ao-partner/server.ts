@@ -9,6 +9,7 @@ import {
   rateAt,
 } from "@/lib/ao-partner/config";
 import { isValidTrIban, type Payout, type Referral } from "@/lib/ao-partner/demo";
+import { A1_COURSE, A1_COURSE_SLUGS, computeA1Plan, qualifyingCourseOrder } from "@/lib/billing/a1-live-campaign";
 
 // "Davet Et, Kazan" sunucu iş mantığı. Tablolar yalnızca service role ile erişilir (RLS açık, policy yok).
 // Komisyon, davet edilen kişinin orders tablosundaki İLK tamamlanmış Gelişim/Zirve siparişinden hesaplanır;
@@ -116,10 +117,18 @@ export async function syncCommissions(referrerEmail: string) {
     .from("orders")
     .select("id, username, product_slug, status, created_at, cancelled_at, trash_at")
     .in("username", emails)
-    .in("product_slug", ELIGIBLE_SLUGS)
+    .in("product_slug", [...ELIGIBLE_SLUGS, ...A1_COURSE_SLUGS])
     .order("created_at", { ascending: true });
   if (oErr) throw oErr;
   const ordersById = new Map((orders || []).map((o: any) => [String(o.id), o]));
+
+  // A1 canlı kurs: davet eden aylık plandaysa ödülü bedava aydır (lib/a1-course/server.ts), nakit oluşmaz.
+  const { data: myCourseOrders } = await db
+    .from("orders")
+    .select("username, product_slug, status, created_at, cancelled_at, trash_at")
+    .eq("username", referrer)
+    .in("product_slug", A1_COURSE_SLUGS);
+  const referrerMonthly = computeA1Plan(myCourseOrders || [], referrer).plan === "monthly";
 
   for (const ref of refs) {
     const current = byReferred.get(ref.referred_email);
@@ -134,10 +143,28 @@ export async function syncCommissions(referrerEmail: string) {
       }
       continue;
     }
-    const first = (orders || []).find(
-      (o: any) => o.username === ref.referred_email && orderIsValid(o) && String(o.created_at) >= String(ref.created_at).slice(0, 10)
-    );
+    const sinceRef = (o: any) => o.username === ref.referred_email && String(o.created_at) >= String(ref.created_at).slice(0, 10);
+    const first = (orders || []).find((o: any) => sinceRef(o) && orderIsValid(o));
     if (!first) continue;
+    if (A1_COURSE_SLUGS.includes(first.product_slug)) {
+      // A1 canlı kurs: arkadaş peşin ya da 2. ayını ödeyince sayılır; ödül sabit 1.000 TL.
+      if (referrerMonthly) continue;
+      const q = qualifyingCourseOrder((orders || []).filter(sinceRef));
+      if (!q) continue;
+      const { error: insA1 } = await db.from("partner_commissions").insert({
+        referrer_email: referrer,
+        referred_email: ref.referred_email,
+        order_id: String(q.id),
+        product_slug: q.product_slug,
+        sale_amount: A1_COURSE.total,
+        rate: A1_COURSE.referralReward / A1_COURSE.total,
+        commission: A1_COURSE.referralReward,
+        status: "active",
+        eligible_at: new Date(new Date(q.created_at).getTime() + REFUND_DAYS * DAY).toISOString(),
+      });
+      if (insA1 && !String(insA1.message).includes("duplicate")) console.error("[ao-partner] A1 reward insert", insA1.message);
+      continue;
+    }
     // Satış tutarı sipariş anındaki fiyattır (kampanya dönemindeki indirimli fiyat dahil)
     const product = getPricedProduct(first.product_slug, new Date(first.created_at));
     if (!product || product.amountKurus <= 0) continue;
@@ -174,7 +201,8 @@ function displayStatus(c: CommissionRow, now: number): Referral["status"] {
   return c.status;
 }
 
-const pkgOf = (slug: string): Referral["pkg"] => (slug.endsWith("-master") ? "zirve" : slug.endsWith("-practice") ? "gelisim" : "baslangic");
+const pkgOf = (slug: string): Referral["pkg"] =>
+  A1_COURSE_SLUGS.includes(slug) ? "a1kurs" : slug.endsWith("-master") ? "zirve" : slug.endsWith("-practice") ? "gelisim" : "baslangic";
 
 /** Ortak paneli için kişinin kendi verileri (başkalarının kişisel bilgisi maskelenir). */
 export async function getPartnerData(email: string) {

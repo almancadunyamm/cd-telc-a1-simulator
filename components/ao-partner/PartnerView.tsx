@@ -274,8 +274,8 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
                     <tr key={k} className="border-t border-[#EEF2FA] dark:border-slate-800">
                       <td className="px-2 py-2.5 font-semibold sm:px-3">{AO_PACKAGES[k].name}</td>
                       <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums sm:px-3">{free ? "Ücretsiz" : tl(AO_PACKAGES[k].price)}</td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums max-[379px]:hidden sm:px-3">%{free ? 0 : COMMISSION_RATE * 100}</td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-bold tabular-nums sm:px-3">{free ? "0 TL" : tl(AO_PACKAGES[k].price * COMMISSION_RATE)}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums max-[379px]:hidden sm:px-3">{k === "a1kurs" ? "Sabit" : `%${free ? 0 : COMMISSION_RATE * 100}`}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-bold tabular-nums sm:px-3">{free ? "0 TL" : tl(commissionFor(k))}</td>
                     </tr>
                   );
                 })}
@@ -872,7 +872,7 @@ function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: 
 
 const FAQS: [string, string][] = [
   ["AO Partner nedir?", "Almanca Okulum'u tavsiye eden kullanıcılarımızın, kendi bağlantılarıyla gelen yeni öğrencilerin ilk ücretli paket satın alımından komisyon kazandığı bir satış ortaklığı (affiliate) programıdır."],
-  ["Ne kadar kazanırım?", `Tanıtım dönemine özel olarak yeni öğrencinin ilk ücretli paketinin %50'si: Gelişim paketinde ${tl(commissionFor("gelisim"))}, Zirve paketinde ${tl(commissionFor("zirve"))}.`],
+  ["Ne kadar kazanırım?", `Tanıtım dönemine özel olarak yeni öğrencinin ilk ücretli paketinin %50'si: Gelişim paketinde ${tl(commissionFor("gelisim"))}, Zirve paketinde ${tl(commissionFor("zirve"))}. A1 Canlı Online Kurs'a katılan her arkadaşın için ${tl(commissionFor("a1kurs"))} (arkadaşın peşin ödemesi ya da 2. ay ödemesinden sonra). Kendin A1 kursunu aylık ödüyorsan bu ödül nakit yerine 1 ay bedava olarak kullanılır.`],
   ["Arkadaşım önce ücretsiz Başlangıç paketiyle kaydolursa ne olur?", `Kayıt sizin bağlantınızla yapıldıysa arkadaşınız size bağlı kalır. Başlangıç paketi ücretsiz olduğu için o aşamada komisyon oluşmaz; ancak daha sonra ücretli bir pakete geçtiğinde, ilk ücretli paketinin %50'sini kazanırsınız.`],
   ["Hangi satışlar komisyon oluşturmaz?", "Ücretsiz Başlangıç kaydı (ücretli pakete geçene kadar), daha önce kayıtlı öğrencilerin tekrar kayıtları veya yenilemeleri, iptal ya da iade edilen satışlar ve kişinin kendi bağlantısıyla kendi adına yaptığı alımlar komisyon oluşturmaz."],
   ["Komisyonum ne zaman kesinleşir?", `Satıştan sonra ${REFUND_DAYS} günlük iade süresi beklenir. Bu süre içinde komisyon "İade süresi bekleniyor" olarak görünür; süre dolunca "Onaylandı" olur ve çekilebilir bakiyenize geçer.`],

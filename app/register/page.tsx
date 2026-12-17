@@ -32,6 +32,8 @@ function getProductLabel(slug: string) {
       return "Canlı Akademi · A2 + B1";
     case "live-a1-a2-b1":
       return "Canlı Akademi · Tam Hazırlık";
+    case "live-a1-aylik":
+    case "live-a1-pesin":
     case "live-a1-kampanya":
     case "live-a1-kampanya-kart":
       return "A1 Canlı Online Kurs (4 ay)";

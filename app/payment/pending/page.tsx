@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
 import CampaignPaymentChoice from "@/components/a1-campaign/CampaignPaymentChoice";
-import { A1_CAMPAIGN_SLUG, isA1CampaignSlug } from "@/lib/billing/a1-live-campaign";
-import { supabase } from "@/lib/supabase";
+import { isA1CampaignSlug } from "@/lib/billing/a1-live-campaign";
 
 function readPendingSlug(): string {
   return (
@@ -36,27 +35,6 @@ export default function PaymentPendingPage() {
       /* oturum okunamadı: klasik ekran gösterilir */
     }
   }, []);
-
-  // Zaten hesabı olan öğrenci kampanya sayfasından geldiyse kayıt adımında sipariş açılmadı;
-  // havale seçince yöneticinin görebilmesi için "ödeme bekliyor" siparişi burada açılır.
-  function handleHavaleSelected() {
-    if (!campaign) return;
-    const flagKey = "a1_campaign_order_needed";
-    if (localStorage.getItem(flagKey) !== campaign.username) return;
-    localStorage.removeItem(flagKey);
-    supabase
-      .from("orders")
-      .insert({
-        username: campaign.username,
-        product_slug: A1_CAMPAIGN_SLUG,
-        level: "A1",
-        status: "pending_payment",
-        is_activated: false,
-      })
-      .then(({ error }) => {
-        if (error) console.error("Kampanya siparişi kaydedilemedi:", error.message);
-      });
-  }
 
   function handleLogout() {
     localStorage.removeItem("mock_logged_user");
@@ -153,8 +131,6 @@ export default function PaymentPendingPage() {
           <div className="my-8 w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
             <CampaignPaymentChoice
               username={campaign.username}
-              displayName={campaign.name}
-              onHavaleSelected={handleHavaleSelected}
               onCardPayment={(slug) => {
                 setUsername(campaign.username);
                 setCheckoutSlug(slug);
@@ -208,7 +184,6 @@ export default function PaymentPendingPage() {
         onSuccess={() => {
           setCheckoutSlug(null);
           localStorage.removeItem("pending_payment_slug");
-          localStorage.removeItem("a1_campaign_order_needed");
           router.push("/dashboard");
         }}
       />

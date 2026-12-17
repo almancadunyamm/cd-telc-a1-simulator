@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { getPricedProduct, isFreeProduct } from "@/lib/billing/pricing";
 import { getLevelsFromProductSlug } from "@/lib/billing/levels";
+import { A1_COURSE, A1_COURSE_SLUGS, A1_PESIN_SLUG, computeA1Plan, isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
+import { friendDiscountEligible } from "@/lib/a1-course/server";
+import { getServiceSupabase, isDocumentSystemConfigured } from "@/lib/documents/server";
 import {
   buildGetTokenHash,
   callPaytrGetToken,
@@ -32,7 +35,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const product = getPricedProduct(slug);
+    const priced = getPricedProduct(slug);
+    const product = priced ? { ...priced } : null;
 
     if (!product) {
       return NextResponse.json(
@@ -61,6 +65,26 @@ export async function POST(req: NextRequest) {
         { status: "error", reason: "Kullanıcı bulunamadı. Lütfen tekrar giriş yapın." },
         { status: 400 }
       );
+    }
+
+    // A1 canlı kurs: plan kontrolü ve davet edilen arkadaşın ilk ödeme indirimi (sunucuda).
+    if (isA1CourseSlug(slug) && isDocumentSystemConfigured()) {
+      const { data: courseOrders } = await getServiceSupabase()
+        .from("orders")
+        .select("username, product_slug, status, created_at, cancelled_at, trash_at")
+        .eq("username", username)
+        .in("product_slug", A1_COURSE_SLUGS);
+      const plan = computeA1Plan(courseOrders || [], username);
+      if (plan.complete) {
+        return NextResponse.json({ status: "error", reason: "A1 kursunun ödemesi tamamlanmış görünüyor." }, { status: 400 });
+      }
+      if (slug === A1_PESIN_SLUG && plan.plan === "monthly") {
+        return NextResponse.json({ status: "error", reason: "Aylık plandasın; bir sonraki ayı ödeyebilirsin." }, { status: 400 });
+      }
+      if (await friendDiscountEligible(username)) {
+        product.amountKurus = Math.max(0, product.amountKurus - A1_COURSE.friendDiscount * 100);
+        product.label = `${product.label} – arkadaş indirimi`;
+      }
     }
 
     const { merchantId, merchantKey, merchantSalt } = getPaytrCredentials();
