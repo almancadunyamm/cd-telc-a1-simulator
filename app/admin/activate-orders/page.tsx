@@ -32,7 +32,7 @@ function getPackageLabel(slug: string): string {
   if (s.includes("starter") || s.includes("baslangic")) return "Başlangıç";
   if (s.startsWith("live-")) {
     if (s === "live-a1-aylik") return "A1 Canlı Kurs · Aylık";
-    if (s === "live-a1-pesin") return "A1 Canlı Kurs · Peşin (4 ay)";
+    if (s === "live-a1-pesin") return "A1 Canlı Kurs · Peşin (2 ay)";
     if (s === "live-a1-kampanya") return "A1 Kampanya · Peşin (Havale)";
     if (s === "live-a1-kampanya-kart") return "A1 Kampanya · Kredi Kartı";
     if (s.includes("a1-a2-b1") || s.includes("full")) return "Üçlü Paket (A1+A2+B1)";

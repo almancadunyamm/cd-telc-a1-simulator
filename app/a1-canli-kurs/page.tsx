@@ -12,13 +12,13 @@ import {
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://almancaokulum.com";
 
 export const metadata: Metadata = {
-  title: "Sıfırdan Almanca A1 Canlı Online Kurs – Aylık 1.000 TL | Almanca Okulum",
+  title: "Sıfırdan Almanca A1 Canlı Online Kurs – 2 Ayda 56 Ders | Almanca Okulum",
   description:
-    "4 ay, haftada 1 gün, 32 canlı ders. Sıfırdan Almanca A1: uzman öğretmenle canlı dersler, ders kayıtları, sınav hazırlığı ve QR kodlu doğrulanabilir sertifika. Aylık 1.000 TL; arkadaşını getir, kursun bedava olsun.",
+    "2 ayda A1: haftada 4 ders, 32 canlı ders + 24 ders sınav hazırlığı = toplam 56 ders. Uzman öğretmenle canlı dersler, ders kayıtları ve QR kodlu doğrulanabilir sertifika. Aylık 2.000 TL, peşin 3.500 TL.",
   alternates: { canonical: `${SITE_URL}/a1-canli-kurs` },
   openGraph: {
     title: "Sıfırdan Almanca A1 Canlı Online Kurs – Almanca Okulum",
-    description: "4 ay · 32 canlı ders · QR kodlu sertifika · aylık 1.000 TL. Bu linkle kaydolana ilk ödemede 250 TL indirim.",
+    description: "2 ayda A1 · toplam 56 ders · QR kodlu sertifika. Bu linkle kaydolana ilk ödemede 500 TL indirim.",
     url: `${SITE_URL}/a1-canli-kurs`,
     type: "website",
   },
@@ -33,7 +33,7 @@ const WHY = [
   {
     icon: "🗺️",
     t: "Planlı, sınav odaklı program",
-    d: "A1'in bütün konuları sırayla işlenir; kurs, telc, Goethe ve ÖSD A1 sınav formatına göre kurgulanmıştır.",
+    d: "Haftada 4 dersle A1'in bütün konuları 2 ayda tamamlanır; 24 derslik sınav hazırlığı telc, Goethe ve ÖSD A1 formatına göre kurgulanmıştır.",
   },
   {
     icon: "📚",
@@ -75,22 +75,22 @@ const FAQ = [
   },
   {
     q: "Aylık ödeme nasıl oluyor?",
-    a: `İlk ay kayıt olurken kartından ${formatTL(A1_COURSE.monthly)} çekilir. Ay bitmeden panelinde hatırlatma çıkar; devam etmek istersen tek tuşla sonraki ayı ödersin. Ödemezsen ${A1_COURSE.graceDays} gün ek süren olur, sonra kurs erişimin durur; ödediğinde kaldığın yerden devam edersin.`,
+    a: `İlk ay kayıt olurken kartından ${formatTL(A1_COURSE.monthly)} çekilir. 1. ay bitmeden panelinde hatırlatma çıkar; tek tuşla 2. ayı ödersin. Ödemezsen ${A1_COURSE.graceDays} gün ek süren olur, sonra kurs erişimin durur; ödediğinde kaldığın yerden devam edersin.`,
   },
   {
     q: "Peşin ödersem ne kazanırım?",
-    a: `4 ayın tamamı ${formatTL(A1_COURSE.pesin)}: aylık ödemeye göre ${formatTL(A1_COURSE.total - A1_COURSE.pesin)} daha avantajlı. Kartla ödemede taksit seçenekleri bankana göre değişir.`,
+    a: `Kursun tamamı (2 ay, ${A1_COURSE.totalLessons} ders) ${formatTL(A1_COURSE.pesin)}: aylık ödemeye göre ${formatTL(A1_COURSE.total - A1_COURSE.pesin)} daha avantajlı. Kartla ödemede taksit seçenekleri bankana göre değişir.`,
   },
   {
     q: "Arkadaşımı getirirsem ne olur?",
-    a: `Kaydolunca panelinde sana özel bir davet linki çıkar. Bu linkle gelen arkadaşın ilk ödemesinde ${formatTL(A1_COURSE.friendDiscount)} indirim alır. Sen aylık ödüyorsan kursa katılan her arkadaşın sana 1 ay bedava kazandırır; 4 arkadaş = kursun tamamen bedava. Peşin ödediysen her arkadaş için ${formatTL(A1_COURSE.referralReward)} kazanırsın. Arkadaşın peşin ödediğinde ya da 2. ayını ödediğinde sayılır.`,
+    a: `Ödemeden sonra panelinde sana özel bir davet linki çıkar. Bu linkle gelen arkadaşın ilk ödemesinde ${formatTL(A1_COURSE.friendDiscount)} indirim alır; sen de kursa katılan her arkadaşın için ${formatTL(A1_COURSE.referralReward)} kazanırsın. Kazanç, arkadaşının ödemesinden 7 gün (iade süresi) sonra kesinleşir ve IBAN'ına ödenir.`,
   },
 ];
 
 const STEPS = [
   { t: "Kayıt ol", d: "Adını, e-postanı ve şifreni gir; hesabın hemen açılır." },
-  { t: "Ödeme planını seç", d: "Aylık 1.000 TL ya da peşin 3.500 TL; ödeme kredi kartıyla, güvenli ödeme sayfasında." },
-  { t: "Arkadaşını davet et", d: "Panelindeki davet linkini paylaş; her arkadaşın 1 ay bedava, 4 arkadaş = kurs bedava." },
+  { t: "Ödeme planını seç", d: "Aylık 2.000 TL ya da peşin 3.500 TL; ödeme kredi kartıyla, güvenli ödeme sayfasında." },
+  { t: "Arkadaşını davet et", d: "Panelindeki davet linkini paylaş; her arkadaşın için 1.000 TL kazan, arkadaşın 500 TL indirim alsın." },
   { t: "Derse başla", d: "Kaydın onaylanınca kursun panelinde açılır, ders günü ve saati sana bildirilir." },
 ];
 
@@ -127,12 +127,22 @@ export default function A1CanliKursPage() {
           </span>
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-          Uzman öğretmenle canlı derslerde, planlı ve sınava yönelik bir programla A1 seviyesini 4 ayda tamamla. Ders
-          kayıtları, çalışma materyalleri ve online testlerle her adımda yanındayız; kurs sonunda QR kodlu,
-          doğrulanabilir sertifikanı al.
+          Uzman öğretmenle canlı derslerde, planlı ve sınava yönelik bir programla A1 seviyesini 2 ayda tamamla:
+          haftada 4 ders, toplam 56 ders. Ders kayıtları, çalışma materyalleri ve online testlerle her adımda
+          yanındayız; kurs sonunda QR kodlu, doğrulanabilir sertifikanı al.
         </p>
 
-        <ul className="mt-5 grid grid-cols-2 gap-2 sm:max-w-3xl sm:grid-cols-4 sm:gap-3">
+        <div className="mt-5 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-orange-500 to-orange-400 p-4 text-white shadow-md sm:inline-flex sm:pr-8">
+          <span className="text-5xl font-black leading-none sm:text-6xl">{A1_COURSE.totalLessons}</span>
+          <span className="text-sm font-bold leading-5 sm:text-base">
+            ders
+            <span className="block text-xs font-semibold text-white/90 sm:text-sm">
+              {A1_COURSE.liveLessons} canlı ders + {A1_COURSE.examLessons} ders sınav hazırlığı
+            </span>
+          </span>
+        </div>
+
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:max-w-3xl sm:grid-cols-4 sm:gap-3">
           {A1_CAMPAIGN_FACTS.map((f) => (
             <li key={f.label} className="rounded-2xl border border-[#DCE4F5] bg-white p-3 text-center sm:p-4">
               <p className="text-[11px] font-bold text-slate-500 sm:text-xs">{f.label}</p>
@@ -190,7 +200,7 @@ export default function A1CanliKursPage() {
             <span className="text-sm font-bold text-slate-500">/ ay</span>
           </p>
           <p className="text-sm text-slate-600">
-            {A1_COURSE.months} ay · toplam {formatTL(A1_COURSE.total)}
+            {A1_COURSE.months} ay · {A1_COURSE.totalLessons} ders · toplam {formatTL(A1_COURSE.total)}
           </p>
 
           <div className="mt-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-3.5">
@@ -201,12 +211,12 @@ export default function A1CanliKursPage() {
               </span>
             </p>
             <p className="mt-0.5 text-2xl font-black text-emerald-700">{formatTL(A1_COURSE.pesin)}</p>
-            <p className="text-xs text-emerald-900">4 ayın tamamı, kredi kartıyla</p>
+            <p className="text-xs text-emerald-900">Kursun tamamı, kredi kartıyla</p>
           </div>
 
           <div className="mt-2 rounded-2xl bg-orange-50 p-3.5 text-sm leading-6 text-orange-950">
-            <p className="font-black">🎁 4 arkadaşını getir, kursun bedava!</p>
-            <p className="text-xs leading-5">Kursa katılan her arkadaşın = 1 ay bedava.</p>
+            <p className="font-black">🎁 Arkadaşını getir, {formatTL(A1_COURSE.referralReward)} kazan!</p>
+            <p className="text-xs leading-5">Arkadaşın da {formatTL(A1_COURSE.friendDiscount)} indirimle kaydolur.</p>
           </div>
 
           <FriendInviteNotice discount={A1_COURSE.friendDiscount} />
@@ -257,11 +267,11 @@ export default function A1CanliKursPage() {
         <div className="rounded-3xl border-2 border-orange-200 bg-white p-5 sm:p-8">
           <p className="text-xs font-black uppercase tracking-wide text-orange-600">Arkadaşını getir</p>
           <h2 id="davet-baslik" className="mt-1 text-2xl font-black sm:text-3xl">
-            4 arkadaşını getir, kursun bedava olsun 🎁
+            Her arkadaşın için {formatTL(A1_COURSE.referralReward)} kazan 🎁
           </h2>
           <p className="mt-2 max-w-2xl text-[15px] leading-7 text-slate-600">
             Almanca birlikte öğrenince daha kolay. Kaydolunca panelinde sana özel bir davet linki çıkar; eşine, kardeşine,
-            arkadaşına WhatsApp&apos;tan tek dokunuşla gönderirsin.
+            arkadaşına WhatsApp&apos;tan tek dokunuşla gönderirsin. 4 arkadaş getirirsen kursunun parası geri gelir.
           </p>
           <ol className="mt-5 grid gap-3 sm:grid-cols-3">
             <li className="rounded-2xl bg-orange-50 p-4">
@@ -275,28 +285,28 @@ export default function A1CanliKursPage() {
               <p className="mt-1 text-sm leading-6 text-slate-600">Senin linkinle kaydolursa ilk ödemesinde.</p>
             </li>
             <li className="rounded-2xl bg-orange-50 p-4">
-              <p className="text-2xl" aria-hidden="true">🎉</p>
-              <p className="mt-1 font-black">Sen 1 ay bedava kazanırsın</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">Her arkadaş için. 4 arkadaş = kursun tamamen bedava.</p>
+              <p className="text-2xl" aria-hidden="true">💸</p>
+              <p className="mt-1 font-black">Sen {formatTL(A1_COURSE.referralReward)} kazanırsın</p>
+              <p className="mt-1 text-sm leading-6 text-slate-600">Kursa katılan her arkadaşın için; IBAN&apos;ına ödenir.</p>
             </li>
           </ol>
           <div className="mt-5 grid grid-cols-5 items-end gap-1.5 sm:max-w-md" aria-hidden="true">
             {[0, 1, 2, 3, 4].map((n) => (
               <div key={n} className="text-center">
                 <div
-                  className={`mx-auto rounded-t-lg ${n === 4 ? "bg-emerald-500" : "bg-gradient-to-t from-orange-500 to-orange-300"}`}
-                  style={{ height: `${8 + (4 - n) * 16}px` }}
+                  className={`mx-auto rounded-t-lg ${n === 4 ? "bg-emerald-500" : "bg-gradient-to-t from-emerald-500 to-emerald-300"}`}
+                  style={{ height: `${6 + n * 16}px` }}
                 />
                 <p className="mt-1 text-[11px] font-black text-slate-700">{n} arkadaş</p>
                 <p className={`text-[11px] font-bold ${n === 4 ? "text-emerald-600" : "text-slate-500"}`}>
-                  {n === 4 ? "Bedava" : formatTL(A1_COURSE.total - n * A1_COURSE.referralReward)}
+                  +{formatTL(n * A1_COURSE.referralReward)}
                 </p>
               </div>
             ))}
           </div>
           <p className="mt-4 text-xs leading-5 text-slate-500">
-            Aylık planda geçerlidir. Peşin ödediysen her arkadaşın için {formatTL(A1_COURSE.referralReward)} kazanırsın.
-            Arkadaşın peşin ödediğinde ya da 2. ayını ödediğinde sayılır; 7 günlük iade süresi dolunca kesinleşir.
+            Kazanç, arkadaşının ilk kurs ödemesinden 7 gün (iade süresi) sonra kesinleşir. İlk ödeme talebi için en az 2
+            arkadaşın kesinleşmiş olmalı.
           </p>
         </div>
       </section>

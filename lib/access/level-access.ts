@@ -10,8 +10,8 @@
 
 import { A1_COURSE, A1_MONTHLY_SLUG, computeA1Plan, isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
 
-// - A1 Canlı Online Kurs (live-a1-aylik / live-a1-pesin, 17 Aralık 2026): peşin 4 ay; aylıkta ödenen her ay
-//   (+ davetle kazanılan bedava aylar) ilk ödemeden itibaren art arda eklenir, ardından 3 gün ek süre.
+// - A1 Canlı Online Kurs (live-a1-aylik / live-a1-pesin, 17 Aralık 2026): peşin 2 ay; aylıkta ödenen her ay
+//   ilk ödemeden itibaren art arda eklenir, ardından 3 gün ek süre.
 
 export type AccessLevel = "A1" | "A2" | "B1";
 export const ACCESS_LEVELS: AccessLevel[] = ["A1", "A2", "B1"];

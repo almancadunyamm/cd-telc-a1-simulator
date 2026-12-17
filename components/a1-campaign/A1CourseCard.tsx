@@ -1,7 +1,7 @@
 "use client";
 
 // Öğrenci paneli: A1 Canlı Online Kurs kartı.
-// Aylık planda sonraki ödeme hatırlatması + tek tuşla ödeme, arkadaş daveti ilerlemesi (4 arkadaş = kurs bedava).
+// Aylık planda sonraki ödeme hatırlatması + tek tuşla ödeme; arkadaş daveti (her arkadaş 1.000 TL).
 
 import { useState } from "react";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
@@ -19,6 +19,8 @@ export type A1StatusData = {
   nextDueAt: string | null;
   inviteLink: string;
   freeMonthsEarned: number;
+  earned?: number;
+  pending?: number;
   friends: { alias: string; joinedAt: string; state: string; countsAt?: string }[];
 };
 
@@ -27,11 +29,12 @@ const trDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
 
 const FRIEND_STATE: Record<string, string> = {
-  registered: "Kaydoldu, henüz kursa başlamadı",
-  started: "Kursa başladı (peşin ödeme ya da 2. ay ödemesinden sonra sayılır)",
+  registered: "Kaydoldu, henüz ödeme yapmadı",
+  started: "Kursa başladı",
   pending: "Sayılıyor",
-  earned: "1 ay bedava kazandın 🎉",
-  cash: `${formatTL(A1_COURSE.referralReward)} kazandın 🎉`,
+  earned: `${formatTL(A1_COURSE.referralReward)} kazandın 🎉`,
+  requested: `${formatTL(A1_COURSE.referralReward)} · ödeme talep edildi`,
+  paid: `${formatTL(A1_COURSE.referralReward)} · ödendi ✓`,
   cancelled: "İptal edildi",
 };
 
@@ -53,8 +56,9 @@ export default function A1CourseCard({ status, username }: { status: A1StatusDat
   const elapsed = status.startedAt ? Math.floor((now - new Date(status.startedAt).getTime()) / (30.44 * DAY)) + 1 : 1;
   const currentMonth = Math.max(1, Math.min(status.coveredMonths, elapsed));
 
-  const counted = status.friends.filter((f) => f.state === "earned" || f.state === "cash").length;
+  const counted = status.friends.filter((f) => ["pending", "earned", "requested", "paid"].includes(f.state)).length;
   const target = A1_COURSE.months;
+  const goal = 4; // 4 arkadaş × 1.000 TL = kursun ücreti
 
   async function copy() {
     try {
@@ -79,7 +83,7 @@ export default function A1CourseCard({ status, username }: { status: A1StatusDat
           <>
             <h2 className="mt-1 text-lg font-black text-slate-900 sm:text-xl">
               {status.complete
-                ? "Kursunun 4 ayı da tamam 🎉"
+                ? "Kursunun ödemesi tamam 🎉"
                 : stopped
                 ? "Kurs erişimin durdu"
                 : inGrace
@@ -139,7 +143,7 @@ export default function A1CourseCard({ status, username }: { status: A1StatusDat
           </>
         ) : (
           <>
-            <h2 className="mt-1 text-lg font-black text-slate-900 sm:text-xl">Kursun 4 ay boyunca açık ✅</h2>
+            <h2 className="mt-1 text-lg font-black text-slate-900 sm:text-xl">Kursun {A1_COURSE.months} ay boyunca açık ✅</h2>
             <p className="mt-1 text-sm text-slate-700">Erişim bitişi: {trDate(status.accessEnd)}</p>
           </>
         )}
@@ -147,39 +151,35 @@ export default function A1CourseCard({ status, username }: { status: A1StatusDat
 
       {/* Arkadaş daveti */}
       <div className="border-t border-blue-100 p-4 sm:p-6" data-role="a1-invite">
-        <h3 className="text-base font-black text-slate-900 sm:text-lg">
-          {monthly ? "Arkadaşını getir, kursun bedava olsun 🎁" : "Arkadaşını getir, kazan 🎁"}
-        </h3>
+        <h3 className="text-base font-black text-slate-900 sm:text-lg">Arkadaşını getir, kazan 🎁</h3>
         <p className="mt-1 text-sm leading-6 text-slate-600">
-          {monthly ? (
-            <>
-              Kursa katılan her arkadaşın = <b>1 ay bedava</b>. {target} arkadaş = kursun tamamen bedava. Arkadaşın da ilk
-              ödemesinde <b>{formatTL(A1_COURSE.friendDiscount)} indirim</b> alır.
-            </>
-          ) : (
-            <>
-              Kursa katılan her arkadaşın için <b>{formatTL(A1_COURSE.referralReward)}</b> kazanırsın (Davet Et, Kazan
-              bakiyene eklenir). Arkadaşın da ilk ödemesinde <b>{formatTL(A1_COURSE.friendDiscount)} indirim</b> alır.
-            </>
-          )}
+          Davet ettiğin her arkadaş için <b>{formatTL(A1_COURSE.referralReward)}</b> kazanırsın; arkadaşın da{" "}
+          <b>{formatTL(A1_COURSE.friendDiscount)} indirimle</b> kaydolur. {goal} arkadaş = {formatTL(goal * A1_COURSE.referralReward)}:
+          kursunun parası geri gelir.
         </p>
 
-        {monthly && (
-          <div className="mt-3">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span>
-                {counted} / {target} arkadaş
-              </span>
-              <span>{counted >= target ? "Kursun bedava! 🎉" : `${target - counted} arkadaş daha`}</span>
-            </div>
-            <div className="mt-1 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all"
-                style={{ width: `${Math.min(100, (counted / target) * 100)}%` }}
-              />
-            </div>
+        <div className="mt-3">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>
+              {counted} arkadaş · {formatTL(counted * A1_COURSE.referralReward)}
+            </span>
+            <span>{counted >= goal ? "Kursunun parası geri geldi! 🎉" : `${goal - counted} arkadaş daha`}</span>
           </div>
-        )}
+          <div className="mt-1 h-3 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all"
+              style={{ width: `${Math.min(100, (counted / goal) * 100)}%` }}
+            />
+          </div>
+          {(status.earned || 0) > 0 && (
+            <p className="mt-2 text-xs text-slate-600">
+              Kesinleşen kazancın: <b>{formatTL(status.earned || 0)}</b>.{" "}
+              <a href="/ao-partner" className="font-black text-blue-700 underline">
+                Kazancını çek →
+              </a>
+            </p>
+          )}
+        </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           <a
@@ -213,7 +213,7 @@ export default function A1CourseCard({ status, username }: { status: A1StatusDat
           </ul>
         )}
         <p className="mt-3 text-[11px] leading-5 text-slate-400">
-          Arkadaşın peşin ödediğinde ya da 2. ayını ödediğinde sayılır; 7 günlük iade süresi dolunca kesinleşir.
+          Arkadaşının ilk kurs ödemesinden 7 gün (iade süresi) sonra kesinleşir; kazancını IBAN&apos;ına çekebilirsin.
         </p>
       </div>
 

@@ -9,7 +9,7 @@ import {
   rateAt,
 } from "@/lib/ao-partner/config";
 import { isValidTrIban, type Payout, type Referral } from "@/lib/ao-partner/demo";
-import { A1_COURSE, A1_COURSE_SLUGS, computeA1Plan, qualifyingCourseOrder } from "@/lib/billing/a1-live-campaign";
+import { A1_COURSE, A1_COURSE_SLUGS, qualifyingCourseOrder } from "@/lib/billing/a1-live-campaign";
 
 // "Davet Et, Kazan" sunucu iş mantığı. Tablolar yalnızca service role ile erişilir (RLS açık, policy yok).
 // Komisyon, davet edilen kişinin orders tablosundaki İLK tamamlanmış Gelişim/Zirve siparişinden hesaplanır;
@@ -122,14 +122,6 @@ export async function syncCommissions(referrerEmail: string) {
   if (oErr) throw oErr;
   const ordersById = new Map((orders || []).map((o: any) => [String(o.id), o]));
 
-  // A1 canlı kurs: davet eden aylık plandaysa ödülü bedava aydır (lib/a1-course/server.ts), nakit oluşmaz.
-  const { data: myCourseOrders } = await db
-    .from("orders")
-    .select("username, product_slug, status, created_at, cancelled_at, trash_at")
-    .eq("username", referrer)
-    .in("product_slug", A1_COURSE_SLUGS);
-  const referrerMonthly = computeA1Plan(myCourseOrders || [], referrer).plan === "monthly";
-
   for (const ref of refs) {
     const current = byReferred.get(ref.referred_email);
     if (current) {
@@ -147,8 +139,7 @@ export async function syncCommissions(referrerEmail: string) {
     const first = (orders || []).find((o: any) => sinceRef(o) && orderIsValid(o));
     if (!first) continue;
     if (A1_COURSE_SLUGS.includes(first.product_slug)) {
-      // A1 canlı kurs: arkadaş peşin ya da 2. ayını ödeyince sayılır; ödül sabit 1.000 TL.
-      if (referrerMonthly) continue;
+      // A1 canlı kurs: arkadaşın ilk kurs ödemesinden sayılır; ödül sabit 1.000 TL.
       const q = qualifyingCourseOrder((orders || []).filter(sinceRef));
       if (!q) continue;
       const { error: insA1 } = await db.from("partner_commissions").insert({

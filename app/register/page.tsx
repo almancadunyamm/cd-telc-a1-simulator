@@ -36,7 +36,7 @@ function getProductLabel(slug: string) {
     case "live-a1-pesin":
     case "live-a1-kampanya":
     case "live-a1-kampanya-kart":
-      return "A1 Canlı Online Kurs (4 ay)";
+      return "A1 Canlı Online Kurs (2 ay · 56 ders)";
     case "a1-starter":
       return "Dijital Simülasyon · A1 Başlangıç";
     case "a2-starter":

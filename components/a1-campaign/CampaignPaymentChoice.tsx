@@ -1,9 +1,9 @@
 "use client";
 
 // A1 canlı kurs: kayıttan sonra ödeme planı seçimi. Ödeme yalnızca kredi kartıyla (PayTR).
-//   • Aylık 1.000 TL: bu ay çekilir, sonraki aylar panelden hatırlatmayla ödenir.
-//   • Peşin 3.500 TL: 4 ayın tamamı.
-// Davetle gelen öğrencinin ilk ödemesinde 250 TL indirim (tutar sunucuda hesaplanır).
+//   • Aylık 2.000 TL: bu ay çekilir, 2. ay panelden hatırlatmayla ödenir.
+//   • Peşin 3.500 TL: 2 ayın tamamı.
+// Davetle gelen öğrencinin ilk ödemesinde 500 TL indirim (tutar sunucuda hesaplanır).
 
 import { useEffect, useState } from "react";
 import { A1_COURSE, A1_MONTHLY_SLUG, A1_PESIN_SLUG, formatTL } from "@/lib/billing/a1-live-campaign";
@@ -64,8 +64,7 @@ export default function CampaignPaymentChoice({ username, onCardPayment }: Props
             <span>
               <span className="block font-black text-slate-900">📅 Aylık ödeme</span>
               <span className="mt-1 block text-xs leading-5 text-slate-600">
-                Bu ay için kartından {formatTL(firstMonth)} çekilir. Sonraki ayları panelinden, ay bitmeden ödersin; istersen
-                bırakırsın.
+                Bu ay için kartından {formatTL(firstMonth)} çekilir. 2. ayı panelinden, ay bitmeden ödersin.
               </span>
             </span>
             <span className="shrink-0 text-right">
@@ -86,9 +85,9 @@ export default function CampaignPaymentChoice({ username, onCardPayment }: Props
         >
           <span className="flex items-start justify-between gap-3">
             <span>
-              <span className="block font-black text-slate-900">⭐ Peşin ödeme (4 ay)</span>
+              <span className="block font-black text-slate-900">⭐ Peşin ödeme (2 ay)</span>
               <span className="mt-1 block text-xs leading-5 text-slate-600">
-                4 ayın tamamı. Aylık ödemeye göre {formatTL(A1_COURSE.total - A1_COURSE.pesin)} daha avantajlı. Taksit
+                Kursun tamamı ({A1_COURSE.totalLessons} ders). Aylık ödemeye göre {formatTL(A1_COURSE.total - A1_COURSE.pesin)} daha avantajlı. Taksit
                 seçenekleri bankana göre değişir.
               </span>
             </span>
@@ -111,9 +110,9 @@ export default function CampaignPaymentChoice({ username, onCardPayment }: Props
       <p className="mt-2 text-center text-xs leading-5 text-slate-500">
         Ödeme PayTR güvenli ödeme sayfasında yapılır. Ödeme tamamlanınca kursun otomatik açılır.
       </p>
-      <p className="mt-3 rounded-xl bg-orange-50 p-3 text-center text-xs leading-5 text-orange-900">
-        🎁 Kaydolduktan sonra panelinden arkadaşlarını davet et: aylık planda kursa katılan her arkadaşın 1 ay bedava, 4
-        arkadaş = kursun bedava.
+      <p className="mt-3 rounded-xl bg-orange-50 p-3 text-center text-xs leading-5 text-orange-900" data-role="invite-info">
+        🎁 <b>Arkadaşını getir, kazan:</b> davet ettiğin her arkadaş için {formatTL(A1_COURSE.referralReward)} kazanırsın;
+        arkadaşın da {formatTL(A1_COURSE.friendDiscount)} indirimle kaydolur. Davet linkin ödemeden sonra panelinde.
       </p>
     </div>
   );
