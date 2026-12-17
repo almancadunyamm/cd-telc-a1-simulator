@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // A1 canlı kurs kayıt sayacı (herkese açık, yalnızca sayı döner).
 // Dönem için ödeme yapmış (tamamlanmış, iptal/çöp değil) farklı öğrenci sayısı.
 export async function GET() {
-  const base = { goal: A1_COURSE.seatGoal, showFrom: A1_COURSE.seatShowFrom };
-  if (!isDocumentSystemConfigured()) return NextResponse.json({ ...base, enrolled: null });
+  // Hedef sayı dışarı verilmez; yalnızca kalan yer, o da A1_COURSE.seatShowLeft'e inince.
+  if (!isDocumentSystemConfigured()) return NextResponse.json({ left: null });
   try {
     const { data, error } = await getServiceSupabase()
       .from("orders")
@@ -21,12 +21,13 @@ export async function GET() {
     const users = new Set(
       (data || []).filter((o: any) => !o.cancelled_at && !o.trash_at).map((o: any) => String(o.username || "").trim().toLowerCase())
     );
+    const left = Math.max(0, A1_COURSE.seatGoal - users.size);
     return NextResponse.json(
-      { ...base, enrolled: users.size },
+      { left: left <= A1_COURSE.seatShowLeft ? left : null },
       { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } }
     );
   } catch (err: any) {
     console.error("[api/a1-kurs/sayac]", err?.message || err);
-    return NextResponse.json({ ...base, enrolled: null });
+    return NextResponse.json({ left: null });
   }
 }
