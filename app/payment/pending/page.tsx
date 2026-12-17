@@ -1,13 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
+import CampaignPaymentChoice from "@/components/a1-campaign/CampaignPaymentChoice";
+import { A1_CAMPAIGN_SLUG, isA1CampaignSlug } from "@/lib/billing/a1-live-campaign";
+import { supabase } from "@/lib/supabase";
+
+function readPendingSlug(): string {
+  return (
+    localStorage.getItem("pending_payment_slug") ||
+    localStorage.getItem("selected_product_slug") ||
+    localStorage.getItem("selectedProductSlug") ||
+    ""
+  );
+}
 
 export default function PaymentPendingPage() {
   const router = useRouter();
   const [checkoutSlug, setCheckoutSlug] = useState<string | null>(null);
   const [username, setUsername] = useState("");
+  // A1 canlı kurs kampanyası: ödeme yöntemi seçimi (havale / kredi kartı)
+  const [campaign, setCampaign] = useState<{ username: string; name: string } | null>(null);
+
+  useEffect(() => {
+    if (!isA1CampaignSlug(readPendingSlug())) return;
+    try {
+      const user = JSON.parse(localStorage.getItem("mock_logged_user") || "null");
+      if (!user?.username) return;
+      setCampaign({
+        username: String(user.username).trim().toLowerCase(),
+        name: String(user.name || user.label || "").trim(),
+      });
+    } catch {
+      /* oturum okunamadı: klasik ekran gösterilir */
+    }
+  }, []);
+
+  // Zaten hesabı olan öğrenci kampanya sayfasından geldiyse kayıt adımında sipariş açılmadı;
+  // havale seçince yöneticinin görebilmesi için "ödeme bekliyor" siparişi burada açılır.
+  function handleHavaleSelected() {
+    if (!campaign) return;
+    const flagKey = "a1_campaign_order_needed";
+    if (localStorage.getItem(flagKey) !== campaign.username) return;
+    localStorage.removeItem(flagKey);
+    supabase
+      .from("orders")
+      .insert({
+        username: campaign.username,
+        product_slug: A1_CAMPAIGN_SLUG,
+        level: "A1",
+        status: "pending_payment",
+        is_activated: false,
+      })
+      .then(({ error }) => {
+        if (error) console.error("Kampanya siparişi kaydedilemedi:", error.message);
+      });
+  }
 
   function handleLogout() {
     localStorage.removeItem("mock_logged_user");
@@ -25,11 +74,7 @@ export default function PaymentPendingPage() {
 
     const user = JSON.parse(rawUser);
 
-    const slug =
-      localStorage.getItem("pending_payment_slug") ||
-      localStorage.getItem("selected_product_slug") ||
-      localStorage.getItem("selectedProductSlug") ||
-      "";
+    const slug = readPendingSlug();
 
     if (!slug) {
       alert("Seçilen paket bulunamadı. Lütfen paketi tekrar seçin.");
@@ -104,6 +149,25 @@ export default function PaymentPendingPage() {
 </div>
 
       <div className="relative z-10 flex min-h-screen items-center justify-center px-4">
+        {campaign ? (
+          <div className="my-8 w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
+            <CampaignPaymentChoice
+              username={campaign.username}
+              displayName={campaign.name}
+              onHavaleSelected={handleHavaleSelected}
+              onCardPayment={(slug) => {
+                setUsername(campaign.username);
+                setCheckoutSlug(slug);
+              }}
+            />
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-bold">
+              <a href="/a1-canli-kurs" className="text-slate-500 hover:text-slate-800">← Kurs bilgileri</a>
+              <button type="button" onClick={handleLogout} className="text-slate-500 hover:text-slate-800">
+                Çıkış yap
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="w-full max-w-lg rounded-3xl bg-white p-8 text-center shadow-2xl">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-yellow-100 text-3xl">
             🔒
@@ -133,6 +197,7 @@ export default function PaymentPendingPage() {
             Çıkış Yap
           </button>
         </div>
+        )}
       </div>
 
       <PaytrCheckoutModal
@@ -143,6 +208,7 @@ export default function PaymentPendingPage() {
         onSuccess={() => {
           setCheckoutSlug(null);
           localStorage.removeItem("pending_payment_slug");
+          localStorage.removeItem("a1_campaign_order_needed");
           router.push("/dashboard");
         }}
       />

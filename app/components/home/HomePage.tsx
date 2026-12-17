@@ -105,6 +105,27 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* A1 canlı online kurs kampanyası (lib/billing/a1-live-campaign.ts) */}
+      <section aria-label="A1 canlı online kurs" className="mx-auto max-w-6xl px-4 pt-3 sm:pt-5">
+        <a
+          href="/a1-canli-kurs"
+          data-role="home-a1-live-banner"
+          className="group flex flex-col gap-3 rounded-2xl bg-gradient-to-r from-[#224DE2] to-[#3B6CF5] p-4 text-white shadow-md sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        >
+          <span className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide">
+              <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+              Canlı online kurs
+            </span>
+            <span className="mt-1.5 block text-lg font-black leading-tight sm:text-xl">Sıfırdan Almanca A1 Kursu</span>
+            <span className="mt-0.5 block text-sm text-white/85">4 ay · haftada 1 gün · 32 canlı ders · aylık 500 TL</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-5 py-3 text-[15px] font-black text-[#224DE2] group-hover:bg-orange-50">
+            A1 canlı kursuna kayıt ol →
+          </span>
+        </a>
+      </section>
+
       <HomeHero />
 
       <FinoBand />

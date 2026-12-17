@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/digital-simulation", priority: 0.8 },
     { path: "/almanca-seviye-tespit-sinavi", priority: 0.8 },
     { path: "/konusma-kulubu", priority: 0.6 },
+    { path: "/a1-canli-kurs", priority: 0.8 },
     { path: "/kaynaklar", priority: 0.5 },
     { path: "/almanca-okulum", priority: 0.5 },
     { path: "/hakkimizda", priority: 0.4 },
