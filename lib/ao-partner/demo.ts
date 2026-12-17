@@ -34,7 +34,7 @@ export const ZIRVE_COMMISSION = commissionFor("zirve"); // 1245
 export type ReferralStatus = "free" | "pending" | "approved" | "requested" | "paid" | "cancelled";
 
 export const STATUS_LABEL: Record<ReferralStatus, string> = {
-  free: "Ücretsiz kayıt",
+  free: "Kaydoldu, ödeme yok",
   pending: "İade süresi bekleniyor",
   approved: "Onaylandı",
   requested: "Ödeme talep edildi",
@@ -61,13 +61,15 @@ export const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
 };
 
 export function saleAmount(r: Referral): number {
-  return AO_PACKAGES[r.pkg].price;
+  const real = (r as any).sale;
+  return typeof real === "number" && real > 0 ? real : AO_PACKAGES[r.pkg].price;
 }
 
-/** İptal/iade ve ücretsiz kayıtlar komisyon oluşturmaz. */
+/** İptal/iade ve ücretsiz kayıtlar komisyon oluşturmaz. Gerçek veride sunucunun hesapladığı tutar kullanılır. */
 export function referralCommission(r: Referral): number {
   if (r.status === "free" || r.status === "cancelled") return 0;
-  return commissionFor(r.pkg);
+  const real = (r as any).commission;
+  return typeof real === "number" && real > 0 ? real : commissionFor(r.pkg);
 }
 
 export function refundEnds(date: string): string {

@@ -46,8 +46,8 @@ const btnGhost = `${btn} border border-[#DCE4F5] bg-white hover:border-[#224DE2]
 const SECTIONS = [
   { id: "genel-bakis", label: "Genel Bakış" },
   { id: "hesaplayici", label: "Kazanç Hesaplayıcı" },
-  { id: "davet", label: "Davet Bağlantım" },
-  { id: "ogrenciler", label: "Kazandırdığım Öğrenciler" },
+  { id: "davet", label: "Davet Linkim" },
+  { id: "ogrenciler", label: "Davet Ettiklerim" },
   { id: "kazanclar", label: "Kazançlarım" },
   { id: "odemeler", label: "Ödeme Geçmişi" },
   { id: "sss", label: "Sıkça Sorulan Sorular" },
@@ -62,18 +62,20 @@ const STATUS_STYLE: Record<ReferralStatus, string> = {
   cancelled: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
 };
 
+const REWARD = 1000; // her arkadaş için (lib/billing/a1-live-campaign.ts A1_COURSE.referralReward)
+const FRIEND_DISCOUNT = 500;
+
 const FREE_UPGRADE =
-  "Sizin davetinizle ücretsiz Başlangıç paketine kaydolan biri daha sonra ücretli bir pakete geçerse, o ilk ücretli paketin %50'sini kazanırsınız.";
+  "Davetinle ücretsiz kaydolan arkadaşın daha sonra A1 Canlı Online Kurs'a kaydolursa da kazancın oluşur.";
 
 const TERMS =
-  "%50 komisyon oranı Almanca Okulum'un tanıtım dönemine özel olarak sunulmaktadır. Kampanya koşulları ve komisyon oranları ilerleyen dönemlerde güncellenebilir. Değişiklikler, daha önce hak edilmiş komisyonları etkilemez.";
+  "Davet ödülü, A1 Canlı Online Kurs'a katılan her yeni öğrenci için 1.000 TL'dir; davet edilen kişi ilk ödemesinde 500 TL indirim alır. Kazanılan öğrenci sayısında sınır yoktur. Kampanya koşulları ilerleyen dönemlerde güncellenebilir; değişiklikler daha önce hak edilmiş kazançları etkilemez.";
 
 // Davet mesajı (kullanıcının metni, 7 Aralık 2026). Sonuna kişinin kendi davet bağlantısı eklenir.
 const SHARE_TEXT = [
   "Merhaba 😊",
-  "Almanca Okulum diye güzel bir platform keşfettim. Almanca öğrenmek istiyorsan bir bakmanı tavsiye ederim.",
-  "A1, A2 ve B1 seviyelerinde tüm konuların video ders anlatımları, PDF ders notları, kelime oyunları, okuma ve yazma çalışmaları, interaktif alıştırmalar ve gerçek sınav formatına uygun deneme sınavları var. Almanca öğrenmek için ihtiyaç duyabileceğin neredeyse her şey tek bir yerde.",
-  "Ücretsiz kayıt olup hemen kullanmaya başlayabiliyorsun. Bence bir göz at, belki senin de işine yarar. 😊",
+  "Almanca Okulum'da sıfırdan A1 canlı online kurs var: uzman öğretmenle 2 ayda toplam 56 ders (32 canlı ders + 24 ders sınav hazırlığı), ders kayıtları ve QR kodlu sertifika.",
+  "Bu linkle kaydolursan ilk ödemende 500 TL indirim alırsın. Birlikte öğrenelim! 🇩🇪",
 ].join("\n\n");
 
 export type MemberData = { email: string; code: string; link: string; referrals: Referral[]; payouts: Payout[] };
@@ -156,30 +158,31 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
       <section className={embedded ? "rounded-2xl border border-[#E3E9F5] bg-white shadow-sm" : "border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900"}>
         <div className={`grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center ${embedded ? "p-5 sm:p-7" : "mx-auto max-w-6xl px-4 py-8 sm:py-12"}`}>
           <div className="min-w-0">
-            <p className="text-sm font-bold uppercase tracking-wider text-[#224DE2] dark:text-blue-400">AO Partner · Tavsiye ve Kazanç Programı</p>
+            <p className="text-sm font-bold uppercase tracking-wider text-[#224DE2] dark:text-blue-400">Davet Et, Kazan</p>
             <h1 className="mt-2 text-[28px] leading-tight min-[380px]:text-3xl sm:text-4xl" style={nunito}>
-              Almanca Okulum büyürken siz de kazanın.
+              Her arkadaşın için {tl(REWARD)} kazan.
             </h1>
             <div className="mt-4 space-y-3 text-base leading-relaxed text-slate-600 sm:text-[17px] dark:text-slate-300">
               <p>
-                Almanca öğrenmek isteyen herkesin platformumuzdan faydalanabileceğine inanıyoruz. Ders videoları, alıştırmalar,
-                kelime çalışmaları, okuma metinleri ve sınav hazırlık araçları öğretmen desteğiyle tek bir yerde. Şu anda
-                hedefimiz Almanca Okulum&apos;u daha fazla insanla buluşturmak.
+                Davet linkinle gelen arkadaşın <strong className="text-[#121D34] dark:text-white">A1 Canlı Online Kurs</strong>&apos;a
+                (2 ayda toplam 56 ders) kaydolursa sen <strong className="text-[#121D34] dark:text-white">{tl(REWARD)}</strong>{" "}
+                kazanırsın; arkadaşın da ilk ödemesinde <strong className="text-[#121D34] dark:text-white">{tl(FRIEND_DISCOUNT)} indirim</strong> alır.
               </p>
               <p>
-                Bu nedenle reklama ayıracağımız tanıtım bütçesinin bir kısmını, bizi tavsiye eden kullanıcılarımızla paylaşmaya
-                karar verdik. Almanca Okulum&apos;u arkadaşlarınıza tavsiye edin, sizin aracılığınızla satın alınan{" "}
-                <strong className="text-[#121D34] dark:text-white">ilk ücretli paketin %50&apos;sini</strong> kazanın.
+                <strong className="text-[#121D34] dark:text-white">Sınır yok:</strong> 4 arkadaş {tl(4 * REWARD)}, 10 arkadaş{" "}
+                {tl(10 * REWARD)}. Davet ettikçe kazanırsın; kazancını IBAN&apos;ına çekersin.
               </p>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Bu program, büyüme ve tanıtım dönemimize özel bir kampanyadır.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                <a href="/a1-canli-kurs" className="font-bold text-[#224DE2] hover:underline dark:text-blue-400">A1 Canlı Online Kurs&apos;u incele →</a>
+              </p>
             </div>
           </div>
 
           <ol className="grid min-w-0 gap-3" aria-label="Nasıl çalışır">
             {[
-              ["1", "Bağlantınızı paylaşın", "Size özel davet bağlantınızı arkadaşlarınıza gönderin."],
-              ["2", "Arkadaşınız ilk ücretli paketini alır", "Hemen Gelişim veya Zirve alabilir ya da önce ücretsiz Başlangıç paketiyle başlayıp sonra ücretliye geçebilir. İki durumda da komisyonunuz oluşur."],
-              ["3", "İade süresinden sonra onaylanır", `${REFUND_DAYS} günlük iade süresi dolunca komisyon çekilebilir bakiyenize geçer.`],
+              ["1", "Linkini paylaş", "Sana özel davet linkini WhatsApp'tan arkadaşlarına gönder."],
+              ["2", `Arkadaşın ${tl(FRIEND_DISCOUNT)} indirimle kaydolur`, "A1 Canlı Online Kurs'a aylık ya da peşin ödemeyle katılır; ilk ödemesinde indirimi alır."],
+              ["3", `${REFUND_DAYS} gün sonra ${tl(REWARD)} bakiyende`, `${REFUND_DAYS} günlük iade süresi dolunca kazancın çekilebilir bakiyene geçer.`],
             ].map(([n, t, d]) => (
               <li key={n} className="flex gap-3 rounded-xl border border-[#E3E9F5] bg-[#F9FBFE] p-4 dark:border-slate-800 dark:bg-slate-950/40">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF0FE] text-sm font-black text-[#224DE2] dark:bg-blue-500/15 dark:text-blue-300">{n}</span>
@@ -190,7 +193,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
               </li>
             ))}
             <li className="rounded-xl bg-[#F5F8FD] px-4 py-3 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-              Yalnızca <strong>sizin doğrudan kazandırdığınız</strong> öğrenciler sayılır. Ekip kurma, alt kuşak veya başkalarının
+              Yalnızca <strong>senin doğrudan davet ettiğin</strong> öğrenciler sayılır. Ekip kurma, alt kuşak veya başkalarının
               satışlarından gelir yoktur.
             </li>
           </ol>
@@ -238,43 +241,49 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           <h2 id="gb-title" className="text-lg font-black">Genel Bakış</h2>
           <p className={`mt-1 ${muted}`}>
             {s.totalReferred === 0
-              ? "Henüz davetinizle kaydolan kimse yok. Davet bağlantınızı paylaştığınızda kayıtlar ve kazançlarınız burada görünür."
-              : "Davetinizle gelen kayıtların ve kazançlarınızın özeti."}
+              ? "Henüz davetinle kaydolan kimse yok. Davet linkini paylaştığında kayıtlar ve kazancın burada görünür."
+              : "Davetinle gelen kişilerin ve kazancının özeti."}
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-            <Stat label="Toplam kazandırılan kullanıcı" value={num(s.totalReferred)} hint="Ücretsiz Başlangıç kayıtları dahil" role="sum-referred" />
+            <Stat label="Davet ettiğin kişi" value={num(s.totalReferred)} hint="Linkinle kaydolan herkes" role="sum-referred" />
             <Stat
-              label="Ücretli öğrenciye dönüşen"
+              label="Kursa katılan"
               value={num(s.paidConverted)}
-              hint={s.cancelledCount ? `${s.cancelledCount} iade hariç` : "Sonradan ücretliye geçenler dahil"}
+              hint={s.cancelledCount ? `${s.cancelledCount} iade hariç` : "Ödeme yapan arkadaşların"}
               role="sum-paid"
             />
-            <Stat label="Toplam kazanılan komisyon" value={tl(s.totalEarned)} hint="İade süresi dolmuş satışlardan" role="sum-earned" />
-            <Stat label="Bekleyen komisyon" value={tl(s.pending)} hint="İade süresi devam eden satışlar" role="sum-pending" />
+            <Stat
+              label="Henüz katılmayan"
+              value={num(Math.max(0, s.totalReferred - s.paidConverted - s.cancelledCount))}
+              hint="Kaydoldu, ödeme yapmadı"
+              role="sum-notyet"
+            />
+            <Stat label="Kesinleşen kazanç" value={tl(s.totalEarned)} hint="İade süresi dolmuş" role="sum-earned" />
+            <Stat label="Bekleyen kazanç" value={tl(s.pending)} hint={`${REFUND_DAYS} günlük iade süresi devam ediyor`} role="sum-pending" />
             <Stat label="Çekilebilir bakiye" value={tl(s.withdrawable)} hint="Talep edilebilir" role="sum-withdrawable" accent />
             <Stat label="Bugüne kadar alınan ödeme" value={tl(s.paidOut)} hint={payouts.length ? `${payouts.filter((p) => p.status === "paid").length} ödeme` : "Henüz ödeme yok"} role="sum-paidout" />
           </div>
 
-          <h3 className="mt-6 text-[15px] font-bold">Paket başına kazancınız</h3>
+          <h3 className="mt-6 text-[15px] font-bold">Davet başına kazancın</h3>
           <div className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
             <table className="w-full text-left text-[13px] sm:text-sm" data-role="package-table">
               <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                 <tr>
                   <th className="px-2 py-2 sm:px-3 font-semibold">Paket</th>
                   <th className="px-2 py-2 sm:px-3 text-right font-semibold">Fiyat</th>
-                  <th className="px-2 py-2 text-right font-semibold max-[379px]:hidden sm:px-3">Oran</th>
+                  <th className="px-2 py-2 text-right font-semibold max-[379px]:hidden sm:px-3">Arkadaşına</th>
                   <th className="px-2 py-2 sm:px-3 text-right font-semibold"><span className="sm:hidden">Kazanç</span><span className="hidden sm:inline">Kazancınız</span></th>
                 </tr>
               </thead>
               <tbody>
-                {(Object.keys(AO_PACKAGES) as PackageKey[]).map((k) => {
+                {(["a1kurs"] as PackageKey[]).map((k) => {
                   const free = AO_PACKAGES[k].price === 0;
                   return (
                     <tr key={k} className="border-t border-[#EEF2FA] dark:border-slate-800">
                       <td className="px-2 py-2.5 font-semibold sm:px-3">{AO_PACKAGES[k].name}</td>
                       <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums sm:px-3">{free ? "Ücretsiz" : tl(AO_PACKAGES[k].price)}</td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums max-[379px]:hidden sm:px-3">{k === "a1kurs" ? "Sabit" : `%${free ? 0 : COMMISSION_RATE * 100}`}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums max-[379px]:hidden sm:px-3">{k === "a1kurs" ? `${tl(FRIEND_DISCOUNT)} indirim` : `%${free ? 0 : COMMISSION_RATE * 100}`}</td>
                       <td className="whitespace-nowrap px-2 py-2.5 text-right font-bold tabular-nums sm:px-3">{free ? "0 TL" : tl(commissionFor(k))}</td>
                     </tr>
                   );
@@ -284,8 +293,9 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           </div>
           <FreeUpgradeNote className="mt-3" />
           <p className={`mt-2 text-xs ${muted}`}>
-            Komisyon yalnızca yeni öğrencinin ilk ücretli paket satın alımından hesaplanır. Ücretsiz kayıt tek başına komisyon
-            oluşturmaz; mevcut öğrencilerin tekrar kayıtları ve iptal veya iade edilen satışlar da komisyon oluşturmaz.
+            Kazanç, arkadaşının A1 Canlı Online Kurs'a ilk ödemesinden doğar; aylık ya da peşin fark etmez. Ücretsiz kayıt tek
+            başına kazanç oluşturmaz; iptal veya iade edilen ödemeler de sayılmaz. 17 Aralık 2026'dan önce Gelişim/Zirve
+            paketlerinden kazandığın komisyonlar bakiyende durur.
           </p>
         </section>
         )}
@@ -300,7 +310,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
 
         {/* KAZANDIRDIĞIM ÖĞRENCİLER */}
         <section id="ogrenciler" className={`${card} scroll-mt-16`} aria-labelledby="og-title">
-          <h2 id="og-title" className="text-lg font-black">Kazandırdığım Öğrenciler</h2>
+          <h2 id="og-title" className="text-lg font-black">Davet Ettiklerim</h2>
           <p className={`mt-1 ${muted}`}>
             Bağlantınızla kaydolan kişilerin kimlik bilgileri gizlidir; yalnızca referans numarası ve kısaltılmış ad gösterilir.
           </p>
@@ -308,8 +318,8 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           {referrals.length === 0 ? (
             <div className="mt-4" data-role="referrals-empty">
               <p className="rounded-xl bg-[#F5F8FD] p-4 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-                Henüz davetinizle kaydolan kimse yok. Bağlantınızla kaydolan herkes, ücretsiz Başlangıç paketini seçse bile burada
-                görünür; ücretli pakete geçtiğinde komisyonu da bu listede takip edersiniz.
+                Henüz davetinle kaydolan kimse yok. Linkinle kaydolan herkes burada görünür: kimin kursa kaydolduğunu, kimin henüz
+                ödeme yapmadığını ve kazancının durumunu bu listeden takip edersin.
               </p>
             </div>
           ) : (
@@ -326,7 +336,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
                       <StatusChip status={r.status} />
                     </div>
                     <div className="mt-2 flex justify-between text-sm">
-                      <span className="text-slate-500 dark:text-slate-400">Satış: {saleAmount(r) ? tl(saleAmount(r)) : "Ücretsiz"}</span>
+                      <span className="text-slate-500 dark:text-slate-400">{r.status === "free" ? "Henüz ödeme yapmadı" : AO_PACKAGES[r.pkg].name}</span>
                       <span className="font-bold tabular-nums">{tl(referralCommission(r))}</span>
                     </div>
                     {r.status === "pending" && (
@@ -345,7 +355,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
                       <th className="px-3 py-2 font-semibold">Kayıt tarihi</th>
                       <th className="px-3 py-2 font-semibold">Paket</th>
                       <th className="px-3 py-2 text-right font-semibold">Satış</th>
-                      <th className="px-3 py-2 text-right font-semibold">Komisyon</th>
+                      <th className="px-3 py-2 text-right font-semibold">Kazancın</th>
                       <th className="px-3 py-2 font-semibold">Durum</th>
                     </tr>
                   </thead>
@@ -355,7 +365,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
                         <td className="px-3 py-2.5"><span className="font-semibold">{r.ref}</span> <span className="text-slate-500 dark:text-slate-400">{r.alias}</span></td>
                         <td className="px-3 py-2.5 tabular-nums">{trDate(r.date)}</td>
                         <td className="px-3 py-2.5">{AO_PACKAGES[r.pkg].name}</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{saleAmount(r) ? tl(saleAmount(r)) : "Ücretsiz"}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{r.status === "free" ? "–" : tl(saleAmount(r))}</td>
                         <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{tl(referralCommission(r))}</td>
                         <td className="px-3 py-2.5">
                           <StatusChip status={r.status} />
@@ -490,8 +500,8 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           <p className="font-bold text-[#121D34] dark:text-white">Kampanya koşulları</p>
           <p className="mt-1">{TERMS}</p>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Komisyon yalnızca Gelişim ve Zirve paketlerinin ilk satın alımından doğar; canlı kurs ve Konuşma Kulübü komisyon
-            oluşturmaz. Ödemeler, talebiniz incelendikten sonra belirttiğiniz IBAN'a banka havalesiyle yapılır.
+            Kazanç yalnızca A1 Canlı Online Kurs'a katılan yeni öğrencilerden doğar. Gelişim/Zirve %50 komisyonu 17 Aralık
+            2026'da sona erdi. Ödemeler, talebin incelendikten sonra belirttiğin IBAN'a banka havalesiyle yapılır.
           </p>
         </section>
       </main>
@@ -576,89 +586,41 @@ function CountInput({ id, label, value, onChange }: { id: string; label: string;
 
 function Calculator() {
   const [count, setCount] = useState("10");
-  const [opt, setOpt] = useState<CalcOption>("ortalama");
-  const r = calcEarnings(sanitizeCount(count), opt);
-  const optLabel = CALC_OPTIONS.find((o) => o.key === opt)!.label;
+  const n = sanitizeCount(count);
   return (
     <section id="hesaplayici" className={`${card} scroll-mt-16`} aria-labelledby="hc-title">
       <h2 id="hc-title" className="text-lg font-black">Kazanç Hesaplayıcı</h2>
-      <p className={`mt-1 ${muted}`}>Kaç kişiyi ücretli pakete kazandırabileceğinizi girin, tahmini kazancınızı hemen görün.</p>
+      <p className={`mt-1 ${muted}`}>Kaç arkadaşını A1 Canlı Online Kurs&apos;a getirebileceğini gir, kazancını hemen gör.</p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-5">
-          <CountInput id="calc-count" label="Kaç öğrenciyi ücretli pakete kazandırabileceğinizi düşünüyorsunuz?" value={count} onChange={setCount} />
-
-          <fieldset className="min-w-0">
-            <legend className="text-[15px] font-bold">Hangi paket üzerinden hesaplayalım?</legend>
-            <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup">
-              {CALC_OPTIONS.map((o) => {
-                const active = opt === o.key;
-                return (
-                  <button
-                    key={o.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    data-role={`calc-opt-${o.key}`}
-                    onClick={() => setOpt(o.key)}
-                    className={`min-w-0 rounded-xl border px-2 py-2.5 text-center transition-colors ${active ? "border-[#224DE2] bg-[#EAF0FE] dark:bg-blue-500/10" : "border-[#DCE4F5] hover:border-[#224DE2] dark:border-slate-700"}`}
-                  >
-                    <span className={`block text-sm font-bold ${active ? "text-[#224DE2] dark:text-blue-300" : ""}`}>{o.label}</span>
-                    <span className="mt-0.5 block text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">{tl(o.price)}</span>
-                    <span className="block text-[11px] font-semibold text-slate-600 sm:text-xs dark:text-slate-300">+{tl(calcCommission(o.key))}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-              Ortalama: Gelişim ve Zirve paketlerinin ortalama fiyatı ({tl(CALC_OPTIONS[2].price)}).
-            </p>
-          </fieldset>
+          <CountInput id="calc-count" label="Kaç arkadaşını getirebileceğini düşünüyorsun?" value={count} onChange={setCount} />
         </div>
-
         <div className="min-w-0 rounded-xl bg-[#F5F8FD] p-4 dark:bg-slate-800/60" data-role="calc-result">
           <dl className="grid gap-2 text-sm">
-            <Row label="Öğrenci sayısı" value={num(r.n)} />
-            <Row label={`${optLabel} başına kazanç (%50)`} value={tl(r.per)} />
+            <Row label="Arkadaş sayısı" value={num(n)} />
+            <Row label="Arkadaş başına kazanç" value={tl(REWARD)} />
           </dl>
           <div className="mt-3 rounded-xl bg-[#224DE2] p-4 text-white">
             <p className="text-xs font-semibold text-blue-100">Tahmini toplam kazanç</p>
-            <p className="mt-1 break-words text-2xl tabular-nums sm:text-3xl" style={nunito} data-role="calc-total">{tl(r.total)}</p>
-            <p className="mt-1 text-xs text-blue-100">{num(r.n)} × {tl(r.per)}</p>
+            <p className="mt-1 break-words text-2xl tabular-nums sm:text-3xl" style={nunito} data-role="calc-total">{tl(n * REWARD)}</p>
+            <p className="mt-1 text-xs text-blue-100">{num(n)} × {tl(REWARD)}</p>
           </div>
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-            Önce ücretsiz Başlangıç ile kaydolup sonra ücretliye geçenler de bu hesaba dahildir. Bu tutar varsayımsal bir satış
-            hesaplamasıdır; gerçekleşmiş bir kazanç veya gelir garantisi değildir.
+            Bu tutar varsayımsal bir hesaplamadır; gerçekleşmiş bir kazanç veya gelir garantisi değildir.
           </p>
         </div>
       </div>
 
-      <h3 className="mt-6 text-[15px] font-bold">Hızlı karşılaştırma <span className="text-xs font-normal text-slate-500 sm:hidden dark:text-slate-400">(TL)</span></h3>
-      <div className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
-        <table className="w-full text-left text-[13px] sm:text-sm" data-role="quick-table">
-          <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-            <tr>
-              <th className="px-1.5 py-2 font-semibold sm:px-3">Öğrenci</th>
-              {CALC_OPTIONS.map((o) => (
-                <th key={o.key} className={`px-1.5 py-2 text-right font-semibold sm:px-3 ${opt === o.key ? "text-[#224DE2] dark:text-blue-300" : ""}`}>{o.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {QUICK_COUNTS.map((n) => (
-              <tr key={n} className="border-t border-[#EEF2FA] dark:border-slate-800">
-                <td className="px-1.5 py-2 font-semibold tabular-nums sm:px-3">{num(n)}</td>
-                {CALC_OPTIONS.map((o) => (
-                  <td key={o.key} className={`whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-3 ${opt === o.key ? "bg-[#F5F8FD] font-bold dark:bg-slate-800/60" : ""}`}>
-                    {num(n * calcCommission(o.key))}<span className="hidden sm:inline"> TL</span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <h3 className="mt-6 text-[15px] font-bold">Hızlı bakış</h3>
+      <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6" data-role="quick-table">
+        {[1, 2, 4, 5, 10, 20].map((k) => (
+          <div key={k} className="rounded-xl border border-[#E3E9F5] p-3 text-center dark:border-slate-800">
+            <p className="text-xs text-slate-500 dark:text-slate-400">{k} arkadaş</p>
+            <p className="mt-0.5 text-sm font-black tabular-nums">{tl(k * REWARD)}</p>
+          </div>
+        ))}
       </div>
-      <p className={`mt-2 text-xs ${muted}`}>Tablodaki tutarlar gerçekleşmiş kazançlar değil, varsayımsal satış hesaplamalarıdır.</p>
     </section>
   );
 }
@@ -718,8 +680,8 @@ function InviteLink({ link, code, onCopied }: { link: string; code: string; onCo
 
   return (
     <section id="davet" className={`${card} scroll-mt-16`} aria-labelledby="dv-title">
-      <h2 id="dv-title" className="text-lg font-black">Davet Bağlantım</h2>
-      <p className={`mt-1 ${muted}`}>Bu bağlantıyla kaydolan ve ilk ücretli paketini alan her yeni öğrenci için komisyon kazanırsınız. Arkadaşınız önce ücretsiz Başlangıç paketiyle kaydolsa bile, daha sonra ücretliye geçtiğinde kazancınız oluşur.</p>
+      <h2 id="dv-title" className="text-lg font-black">Davet Linkim</h2>
+      <p className={`mt-1 ${muted}`}>Bu linkle kaydolup A1 Canlı Online Kurs&apos;a katılan her arkadaşın için {tl(REWARD)} kazanırsın; arkadaşın da ilk ödemesinde {tl(FRIEND_DISCOUNT)} indirim alır. Link, A1 kurs sayfasını açar.</p>
 
       <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE4F5] bg-[#F9FBFE] p-2 pl-3 dark:border-slate-700 dark:bg-slate-950">
         <span className="min-w-0 flex-1 truncate font-mono text-sm" data-role="ref-link">{link}</span>
@@ -733,7 +695,7 @@ function InviteLink({ link, code, onCopied }: { link: string; code: string; onCo
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button type="button" onClick={copy} className={btnGhost}>Bağlantıyı kopyala</button>
-        <a href={wa} target="_blank" rel="noopener noreferrer" className={btnGhost} data-role="wa-btn">WhatsApp&apos;ta paylaş</a>
+        <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-white hover:bg-[#1ebe5a]`} data-role="wa-btn">WhatsApp&apos;tan davet et</a>
         <button type="button" onClick={share} className={btnGhost} data-role="share-btn">Bağlantıyı paylaş</button>
         <button type="button" onClick={() => setQrOpen((v) => !v)} className={btnGhost} aria-expanded={qrOpen} data-role="qr-btn">
           {qrOpen ? "QR kodu gizle" : "QR kodu göster"}
@@ -871,16 +833,17 @@ function RequestModal({ amount, onClose, onSubmit }: { amount: number; onClose: 
 
 
 const FAQS: [string, string][] = [
-  ["AO Partner nedir?", "Almanca Okulum'u tavsiye eden kullanıcılarımızın, kendi bağlantılarıyla gelen yeni öğrencilerin ilk ücretli paket satın alımından komisyon kazandığı bir satış ortaklığı (affiliate) programıdır."],
-  ["Ne kadar kazanırım?", `Tanıtım dönemine özel olarak yeni öğrencinin ilk ücretli paketinin %50'si: Gelişim paketinde ${tl(commissionFor("gelisim"))}, Zirve paketinde ${tl(commissionFor("zirve"))}. A1 Canlı Online Kurs'a katılan her arkadaşın için ${tl(commissionFor("a1kurs"))}; arkadaşın da ilk ödemesinde 500 TL indirim alır.`],
-  ["Arkadaşım önce ücretsiz Başlangıç paketiyle kaydolursa ne olur?", `Kayıt sizin bağlantınızla yapıldıysa arkadaşınız size bağlı kalır. Başlangıç paketi ücretsiz olduğu için o aşamada komisyon oluşmaz; ancak daha sonra ücretli bir pakete geçtiğinde, ilk ücretli paketinin %50'sini kazanırsınız.`],
-  ["Hangi satışlar komisyon oluşturmaz?", "Ücretsiz Başlangıç kaydı (ücretli pakete geçene kadar), daha önce kayıtlı öğrencilerin tekrar kayıtları veya yenilemeleri, iptal ya da iade edilen satışlar ve kişinin kendi bağlantısıyla kendi adına yaptığı alımlar komisyon oluşturmaz."],
-  ["Komisyonum ne zaman kesinleşir?", `Satıştan sonra ${REFUND_DAYS} günlük iade süresi beklenir. Bu süre içinde komisyon "İade süresi bekleniyor" olarak görünür; süre dolunca "Onaylandı" olur ve çekilebilir bakiyenize geçer.`],
-  ["Ödeme talebi için şart var mı?", "İlk ödeme talebi için iade süresi dolmuş en az iki ücretli öğrenci gerekir. Bu şartı bir kez tamamladıktan sonra onaylanan her komisyonu, yeniden iki öğrenci şartı olmadan talep edebilirsiniz."],
-  ["Kazandırabileceğim öğrenci sayısında sınır var mı?", "Hayır. Bağlantınızla gelen her yeni ücretli öğrenci için komisyon kazanırsınız; üst sınır yoktur."],
-  ["Ekip kurmam veya başka birini programa katmam gerekiyor mu?", "Hayır. AO Partner'da yalnızca sizin doğrudan kazandırdığınız öğrenciler sayılır. Alt kuşak, ekip veya başkalarının satışlarından komisyon yoktur."],
-  ["Komisyon oranı değişirse ne olur?", "Oran ileride değişirse yeni oran yalnızca değişiklikten sonra gerçekleşen uygun satışlara uygulanır. Daha önce hak edilmiş komisyonlarınız etkilenmez."],
-  ["Kazançlarım vergilendirilir mi?", "Komisyon gelirlerinin vergilendirilmesi kişisel durumunuza göre değişebilir. Ödeme koşulları ve gerekebilecek belgeler hakkında sorularınız için bizimle iletişime geçebilirsiniz."],
+  ["Davet Et, Kazan nedir?", "Almanca Okulum'u tavsiye eden kullanıcılarımızın, kendi linkleriyle gelip A1 Canlı Online Kurs'a katılan her yeni öğrenci için 1.000 TL kazandığı bir tavsiye programıdır."],
+  ["Ne kadar kazanırım?", `Kursa katılan her arkadaşın için ${tl(REWARD)}. Sınır yok: 4 arkadaş ${tl(4 * REWARD)}, 10 arkadaş ${tl(10 * REWARD)}.`],
+  ["Arkadaşım ne kazanır?", `Senin linkinle kaydolan arkadaşın A1 Canlı Online Kurs'un ilk ödemesinde ${tl(FRIEND_DISCOUNT)} indirim alır (ilk ay 1.500 TL ya da peşin 3.000 TL).`],
+  ["Arkadaşım aylık öderse de kazanır mıyım?", "Evet. Arkadaşın aylık ya da peşin ödeme yapsın, ilk ödemesiyle birlikte kazancın oluşur."],
+  ["Arkadaşım önce ücretsiz kaydolursa ne olur?", "Kayıt senin linkinle yapıldıysa arkadaşın sana bağlı kalır. Daha sonra A1 Canlı Online Kurs'a kaydolduğunda kazancın oluşur."],
+  ["Kazancım ne zaman kesinleşir?", `Arkadaşının ödemesinden sonra ${REFUND_DAYS} günlük iade süresi beklenir. Bu sürede kazanç "İade süresi bekleniyor" olarak görünür; süre dolunca "Onaylandı" olur ve çekilebilir bakiyene geçer.`],
+  ["Ödeme talebi için şart var mı?", "İlk ödeme talebi için kazancı kesinleşmiş en az iki arkadaş gerekir. Bu şartı bir kez tamamladıktan sonra onaylanan her kazancı yeniden şart olmadan talep edebilirsin."],
+  ["Hangi durumlarda kazanç oluşmaz?", "Henüz ödeme yapmamış kayıtlar, iptal ya da iade edilen ödemeler, daha önce kayıtlı öğrencilerin yenilemeleri ve kişinin kendi linkiyle kendi adına yaptığı alımlar kazanç oluşturmaz."],
+  ["Gelişim/Zirve komisyonlarım ne oldu?", "Gelişim ve Zirve paketlerindeki %50 komisyon 17 Aralık 2026'da sona erdi. Bu tarihten önce hak ettiğin komisyonlar bakiyende durur ve çekebilirsin."],
+  ["Ekip kurmam gerekiyor mu?", "Hayır. Yalnızca senin doğrudan davet ettiğin öğrenciler sayılır. Alt kuşak, ekip veya başkalarının satışlarından kazanç yoktur."],
+  ["Kazançlarım vergilendirilir mi?", "Tavsiye kazançlarının vergilendirilmesi kişisel durumuna göre değişebilir. Ödeme koşulları ve gerekebilecek belgeler hakkında sorularınız için bizimle iletişime geçebilirsin."],
 ];
 
 function Faq() {

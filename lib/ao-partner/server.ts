@@ -74,7 +74,7 @@ export async function getOrCreateCode(email: string): Promise<string> {
   throw new Error("Davet kodu oluşturulamadı.");
 }
 
-export const refLinkFor = (code: string) => `${SITE_URL}/?ref=${code}`;
+export const refLinkFor = (code: string) => `${SITE_URL}/a1-canli-kurs?ref=${code}`;
 
 /** Yeni kayıt olan kullanıcıyı davet edene bağlar. Kayıt akışını asla bozmaz (hata yutulur). */
 export async function attachReferral(newEmail: string, rawCode: string | undefined | null, source: "register" | "google") {

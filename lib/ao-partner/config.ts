@@ -5,9 +5,8 @@
  *  false yapılırsa sayfa yeniden yalnızca yönetici şifresiyle açılır ve menüden kalkar. */
 export const AO_PARTNER_PUBLIC = true;
 
-/** false (kullanıcı kararı, 17 Aralık 2026): öğrenci panelindeki "Davet Et, Kazan" menüsü ve sekmesi gizli.
- *  /ao-partner sayfası açık kalır: A1 canlı kurs davet kazancı (1.000 TL) oradan IBAN'a çekilir. */
-export const AO_PARTNER_MENU = false;
+/** Öğrenci panelindeki "Davet Et, Kazan" menüsü ve sekmesi (17 Aralık 2026: yeni A1 davet sistemiyle yeniden açık). */
+export const AO_PARTNER_MENU = true;
 
 /** Öğrenci paneli menüsündeki öğenin anahtarı (sekme değil, /ao-partner sayfasını açar). */
 export const AO_PARTNER_MENU_KEY = "aopartner";
@@ -19,7 +18,13 @@ export const REFUND_DAYS = 7;
 export const FIRST_PAYOUT_MIN_STUDENTS = 2;
 
 /** Komisyon oranı geçmişi: oran değişirse yeni satır eklenir; komisyon, siparişin tarihindeki orandan hesaplanır. */
-export const RATE_HISTORY: { from: string; rate: number }[] = [{ from: "2026-01-01T00:00:00Z", rate: 0.5 }];
+// 17 Aralık 2026 18:00 (TR): Gelişim/Zirve %50 komisyonu kapandı (kullanıcı kararı); bu tarihten sonraki
+// dijital paket satışları komisyon oluşturmaz, daha önce hak edilmiş komisyonlar korunur.
+// Program artık A1 Canlı Online Kurs davetine dayanır: her arkadaş 1.000 TL (lib/billing/a1-live-campaign.ts).
+export const RATE_HISTORY: { from: string; rate: number }[] = [
+  { from: "2026-01-01T00:00:00Z", rate: 0.5 },
+  { from: "2026-12-17T15:00:00.000Z", rate: 0 },
+];
 
 export function rateAt(iso: string): number {
   let r = 0;
