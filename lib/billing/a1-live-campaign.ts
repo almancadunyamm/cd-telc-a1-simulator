@@ -25,6 +25,14 @@ export const A1_COURSE = {
   friendDiscount: 500,
   /** Davet edene, kursa katılan her arkadaş için */
   referralReward: 1000,
+  /** Dönem: Ocak 2027 (ilk hafta). Kayıt sayacı bu tarihten sonraki ödemeleri sayar. */
+  termLabel: "Ocak dönemi",
+  termStart: "Ocak 2027'nin ilk haftası",
+  enrollFrom: "2026-12-17T00:00:00+03:00",
+  /** Dönemin başlaması için hedef öğrenci sayısı (sayaç) */
+  seatGoal: 50,
+  /** Sayaç bu kayıt sayısına ulaşmadan sayı göstermez */
+  seatShowFrom: 10,
   liveLessons: 32,
   examLessons: 24,
   totalLessons: 56,

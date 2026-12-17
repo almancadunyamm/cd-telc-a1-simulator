@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { A1_COURSE, A1_MONTHLY_SLUG, formatTL } from "@/lib/billing/a1-live-campaign";
+import A1SeatCounter from "./A1SeatCounter";
 
 const ID = "a1-canli-kurs-2026-12-v2";
 
@@ -35,6 +36,7 @@ export default function A1CampaignPopup({
   }, [userEmail, keySession]);
 
   if (!open) return null;
+  const enrolledFlag = enrolled;
 
   const close = (_forever?: boolean) => {
     try {
@@ -93,6 +95,7 @@ export default function A1CampaignPopup({
               </span>
             </span>
           </div>
+          {!enrolledFlag && <A1SeatCounter tone="dark" className="mt-2" />}
         </div>
 
         <div className="p-5">

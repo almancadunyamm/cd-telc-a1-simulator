@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CampaignCta from "./CampaignCta";
 import FriendInviteNotice from "./FriendInviteNotice";
+import A1SeatCounter from "@/components/a1-campaign/A1SeatCounter";
 import {
   A1_CAMPAIGN_FACTS,
   A1_CAMPAIGN_FEATURES,
@@ -66,8 +67,12 @@ const FAQ = [
     a: "Her dersin kaydı paneline eklenir. Kaçırdığın dersi istediğin zaman izleyip konuyu tamamlayabilirsin.",
   },
   {
-    q: "Kurs ne zaman başlıyor, ders saati ne?",
-    a: "Ders günü ve saati kaydın onaylandıktan sonra sana bildirilir. Sorun için WhatsApp'tan bize yazabilirsin.",
+    q: "Kurs ne zaman başlıyor?",
+    a: `Yeni dönem ${A1_COURSE.termStart}nda başlıyor. Kesin başlangıç günü ve ders saatleri kayıt olan öğrencilere ayrıca bildirilir. Sorun için WhatsApp'tan bize yazabilirsin.`,
+  },
+  {
+    q: "Sınıflar kaç kişilik?",
+    a: "Canlı derslerimiz ortalama 15–20 kişiyle yapılıyor. Anlamadığın yerlerde ders sırasında ve ders sonrasında her zaman hocanla etkileşim kurabilir, soru sorabilirsin.",
   },
   {
     q: "Sertifika veriliyor mu?",
@@ -141,6 +146,8 @@ export default function A1CanliKursPage() {
             </span>
           </span>
         </div>
+
+        <A1SeatCounter className="mt-3 sm:max-w-md" />
 
         <ul className="mt-3 grid grid-cols-2 gap-2 sm:max-w-3xl sm:grid-cols-4 sm:gap-3">
           {A1_CAMPAIGN_FACTS.map((f) => (
@@ -220,6 +227,7 @@ export default function A1CanliKursPage() {
           </div>
 
           <FriendInviteNotice discount={A1_COURSE.friendDiscount} />
+          <A1SeatCounter className="mt-2" />
 
           <CampaignCta />
 
