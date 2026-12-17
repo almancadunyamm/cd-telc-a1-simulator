@@ -9173,8 +9173,17 @@ if (!isPreviousThemeCompleted) {
 {/* Duyurular aktif öğrencilere de gösterilsin (önceden sadece süresi dolanlara çıkıyordu) */}
 <AnnouncementPopup userEmail={currentUser?.username || ""} />
 {/* Gelişim %50 penceresi 17 Aralık 2026'da kampanyayla birlikte kaldırıldı; yerine A1 canlı kurs duyurusu
-    (bütün dijital ve canlı öğrencilere, A1 kursuna kayıtlı olmayanlara). */}
-{ordersReady && !hasA1CourseOrder && <A1CampaignPopup userEmail={String(currentUser?.username || "").trim().toLowerCase()} />}
+    (bütün öğrencilere, her girişte; A1 kursuna kayıtlı olanlara davet mesajı). */}
+{ordersReady && (
+  <A1CampaignPopup
+    userEmail={String(currentUser?.username || "").trim().toLowerCase()}
+    enrolled={hasA1CourseOrder}
+    onInvite={() => {
+      setActiveDashboardTab(AO_PARTNER_MENU_KEY);
+      window.scrollTo({ top: 0 });
+    }}
+  />
+)}
 <PaytrCheckoutModal
   open={!!paytrCheckoutSlug}
   slug={paytrCheckoutSlug}

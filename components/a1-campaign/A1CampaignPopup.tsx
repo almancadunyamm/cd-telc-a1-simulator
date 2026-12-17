@@ -1,35 +1,43 @@
 "use client";
 
 // Panel girişinde açılan A1 Canlı Online Kurs duyurusu (kullanıcı kararı, 17 Aralık 2026):
-// bütün dijital ve canlı öğrencilere, her girişte (oturum başına bir kez). "Şimdi değil" o oturum için,
-// "Bir daha gösterme" kalıcı gizler. A1 kursuna zaten kayıtlı olanlara gösterilmez.
+// BÜTÜN öğrencilere, her girişte (oturum başına bir kez); kalıcı gizleme yok, kapatılınca o oturumda açılmaz.
+// A1 kursuna kayıtlı olanlar kayıt yerine davet mesajını görür ("Davet Et, Kazan" sekmesine gider).
 
 import { useEffect, useState } from "react";
 import { A1_COURSE, A1_MONTHLY_SLUG, formatTL } from "@/lib/billing/a1-live-campaign";
 
-const ID = "a1-canli-kurs-2026-12";
+const ID = "a1-canli-kurs-2026-12-v2";
 
-export default function A1CampaignPopup({ userEmail }: { userEmail: string }) {
+export default function A1CampaignPopup({
+  userEmail,
+  enrolled = false,
+  onInvite,
+}: {
+  userEmail: string;
+  /** A1 kursuna kayıtlı: kayıt yerine davet mesajı */
+  enrolled?: boolean;
+  /** "Davet Et, Kazan" sekmesini açar */
+  onInvite?: () => void;
+}) {
   const [open, setOpen] = useState(false);
-  const keyHide = `campaign_hide_${ID}:${userEmail}`;
   const keySession = `campaign_closed_${ID}:${userEmail}`;
 
   useEffect(() => {
     if (!userEmail) return;
     try {
-      if (localStorage.getItem(keyHide) || sessionStorage.getItem(keySession)) return;
+      if (sessionStorage.getItem(keySession)) return;
     } catch {
       /* yok say */
     }
     const t = setTimeout(() => setOpen(true), 600);
     return () => clearTimeout(t);
-  }, [userEmail, keyHide, keySession]);
+  }, [userEmail, keySession]);
 
   if (!open) return null;
 
-  const close = (forever: boolean) => {
+  const close = (_forever?: boolean) => {
     try {
-      if (forever) localStorage.setItem(keyHide, "1");
       sessionStorage.setItem(keySession, "1");
     } catch {
       /* yok say */
@@ -62,7 +70,7 @@ export default function A1CampaignPopup({ userEmail }: { userEmail: string }) {
         <div className="relative bg-gradient-to-br from-[#224DE2] to-[#3B6CF5] px-5 pb-5 pt-6 text-white">
           <button
             type="button"
-            onClick={() => close(false)}
+            onClick={() => close()}
             aria-label="Kapat"
             className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-lg font-black hover:bg-white/25"
           >
@@ -117,28 +125,48 @@ export default function A1CampaignPopup({ userEmail }: { userEmail: string }) {
             da {formatTL(A1_COURSE.friendDiscount)} indirimle kaydolsun.
           </p>
 
+          {enrolled ? (
+            <>
+              <p className="mt-4 rounded-2xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-800">
+                Kursa kayıtlısın 🎉 Şimdi arkadaşlarını davet et, her biri için {formatTL(A1_COURSE.referralReward)} kazan.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onInvite?.();
+                }}
+                data-role="a1-popup-invite"
+                className="mt-3 w-full rounded-2xl bg-[#25D366] px-5 py-4 text-base font-black text-white hover:bg-[#1ebe5a]"
+              >
+                🎁 Arkadaşlarımı davet et
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={register}
+                data-role="a1-popup-register"
+                className="mt-4 w-full rounded-2xl bg-[#224DE2] px-5 py-4 text-base font-black text-white hover:bg-[#1a3fc0]"
+              >
+                Hemen kayıt ol →
+              </button>
+              <a
+                href="/a1-canli-kurs"
+                className="mt-2 block w-full rounded-2xl border border-slate-300 px-5 py-3 text-center text-sm font-black text-slate-700 hover:bg-slate-50"
+              >
+                Kursu incele
+              </a>
+            </>
+          )}
           <button
             type="button"
-            onClick={register}
-            data-role="a1-popup-register"
-            className="mt-4 w-full rounded-2xl bg-[#224DE2] px-5 py-4 text-base font-black text-white hover:bg-[#1a3fc0]"
+            onClick={() => close()}
+            className="mt-3 block w-full text-center text-xs font-bold text-slate-500 hover:text-slate-800"
           >
-            Hemen kayıt ol →
+            Kapat
           </button>
-          <a
-            href="/a1-canli-kurs"
-            className="mt-2 block w-full rounded-2xl border border-slate-300 px-5 py-3 text-center text-sm font-black text-slate-700 hover:bg-slate-50"
-          >
-            Kursu incele
-          </a>
-          <div className="mt-3 flex items-center justify-between text-xs font-bold text-slate-500">
-            <button type="button" onClick={() => close(false)} className="hover:text-slate-800">
-              Şimdi değil
-            </button>
-            <button type="button" onClick={() => close(true)} className="hover:text-slate-800">
-              Bir daha gösterme
-            </button>
-          </div>
         </div>
       </div>
     </div>
