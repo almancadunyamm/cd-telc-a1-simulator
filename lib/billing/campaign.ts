@@ -12,11 +12,13 @@ export type PriceCampaign = {
   slugs: string[];
 };
 
-// 10–24 Aralık 2026: Gelişim paketlerinde %50 (Zirve dahil değil)
+// 10 Aralık 2026: Gelişim paketlerinde %50 (Zirve dahil değil). Planlanan bitiş 25 Aralık'tı;
+// kullanıcı kararıyla 17 Aralık 2026 17:45'te (TR) iptal edildi. Kayıt silinmedi: bu tarihler arasındaki
+// siparişlerin fiyatı (AO Partner komisyonu dahil) doğru hesaplanmaya devam eder.
 export const GELISIM_CAMPAIGN: PriceCampaign = {
   id: "gelisim-50-2026-12",
   startsAt: "2026-12-10T00:00:00+03:00",
-  endsAt: "2026-12-25T00:00:00+03:00",
+  endsAt: "2026-12-17T17:45:00+03:00",
   percent: 50,
   slugs: ["a1-practice", "a2-practice", "b1-practice"],
 };

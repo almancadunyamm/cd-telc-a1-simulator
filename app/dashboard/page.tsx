@@ -1,5 +1,5 @@
 "use client";
-import { AO_PARTNER_MENU_KEY, AO_PARTNER_PUBLIC } from "@/lib/ao-partner/config";
+import { AO_PARTNER_MENU, AO_PARTNER_MENU_KEY, AO_PARTNER_PUBLIC } from "@/lib/ao-partner/config";
 import PartnerClient from "@/app/ao-partner/PartnerClient";
 import { supabase } from "@/lib/supabase";
 import PaytrCheckoutModal from "@/components/PaytrCheckoutModal";
@@ -87,8 +87,8 @@ import {
   SPEAKING_TASKS_PER_STEP,
 } from "@/app/data/speaking_patterns";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
-import CampaignPopup from "@/components/CampaignPopup";
 import A1CourseCard, { type A1StatusData } from "@/components/a1-campaign/A1CourseCard";
+import A1CampaignPopup from "@/components/a1-campaign/A1CampaignPopup";
 import { isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
 import { MASKOT } from "@/lib/maskot";
 import MaskotTip from "@/components/MaskotTip";
@@ -4133,7 +4133,7 @@ const mobileMenuItems: { key: string; label: string; icon: React.ReactNode }[] =
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
   { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
-  ...(AO_PARTNER_PUBLIC ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
+  ...(AO_PARTNER_PUBLIC && AO_PARTNER_MENU ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ];
 const activeMenuItem = mobileMenuItems.find((m) => m.key === activeDashboardTab);
@@ -4242,6 +4242,7 @@ if (!currentUser) {
     <main className="relative min-h-screen bg-slate-100">
       
       <AnnouncementPopup userEmail={currentUser?.username || ""} />
+      <A1CampaignPopup userEmail={String(currentUser?.username || "").trim().toLowerCase()} />
       {partnerBildirimleri.length > 0 && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 px-4 backdrop-blur-sm">
           <div className="w-full max-w-sm overflow-hidden rounded-[2rem] bg-white shadow-2xl">
@@ -4645,7 +4646,7 @@ if (!currentUser) {
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
   { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
-  ...(AO_PARTNER_PUBLIC ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
+  ...(AO_PARTNER_PUBLIC && AO_PARTNER_MENU ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ].map((item) => (
     <button
@@ -4713,7 +4714,7 @@ if (!currentUser) {
   { key: "exams", label: "Deneme Sınavları", icon: "📝" },
   { key: "progress", label: "İlerleme", icon: "📊" },
   { key: "document", label: "Öğrenci Belgesi", icon: "🎓" },
-  ...(AO_PARTNER_PUBLIC ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
+  ...(AO_PARTNER_PUBLIC && AO_PARTNER_MENU ? [{ key: AO_PARTNER_MENU_KEY, label: "Davet Et, Kazan", icon: "🤝" }] : []),
   { key: "settings", label: "Ayarlar", icon: "⚙️" },
 ].map((item) => (
         <button
@@ -7406,7 +7407,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
     }}
   />
 )}
-{activeDashboardTab === AO_PARTNER_MENU_KEY && AO_PARTNER_PUBLIC && (
+{activeDashboardTab === AO_PARTNER_MENU_KEY && AO_PARTNER_PUBLIC && AO_PARTNER_MENU && (
   <section className="mb-8">
     <PartnerClient embedded />
   </section>
@@ -9171,12 +9172,9 @@ if (!isPreviousThemeCompleted) {
 </div>
 {/* Duyurular aktif öğrencilere de gösterilsin (önceden sadece süresi dolanlara çıkıyordu) */}
 <AnnouncementPopup userEmail={currentUser?.username || ""} />
-{ordersReady && campaignAudience && <CampaignPopup
-  userEmail={currentUser?.username || ""}
-  levelPackages={levelPackages}
-  defaultLevel={paidExpiredLevels[0] ?? selectedLevel}
-  onBuy={(slug) => openPaytrCheckout(slug)}
-/>}
+{/* Gelişim %50 penceresi 17 Aralık 2026'da kampanyayla birlikte kaldırıldı; yerine A1 canlı kurs duyurusu
+    (bütün dijital ve canlı öğrencilere, A1 kursuna kayıtlı olmayanlara). */}
+{ordersReady && !hasA1CourseOrder && <A1CampaignPopup userEmail={String(currentUser?.username || "").trim().toLowerCase()} />}
 <PaytrCheckoutModal
   open={!!paytrCheckoutSlug}
   slug={paytrCheckoutSlug}

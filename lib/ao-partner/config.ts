@@ -5,6 +5,10 @@
  *  false yapılırsa sayfa yeniden yalnızca yönetici şifresiyle açılır ve menüden kalkar. */
 export const AO_PARTNER_PUBLIC = true;
 
+/** false (kullanıcı kararı, 17 Aralık 2026): öğrenci panelindeki "Davet Et, Kazan" menüsü ve sekmesi gizli.
+ *  /ao-partner sayfası açık kalır: A1 canlı kurs davet kazancı (1.000 TL) oradan IBAN'a çekilir. */
+export const AO_PARTNER_MENU = false;
+
 /** Öğrenci paneli menüsündeki öğenin anahtarı (sekme değil, /ao-partner sayfasını açar). */
 export const AO_PARTNER_MENU_KEY = "aopartner";
 
