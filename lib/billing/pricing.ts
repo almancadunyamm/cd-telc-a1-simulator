@@ -41,8 +41,8 @@ export const PRICING_CATALOG: Record<string, PricedProduct> = {
   "live-a1-a2-b1": { slug: "live-a1-a2-b1", label: "A1 + A2 + B1 Canlı Kurs (Tam Hazırlık)", amountKurus: TL(22500) },
   // A1 canlı online kurs kampanyası (lib/billing/a1-live-campaign.ts):
   // peşin ödeme havaleyle (yönetici elle aktifleştirir), kredi kartı PayTR ile.
-  "live-a1-kampanya": { slug: "live-a1-kampanya", label: "A1 Canlı Online Kurs – Peşin (Havale)", amountKurus: TL(1750) },
-  "live-a1-kampanya-kart": { slug: "live-a1-kampanya-kart", label: "A1 Canlı Online Kurs – Kredi Kartı", amountKurus: TL(2000) },
+  "live-a1-kampanya": { slug: "live-a1-kampanya", label: "A1 Canlı Online Kurs – Peşin (Havale)", amountKurus: TL(2500) },
+  "live-a1-kampanya-kart": { slug: "live-a1-kampanya-kart", label: "A1 Canlı Online Kurs – Kredi Kartı", amountKurus: TL(3000) },
 
   // ── Konuşma Kulübü ────────────────────────────────────────────────
   "konusma-a1": { slug: "konusma-a1", label: "A1 Konuşma Kulübü", amountKurus: TL(5000) },

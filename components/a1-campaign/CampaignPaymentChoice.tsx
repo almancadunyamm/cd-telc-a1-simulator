@@ -81,13 +81,13 @@ export default function CampaignPaymentChoice({ username, displayName, onCardPay
             <span>
               <span className="block font-black text-slate-900">🏦 Peşin ödeme (banka havalesi)</span>
               <span className="mt-1 block text-xs leading-5 text-slate-600">
-                Havale / EFT ile öde, dekontu WhatsApp'tan gönder.
+                En avantajlı seçenek. Havale / EFT ile öde, dekontu WhatsApp'tan gönder.
               </span>
             </span>
             <span className="shrink-0 text-right">
               <span className="block text-lg font-black text-blue-700">{formatTL(A1_CAMPAIGN_PRICES.pesin)}</span>
               <span className="block text-[11px] font-bold text-emerald-700">
-                {formatTL(A1_CAMPAIGN_PRICES.total - A1_CAMPAIGN_PRICES.pesin)} avantaj
+                {formatTL(A1_CAMPAIGN_PRICES.card - A1_CAMPAIGN_PRICES.pesin)} indirimli
               </span>
             </span>
           </span>
@@ -105,13 +105,13 @@ export default function CampaignPaymentChoice({ username, displayName, onCardPay
             <span>
               <span className="block font-black text-slate-900">💳 Kredi kartı</span>
               <span className="mt-1 block text-xs leading-5 text-slate-600">
-                Güvenli ödeme sayfasında kartınla öde. Taksit seçenekleri bankana göre değişir.
+                Güvenli ödeme sayfasında kartınla öde. İstersen taksitlendirebilirsin.
               </span>
             </span>
             <span className="shrink-0 text-right">
-              <span className="block text-lg font-black text-blue-700">{formatTL(A1_CAMPAIGN_PRICES.total)}</span>
+              <span className="block text-lg font-black text-blue-700">{formatTL(A1_CAMPAIGN_PRICES.card)}</span>
               <span className="block text-[11px] font-bold text-slate-500">
-                aylık karşılığı {formatTL(A1_CAMPAIGN_PRICES.monthly)}
+                {A1_CAMPAIGN_PRICES.installments} taksitte aylık {formatTL(A1_CAMPAIGN_PRICES.monthly)}
               </span>
             </span>
           </span>
@@ -194,12 +194,31 @@ export default function CampaignPaymentChoice({ username, displayName, onCardPay
 
       {method === "kart" && (
         <div className="mt-4" data-role="kart-info">
+          <div className="rounded-2xl border border-blue-100 bg-white p-4 text-xs leading-5 text-slate-600">
+            <p>
+              Kartından <b className="text-slate-900">{formatTL(A1_CAMPAIGN_PRICES.card)}</b> çekilir.{" "}
+              {A1_CAMPAIGN_PRICES.installments} taksite bölersen aylık{" "}
+              <b className="text-slate-900">{formatTL(A1_CAMPAIGN_PRICES.monthly)}</b>'ye denk gelir.
+            </p>
+            <p className="mt-2">
+              <b className="text-slate-900">Taksit nasıl yapılır?</b> Ödeme sayfasında kartına uygun taksit seçenekleri
+              görünürse oradan seçebilirsin. Görünmezse ödemeden sonra bankanın mobil uygulamasından ya da müşteri
+              hizmetlerinden bu harcamayı taksitlendirebilirsin. Taksit koşulları bankana göre değişir.
+            </p>
+            <p className="mt-2 rounded-xl bg-emerald-50 p-2.5 text-emerald-900">
+              Peşin ödemek istersen banka havalesiyle{" "}
+              <b>{formatTL(A1_CAMPAIGN_PRICES.pesin)}</b> ödersin.{" "}
+              <button type="button" onClick={pickHavale} className="font-black underline">
+                Havale bilgilerini göster
+              </button>
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => onCardPayment(A1_CAMPAIGN_CARD_SLUG)}
-            className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white hover:bg-blue-700"
+            className="mt-3 w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white hover:bg-blue-700"
           >
-            💳 Kredi kartıyla öde ({formatTL(A1_CAMPAIGN_PRICES.total)})
+            💳 Kredi kartıyla öde ({formatTL(A1_CAMPAIGN_PRICES.card)})
           </button>
           <p className="mt-2 text-center text-xs leading-5 text-slate-500">
             Ödeme PayTR güvenli ödeme sayfasında yapılır. Ödeme tamamlanınca kursun otomatik açılır.
