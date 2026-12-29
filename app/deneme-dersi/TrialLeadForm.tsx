@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { NAME_REJECT_MESSAGE, looksLikeBotName } from "@/lib/auth/signup-text";
 import { TRIAL_LEAD_STORAGE_KEY } from "@/lib/trial";
 
 export type TrialLead = { id: string | null; name: string; phone: string; createdAt: number };
@@ -46,6 +47,7 @@ export default function TrialLeadForm({ onDone }: { onDone: (lead: TrialLead) =>
     const cleanPhone = normalizePhone(phone);
 
     if (cleanName.length < 2) return setError("Lütfen adınızı ve soyadınızı yazın.");
+    if (looksLikeBotName(cleanName)) return setError(NAME_REJECT_MESSAGE);
     if (!isValidPhone(cleanPhone)) return setError("Lütfen geçerli bir telefon numarası yazın (örn. 0532 123 45 67).");
     if (!consent) return setError("Devam etmek için iletişim onayını işaretleyin.");
 

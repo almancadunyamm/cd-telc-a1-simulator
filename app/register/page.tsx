@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
+import { NAME_REJECT_MESSAGE, looksLikeBotName } from "@/lib/auth/signup-text";
 import GoogleContinue from "../components/GoogleContinue";
 
 type UserItem = {
@@ -131,9 +132,57 @@ const isFreeStarter =
   const selectedProduct = isFreeStarter ? `${freeStarterLevel.toLowerCase()}-starter` : storedProduct;
   const selectedIsFree = selectedProduct.endsWith("-starter");
 
+  // Bot koruması: form açılınca sunucudan imzalı anahtar alınır. Sunucu 3 saniyeden genç anahtarı
+  // kabul etmediği için hızlı dolduran (otomatik doldurma) öğrencide kalan süre burada beklenir.
+  const [website, setWebsite] = useState(""); // gizli alan: yalnızca botlar doldurur
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const formToken = useRef<{ token: string; at: number } | null>(null);
+  async function loadFormToken() {
+    try {
+      const res = await fetch("/api/auth/register", { cache: "no-store" });
+      const data = await res.json();
+      formToken.current = data?.token ? { token: data.token, at: Date.now() } : null;
+    } catch {
+      formToken.current = null;
+    }
+  }
+  useEffect(() => {
+    if (step === "form") loadFormToken();
+  }, [step]);
+
+  async function sendRegistration(payload: Record<string, unknown>) {
+    if (!formToken.current) await loadFormToken();
+    const wait = 3200 - (Date.now() - (formToken.current?.at || 0));
+    if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, website, formToken: formToken.current?.token }),
+    });
+    return res.json().catch(() => null);
+  }
+
+  async function submitRegister() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await handleRegister();
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  }
+
   async function handleRegister() {
     if (!name.trim() || !email.trim() || !password.trim()) {
       alert("Lütfen tüm alanları doldurun.");
+      return;
+    }
+
+    if (looksLikeBotName(name)) {
+      alert(NAME_REJECT_MESSAGE);
       return;
     }
 
@@ -153,49 +202,20 @@ const isFreeStarter =
     // Kayıt sunucuda yapılır; şifre scrypt özetiyle saklanır.
     let registerResult: any = null;
     try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), email: normalizedEmail, password: password.trim(), isActive: isFreeStarter }),
-      });
-      registerResult = await res.json().catch(() => null);
+      const payload = { name: name.trim(), email: normalizedEmail, password: password.trim(), isActive: isFreeStarter };
+      registerResult = await sendRegistration(payload);
+      // Sayfa uzun süre açık kaldıysa anahtar yenilenip bir kez daha denenir.
+      if (registerResult?.code === "form_token") {
+        formToken.current = null;
+        registerResult = await sendRegistration(payload);
+      }
     } catch {
       registerResult = null;
     }
 
     if (registerResult?.status !== "success") {
-      if (registerResult && registerResult.status !== "fallback") {
-        alert(registerResult.reason || "Kayıt oluşturulamadı.");
-        return;
-      }
-      // Yedek yol: sunucu kaydı kullanılamıyorsa eski yöntem
-      const { data: existingUsers, error: existingError } = await supabase
-        .from("users")
-        .select("id")
-        .eq("email", normalizedEmail);
-
-      if (existingError) {
-        alert("Kullanıcı kontrolü yapılamadı.");
-        return;
-      }
-
-      if (existingUsers && existingUsers.length > 0) {
-        alert("Bu email ile daha önce kayıt yapılmış.");
-        return;
-      }
-
-      const { error: insertError } = await supabase.from("users").insert({
-        name: name.trim(),
-        email: normalizedEmail,
-        password: password.trim(),
-        role: "student",
-        is_active: isFreeStarter,
-      });
-
-      if (insertError) {
-        alert("Kayıt oluşturulamadı.");
-        return;
-      }
+      alert(registerResult?.reason || "Kayıt oluşturulamadı. Lütfen biraz sonra tekrar deneyin ya da Google ile devam edin.");
+      return;
     }
 
     await finishRegistration(normalizedEmail, name.trim());
@@ -509,9 +529,13 @@ return (
               className="space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                handleRegister();
+                submitRegister();
               }}
             >
+              {/* Ekranda görünmeyen tuzak alan; ekran okuyucu ve klavye de atlar */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+              </div>
               <div>
                 <label className="mb-2 block text-sm font-bold text-slate-700">
                   Ad Soyad
@@ -560,9 +584,10 @@ return (
 
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-blue-700"
+                disabled={submitting}
+                className="disabled:opacity-60 w-full rounded-2xl bg-blue-600 px-5 py-4 text-sm font-black text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-blue-700"
               >
-                Kayıt Ol
+                {submitting ? "Kaydediliyor…" : "Kayıt Ol"}
               </button>
 
               <button

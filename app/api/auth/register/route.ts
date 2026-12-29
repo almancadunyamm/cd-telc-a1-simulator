@@ -1,12 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServiceSupabase, isDocumentSystemConfigured, normalizeUsername } from "@/lib/documents/server";
+import { getClientIp, getServiceSupabase, isDocumentSystemConfigured, normalizeUsername } from "@/lib/documents/server";
 import { hashPassword } from "@/lib/auth/password";
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth/session";
 import { attachReferral } from "@/lib/ao-partner/server";
 import { REF_COOKIE } from "@/lib/ao-partner/config";
+import { NAME_REJECT_MESSAGE, looksLikeBotEmail, looksLikeBotName } from "@/lib/auth/signup-text";
+import { checkSignupToken, createSignupToken, emailDomainExists, recordSignup, tooManySignups } from "@/lib/auth/signup-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+// Kayıt formu açılınca imzalı form anahtarı verir (bot koruması).
+export async function GET() {
+  return NextResponse.json({ token: createSignupToken() }, { headers: { "Cache-Control": "no-store" } });
+}
+
+function reject(rule: string, reason: string, status = 400, code?: string) {
+  // Kişisel veri yazılmaz; yalnızca hangi kuralın çalıştığı loglanır.
+  console.warn(`[auth/register] engellendi: ${rule}`);
+  return NextResponse.json({ status: "error", reason, ...(code ? { code } : {}) }, { status });
+}
 
 // Yeni öğrenci kaydı: şifre sunucuda scrypt ile özetlenip saklanır.
 export async function POST(req: NextRequest) {
@@ -30,6 +43,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: "error", reason: "Lütfen geçerli bir ad ve email girin." }, { status: 400 });
     }
 
+    // ── Bot koruması ──
+    if (String(body?.website || "").trim()) return reject("gizli-alan", "Kayıt oluşturulamadı.");
+    const tokenState = checkSignupToken(body?.formToken);
+    if (tokenState !== "ok") {
+      return reject(`form-anahtari-${tokenState}`, "Formun süresi doldu. Lütfen tekrar deneyin.", 400, "form_token");
+    }
+    if (looksLikeBotName(name)) return reject("ad", NAME_REJECT_MESSAGE);
+    if (looksLikeBotEmail(email)) {
+      return reject("eposta", "Bu e-posta adresi kabul edilmedi. Başka bir adres yaz ya da Google ile devam et.");
+    }
+    const ip = getClientIp(req.headers);
+    if (tooManySignups(ip)) {
+      return reject("cok-kayit", "Bu bağlantıdan çok fazla kayıt yapıldı. Bir saat sonra tekrar dene ya da Google ile devam et.", 429);
+    }
+    if (!(await emailDomainExists(email))) {
+      return reject("alan-adi", "Bu e-posta adresi geçerli görünmüyor. @ işaretinden sonrasını kontrol eder misin?");
+    }
+
     const db = getServiceSupabase();
     const { data: existing, error: exErr } = await db.from("users").select("id").eq("email", email).limit(1);
     if (exErr) throw exErr;
@@ -45,6 +76,7 @@ export async function POST(req: NextRequest) {
       is_active: isActive,
     });
     if (insErr) throw insErr;
+    recordSignup(ip);
 
     // Davet Et, Kazan: davet bağlantısıyla geldiyse yeni hesabı davet edene bağla (hata kaydı bozmaz)
     await attachReferral(email, req.cookies.get(REF_COOKIE)?.value, "register");
