@@ -20,12 +20,13 @@ export default function SampleLesson({ className = "" }: { className?: string })
           />
         ) : (
           <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 h-full w-full" aria-label={`Örnek dersi izle: ${title}`}>
-            <img src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-70" />
-            <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#121D34]/35 text-white">
+            {/* YouTube kapağı kullanılmaz: ders kaydının karesinde öğrencilerin yüzü ve adı görünüyor */}
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#224DE2] to-[#121D34] px-5 text-center text-white">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 pl-1 text-2xl shadow-lg transition group-hover:scale-110" aria-hidden="true">
                 ▶
               </span>
-              <span className="rounded-full bg-[#121D34]/80 px-4 py-1.5 text-sm font-black">Örnek dersi izle</span>
+              <span className="text-xl font-black sm:text-2xl">Örnek dersi izle</span>
+              <span className="text-sm font-bold text-white/85">{teacher} · A1 kursunun ilk dersi</span>
             </span>
           </button>
         )}
