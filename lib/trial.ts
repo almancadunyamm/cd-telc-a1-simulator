@@ -23,4 +23,4 @@ export const LESSONS_PER_THEME = 3;
 export const TRIAL_LEAD_STORAGE_KEY = "trial_lead";
 
 // Canlı kurs paket seçimi → kayıt → PayTR (mevcut akış)
-export const TRIAL_SIGNUP_URL = "/academy-live#kayit";
+export const TRIAL_SIGNUP_URL = "/a1-canli-kurs#ucret";

@@ -1,4 +1,7 @@
+import { pageMeta } from "@/lib/seo";
 import CorporateShell from "@/app/components/CorporateShell";
+
+export const metadata = pageMeta({ path: "/destek", title: "Destek ve Yardım | Almanca Okulum", description: "Kayıt, ödeme, ders ve panel soruların için Almanca Okulum destek sayfası ve WhatsApp hattı." });
 
 export default function DestekPage() {
   return (

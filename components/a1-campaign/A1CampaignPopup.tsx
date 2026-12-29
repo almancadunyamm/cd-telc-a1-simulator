@@ -1,26 +1,16 @@
 "use client";
 
-// Panel girişinde açılan A1 Canlı Online Kurs duyurusu (kullanıcı kararı, 17 Aralık 2026):
-// BÜTÜN öğrencilere, her girişte (oturum başına bir kez); kalıcı gizleme yok, kapatılınca o oturumda açılmaz.
-// A1 kursuna kayıtlı olanlar kayıt yerine davet mesajını görür ("Davet Et, Kazan" sekmesine gider).
+// Panel girişinde açılan A1 Canlı Online Kurs duyurusu: canlı kurs öğrencisi olmayanlara, oturum başına bir kez.
+// 29 Aralık 2026: fiyat canlı kurs listesinden (9.900 TL), davet kampanyası kaldırıldı.
 
 import { useEffect, useState } from "react";
-import { A1_COURSE, A1_MONTHLY_SLUG, formatTL } from "@/lib/billing/a1-live-campaign";
+import { A1_COURSE, formatTL } from "@/lib/billing/a1-live-campaign";
+import { A1_SALE_ACCESS_MONTHS, A1_SALE_PRICE, selectA1Course } from "@/lib/billing/a1-sale";
 import A1SeatCounter from "./A1SeatCounter";
 
-const ID = "a1-canli-kurs-2026-12-v2";
+const ID = "a1-canli-kurs-2026-12-v3";
 
-export default function A1CampaignPopup({
-  userEmail,
-  enrolled = false,
-  onInvite,
-}: {
-  userEmail: string;
-  /** A1 kursuna kayıtlı: kayıt yerine davet mesajı */
-  enrolled?: boolean;
-  /** "Davet Et, Kazan" sekmesini açar */
-  onInvite?: () => void;
-}) {
+export default function A1CampaignPopup({ userEmail }: { userEmail: string }) {
   const [open, setOpen] = useState(false);
   const keySession = `campaign_closed_${ID}:${userEmail}`;
 
@@ -36,7 +26,6 @@ export default function A1CampaignPopup({
   }, [userEmail, keySession]);
 
   if (!open) return null;
-  const enrolledFlag = enrolled;
 
   const close = (_forever?: boolean) => {
     try {
@@ -49,10 +38,7 @@ export default function A1CampaignPopup({
 
   const register = () => {
     try {
-      localStorage.setItem("selected_product_slug", A1_MONTHLY_SLUG);
-      localStorage.setItem("selectedProductSlug", A1_MONTHLY_SLUG);
-      localStorage.setItem("pending_payment_slug", A1_MONTHLY_SLUG);
-      localStorage.setItem("product_selected_at", String(Date.now()));
+      selectA1Course();
       sessionStorage.setItem(keySession, "1");
     } catch {
       /* yok say */
@@ -85,7 +71,7 @@ export default function A1CampaignPopup({
           <h2 id="a1-popup-title" className="mt-2 text-2xl font-black leading-tight">
             Sıfırdan Almanca A1 Kursu
           </h2>
-          <p className="mt-1 text-sm text-white/90">Uzman öğretmenle canlı derslerde 2 ayda A1&apos;i tamamla.</p>
+          <p className="mt-1 text-sm text-white/90">Rifat Hoca ile canlı derslerde 2 ayda A1&apos;i tamamla.</p>
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/15 p-3">
             <span className="text-5xl font-black leading-none">{A1_COURSE.totalLessons}</span>
             <span className="text-sm font-bold leading-5">
@@ -95,7 +81,7 @@ export default function A1CampaignPopup({
               </span>
             </span>
           </div>
-          {!enrolledFlag && <A1SeatCounter tone="dark" className="mt-2" />}
+          <A1SeatCounter tone="dark" className="mt-2" />
         </div>
 
         <div className="p-5">
@@ -112,41 +98,13 @@ export default function A1CampaignPopup({
             ))}
           </ul>
 
-          <div className="mt-4 flex items-stretch gap-2">
-            <div className="flex-1 rounded-2xl border border-slate-200 p-3">
-              <p className="text-xs font-bold text-slate-500">Aylık</p>
-              <p className="text-xl font-black text-[#224DE2]">{formatTL(A1_COURSE.monthly)}</p>
-            </div>
-            <div className="flex-1 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-3">
-              <p className="text-xs font-bold text-emerald-800">Peşin</p>
-              <p className="text-xl font-black text-emerald-700">{formatTL(A1_COURSE.pesin)}</p>
-            </div>
+          <div className="mt-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-3">
+            <p className="text-2xl font-black text-emerald-700">{formatTL(A1_SALE_PRICE)}</p>
+            <p className="text-xs text-emerald-900">
+              Kursun tamamı · {A1_SALE_ACCESS_MONTHS} ay panel erişimi · kartına göre taksit seçenekleri
+            </p>
           </div>
 
-          <p className="mt-3 rounded-2xl bg-orange-50 p-3 text-sm leading-6 text-orange-950">
-            🎁 <b>Arkadaşını getir:</b> davet ettiğin her arkadaş için {formatTL(A1_COURSE.referralReward)} kazan; arkadaşın
-            da {formatTL(A1_COURSE.friendDiscount)} indirimle kaydolsun.
-          </p>
-
-          {enrolled ? (
-            <>
-              <p className="mt-4 rounded-2xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-800">
-                Kursa kayıtlısın 🎉 Şimdi arkadaşlarını davet et, her biri için {formatTL(A1_COURSE.referralReward)} kazan.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  onInvite?.();
-                }}
-                data-role="a1-popup-invite"
-                className="mt-3 w-full rounded-2xl bg-[#25D366] px-5 py-4 text-base font-black text-white hover:bg-[#1ebe5a]"
-              >
-                🎁 Arkadaşlarımı davet et
-              </button>
-            </>
-          ) : (
-            <>
               <button
                 type="button"
                 onClick={register}
@@ -159,10 +117,8 @@ export default function A1CampaignPopup({
                 href="/a1-canli-kurs"
                 className="mt-2 block w-full rounded-2xl border border-slate-300 px-5 py-3 text-center text-sm font-black text-slate-700 hover:bg-slate-50"
               >
-                Kursu incele
+                Örnek dersi izle
               </a>
-            </>
-          )}
           <button
             type="button"
             onClick={() => close()}

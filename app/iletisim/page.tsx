@@ -1,4 +1,7 @@
+import { pageMeta } from "@/lib/seo";
 import CorporateShell from "@/app/components/CorporateShell";
+
+export const metadata = pageMeta({ path: "/iletisim", title: "İletişim | Almanca Okulum", description: "Almanca Okulum iletişim bilgileri: WhatsApp, telefon, e-posta ve adres." });
 
 export default function IletisimPage() {
   return (

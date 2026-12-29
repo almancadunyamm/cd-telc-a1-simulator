@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPricedProduct, isFreeProduct } from "@/lib/billing/pricing";
 import { getLevelsFromProductSlug } from "@/lib/billing/levels";
-import { A1_COURSE, A1_COURSE_SLUGS, A1_PESIN_SLUG, computeA1Plan, isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
+import { A1_COURSE, A1_COURSE_SLUGS, A1_MONTHLY_SLUG, computeA1Plan, isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
 import { friendDiscountEligible } from "@/lib/a1-course/server";
 import { getServiceSupabase, isDocumentSystemConfigured } from "@/lib/documents/server";
 import {
@@ -79,8 +79,12 @@ export async function POST(req: NextRequest) {
       if (plan.complete) {
         return NextResponse.json({ status: "error", reason: "A1 kursunun ödemesi tamamlanmış görünüyor." }, { status: 400 });
       }
-      if (slug === A1_PESIN_SLUG && plan.plan === "monthly") {
-        return NextResponse.json({ status: "error", reason: "Aylık plandasın; bir sonraki ayı ödeyebilirsin." }, { status: 400 });
+      // Eski aylık / peşin ürünler yeni satışa kapalı; yalnızca aylık plandaki öğrenci kalan ayını öder.
+      if (plan.plan !== "monthly" || slug !== A1_MONTHLY_SLUG) {
+        return NextResponse.json(
+          { status: "error", reason: "Bu paket artık satışta değil. Güncel A1 canlı kursu için almancaokulum.com/a1-canli-kurs sayfasından devam et." },
+          { status: 400 }
+        );
       }
       if (await friendDiscountEligible(username)) {
         product.amountKurus = Math.max(0, product.amountKurus - A1_COURSE.friendDiscount * 100);

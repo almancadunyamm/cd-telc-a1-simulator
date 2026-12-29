@@ -106,8 +106,8 @@ export default function HomeHero() {
             className="text-[2.15rem] leading-[1.05] tracking-tight sm:text-6xl"
             style={{ fontFamily: "'Nunito', ui-rounded, system-ui, sans-serif", fontWeight: 800 }}
           >
-            Almanca öğren,
-            <span className="block text-[#224DE2]">sınavına hazırlan</span>
+            Online Almanca kursu:
+            <span className="block text-[#224DE2]">dinle, söyle, yaz</span>
           </h1>
           {/* Maskot: sistemi birkaç cümleyle anlatır */}
           <div className="mt-3 flex max-w-xl items-end gap-3 sm:mt-5">

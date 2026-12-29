@@ -1,3 +1,6 @@
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ path: "/kullanim-sartlari", title: "Kullanım Şartları | Almanca Okulum", description: "Almanca Okulum kullanım şartları." });
+
 export default function PrivacyPolicyPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-16 text-white">

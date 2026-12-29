@@ -1,13 +1,15 @@
 export const dynamic = "force-dynamic";
 import "./globals.css";
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/seo";
 import WhatsAppButton from "./components/WhatsAppButton";
 import AppSplash from "./components/AppSplash";
 import RefCapture from "./components/RefCapture";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Almanca Okulum",
-  description: "Almanca öğrenme ve TELC hazırlık platformu",
+  description: "Canlı dersler, video dersler ve seni konuşturan çalışma sistemiyle online Almanca kursu.",
   icons: {
     icon: "/images/icon.png",
     apple: "/images/apple-touch-icon.png",

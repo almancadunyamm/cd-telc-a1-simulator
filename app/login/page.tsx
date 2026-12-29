@@ -186,7 +186,7 @@ return (
     <div className="relative h-[45%] overflow-hidden">
       <img
         src="/images/login-students.png"
-        alt="TELC öğrencileri"
+        alt="Almanca Okulum öğrencileri"
         className="h-full w-full object-cover"
       />
 
@@ -197,11 +197,11 @@ return (
     <div className="flex flex-1 flex-col justify-between p-10">
       <div>
         <p className="inline-flex rounded-full bg-blue-100 px-3 py-2 text-sm font-bold text-blue-700">
-          Premium TELC Hazırlık Platformu
+          Online Almanca Kursu
         </p>
 
         <h1 className="mt-6 text-4xl font-black leading-tight text-slate-950">
-          TELC sınavına profesyonel şekilde hazırlan.
+          Derse gir, konuş, yaz, ilerle.
         </h1>
 
         <p className="mt-5 text-base leading-8 text-slate-600">
@@ -215,7 +215,7 @@ return (
       <div className="mt-8 flex items-center gap-2">
   {[
     {
-      title: "%100 TELC Uyumlu",
+      title: "Sınava uygun çalışma",
       icon: (
         <svg
           viewBox="0 0 24 24"
@@ -426,7 +426,7 @@ return (
               <span>•</span>
               <span>Canlı ders</span>
               <span>•</span>
-              <span>Dijital TELC hazırlık</span>
+              <span>Dijital Almanca çalışması</span>
             </div>
           </div>
         </section>

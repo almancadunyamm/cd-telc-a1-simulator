@@ -1,3 +1,4 @@
+import { REFERRAL_OPEN } from "@/lib/site-flags";
 import { REFUND_DAYS, FIRST_PAYOUT_MIN_STUDENTS } from "@/lib/ao-partner/config";
 // AO Partner – Tavsiye ve Kazanç Programı (DEMO).
 // Yalnızca doğrudan satış ortaklığı: kullanıcı, kendi bağlantısıyla gelen yeni öğrencinin
@@ -151,7 +152,7 @@ export function summarize(referrals: Referral[], payouts: Payout[]): Summary {
   const confirmedPaid = referrals.filter((r) => ["approved", "requested", "paid"].includes(r.status)).length;
   const withdrawable = sum(["approved"]);
   // Şart yalnızca ilk talep için: daha önce ödeme/talep yapılmışsa kilit kalıcı olarak açıktır.
-  const payoutUnlocked = confirmedPaid >= FIRST_PAYOUT_MIN_STUDENTS || payouts.some((p) => p.status !== "rejected");
+  const payoutUnlocked = !REFERRAL_OPEN || confirmedPaid >= FIRST_PAYOUT_MIN_STUDENTS || payouts.some((p) => p.status !== "rejected");
   return {
     totalReferred: referrals.length,
     paidConverted: referrals.filter((r) => r.pkg !== "baslangic" && r.status !== "cancelled").length,

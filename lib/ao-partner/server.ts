@@ -1,3 +1,4 @@
+import { REFERRAL_CLOSED_AT, REFERRAL_OPEN } from "@/lib/site-flags";
 import crypto from "crypto";
 import { getServiceSupabase } from "@/lib/documents/server";
 import { getPricedProduct } from "@/lib/billing/pricing";
@@ -78,6 +79,7 @@ export const refLinkFor = (code: string) => `${SITE_URL}/a1-canli-kurs?ref=${cod
 
 /** Yeni kayıt olan kullanıcıyı davet edene bağlar. Kayıt akışını asla bozmaz (hata yutulur). */
 export async function attachReferral(newEmail: string, rawCode: string | undefined | null, source: "register" | "google") {
+  if (!REFERRAL_OPEN) return; // program kapalı
   try {
     const code = String(rawCode || "").trim().toUpperCase();
     if (!REF_CODE_RE.test(code)) return;
@@ -137,11 +139,11 @@ export async function syncCommissions(referrerEmail: string) {
     }
     const sinceRef = (o: any) => o.username === ref.referred_email && String(o.created_at) >= String(ref.created_at).slice(0, 10);
     const first = (orders || []).find((o: any) => sinceRef(o) && orderIsValid(o));
-    if (!first) continue;
+    if (!first || (!REFERRAL_OPEN && String(first.created_at) >= REFERRAL_CLOSED_AT)) continue;
     if (A1_COURSE_SLUGS.includes(first.product_slug)) {
       // A1 canlı kurs: arkadaşın ilk kurs ödemesinden sayılır; ödül sabit 1.000 TL.
       const q = qualifyingCourseOrder((orders || []).filter(sinceRef));
-      if (!q) continue;
+      if (!q || (!REFERRAL_OPEN && String(q.created_at) >= REFERRAL_CLOSED_AT)) continue;
       const { error: insA1 } = await db.from("partner_commissions").insert({
         referrer_email: referrer,
         referred_email: ref.referred_email,
@@ -265,7 +267,7 @@ export async function requestPayout(email: string, fullNameRaw: string, ibanRaw:
   const list = (comms || []) as CommissionRow[];
   const approved = list.filter((c) => c.status === "active" && new Date(c.eligible_at).getTime() <= now);
   const confirmed = list.filter((c) => (c.status === "active" && new Date(c.eligible_at).getTime() <= now) || c.status === "requested" || c.status === "paid").length;
-  const unlocked = confirmed >= FIRST_PAYOUT_MIN_STUDENTS || (pays || []).some((p: any) => p.status !== "rejected");
+  const unlocked = !REFERRAL_OPEN || confirmed >= FIRST_PAYOUT_MIN_STUDENTS || (pays || []).some((p: any) => p.status !== "rejected");
   if (!unlocked) return { ok: false as const, reason: "Ödeme talebinde bulunabilmek için en az iki ücretli öğrenci kazandırmanız gerekmektedir." };
   const amount = approved.reduce((s, c) => s + c.commission, 0);
   if (amount <= 0) return { ok: false as const, reason: "Şu anda talep edilebilecek onaylanmış komisyon yok." };

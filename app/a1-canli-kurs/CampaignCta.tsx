@@ -2,44 +2,34 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { A1_MONTHLY_SLUG } from "@/lib/billing/a1-live-campaign";
+import { selectA1Course } from "@/lib/billing/a1-sale";
 
-// "Kayıt ol" butonu: paketi seçili hale getirir ve kayıt formuna götürür.
-// Zaten giriş yapmış öğrenci doğrudan ödeme yöntemi seçimine gider.
+// "Kayıt ol" butonu: A1 canlı kursu seçili hale getirir ve kayıt formuna götürür.
+// Zaten giriş yapmış öğrenci doğrudan ödeme adımına gider.
 export default function CampaignCta() {
   const router = useRouter();
-  const [loggedUser, setLoggedUser] = useState<string | null>(null);
+  const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
     try {
       const u = JSON.parse(localStorage.getItem("mock_logged_user") || "null");
-      if (u?.username && (u.role || "student") === "student") setLoggedUser(String(u.username).trim().toLowerCase());
+      setLoggedIn(!!u?.username && (u.role || "student") === "student");
     } catch {
       /* yok say */
     }
   }, []);
 
-  function start() {
-    localStorage.setItem("selected_product_slug", A1_MONTHLY_SLUG);
-    localStorage.setItem("selectedProductSlug", A1_MONTHLY_SLUG);
-    localStorage.setItem("pending_payment_slug", A1_MONTHLY_SLUG);
-    localStorage.setItem("product_selected_at", String(Date.now()));
-    if (loggedUser) {
-      // Ödeme planı (aylık / peşin) ödeme ekranında seçilir; sipariş kart ödemesi başlarken açılır.
-      router.push("/payment/pending");
-      return;
-    }
-    router.push("/register");
-  }
-
   return (
     <button
       type="button"
-      onClick={start}
+      onClick={() => {
+        selectA1Course();
+        router.push(loggedIn ? "/payment/pending" : "/register");
+      }}
       data-role="a1-campaign-register"
-      className="mt-5 w-full rounded-2xl bg-[#224DE2] px-5 py-4 text-base font-black text-white shadow-md hover:bg-[#1a3fc0]"
+      className="mt-4 w-full rounded-2xl bg-[#224DE2] px-5 py-4 text-base font-black text-white shadow-md hover:bg-[#1a3fc0]"
     >
-      {loggedUser ? "Ödeme planını seç →" : "Hemen kayıt ol →"}
+      Kursa kayıt ol
     </button>
   );
 }

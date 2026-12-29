@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import CorporateShell from "@/app/components/CorporateShell";
 import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE, SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 
@@ -39,6 +40,8 @@ const resources = [
       ]
     : []),
 ];
+
+export const metadata = pageMeta({ path: "/kaynaklar", title: "Ücretsiz Almanca Kaynakları: Alıştırma ve Seviye Testi | Almanca Okulum", description: "Ücretsiz Almanca kaynakları: seviye tespit sınavı, Goethe, ÖSD ve telc alıştırmaları ve ücretsiz başlangıç paketi." });
 
 export default function KaynaklarPage() {
   return (

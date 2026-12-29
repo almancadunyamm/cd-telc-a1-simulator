@@ -21,7 +21,7 @@ const USERS_KEY = "users";
 function getProductLabel(slug: string) {
   switch (slug) {
     case "live-a1":
-      return "Canlı Akademi · A1";
+      return "A1 Canlı Online Kurs (56 ders)";
     case "live-a2":
       return "Canlı Akademi · A2";
     case "live-b1":
@@ -341,7 +341,7 @@ router.push("/payment/pending");
               className="rounded-3xl border-2 border-blue-200 bg-white p-6 text-left shadow-sm hover:border-blue-400 hover:shadow-md transition">
               <div className="text-3xl mb-3">💻</div>
               <h2 className="text-xl font-black text-slate-900">Dijital Kurs</h2>
-              <p className="mt-2 text-sm text-slate-500">Kendi hızında video dersler, TELC denemeleri ve dijital hazırlık sistemi. Başlangıç ücretsiz!</p>
+              <p className="mt-2 text-sm text-slate-500">Kendi hızında video dersler, sınav denemeleri ve çalışma sistemi. Başlangıç ücretsiz!</p>
             </button>
             ) : (
             <button type="button" onClick={() => window.location.href = "/deneme-dersi"}
@@ -376,7 +376,7 @@ return (
             <div className="relative h-[45%] overflow-hidden">
               <img
                 src="/images/login-students.png"
-                alt="TELC öğrencileri"
+                alt="Almanca Okulum öğrencileri"
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
@@ -392,14 +392,14 @@ return (
               </h1>
 
               <p className="mt-5 text-base leading-8 text-slate-600">
-                Hesabını oluştur, seçtiğin pakete eriş ve TELC hazırlık sistemine
+                Hesabını oluştur, seçtiğin pakete eriş ve Almanca çalışma sistemine
                 düzenli bir başlangıç yap.
               </p>
 
               <div className="mt-8 flex items-center gap-2">
                 {[
                   {
-                    title: "%100 TELC Uyumlu",
+                    title: "Sınava uygun çalışma",
                     icon: (
                       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
@@ -478,7 +478,7 @@ return (
               </div>
 
               <p className="mt-3 text-sm leading-6 text-slate-500">
-                Hesabını oluştur; derslerine, TELC denemelerine ve öğrenci
+                Hesabını oluştur; derslerine, sınav denemelerine ve öğrenci
                 paneline erişmeye başla.
               </p>
             </div>

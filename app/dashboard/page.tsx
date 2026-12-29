@@ -4306,7 +4306,7 @@ if (!currentUser) {
           Almanca Okulum
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          TELC Hazırlık Paneli
+          Öğrenci Paneli
         </p>
       </div>
 
@@ -4336,7 +4336,7 @@ if (!currentUser) {
     <div className="space-y-6">
       <section className="rounded-3xl bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 p-6 text-white shadow-xl">
         <h1 className="text-2xl font-bold md:text-3xl">
-          TELC hazırlık panelin hazır 👋
+          Almanca panelin hazır 👋
         </h1>
 
         <p className="mt-2 text-sm opacity-90">
@@ -4344,7 +4344,7 @@ if (!currentUser) {
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {["Video Dersler", "PDF Materyaller", "TELC Denemeler"].map((item) => (
+          {["Video Dersler", "PDF Materyaller", "Sınav Denemeleri"].map((item) => (
             <div key={item} className="rounded-2xl bg-white/20 p-4 backdrop-blur">
               <p className="text-xs opacity-80">{item}</p>
               <p className="mt-2 text-2xl font-bold">🔒</p>
@@ -4619,7 +4619,7 @@ if (!currentUser) {
       Almanca Okulum
     </h2>
     <p className="mt-1 text-xs text-slate-500">
-      TELC Hazırlık Paneli
+      Öğrenci Paneli
     </p>
   </div>
   <nav className="space-y-2 text-sm font-semibold">
@@ -9172,15 +9172,10 @@ if (!isPreviousThemeCompleted) {
 {/* Duyurular aktif öğrencilere de gösterilsin (önceden sadece süresi dolanlara çıkıyordu) */}
 <AnnouncementPopup userEmail={currentUser?.username || ""} />
 {/* Gelişim %50 penceresi 17 Aralık 2026'da kampanyayla birlikte kaldırıldı; yerine A1 canlı kurs duyurusu
-    (bütün öğrencilere, her girişte; A1 kursuna kayıtlı olanlara davet mesajı). */}
-{ordersReady && (
+    (canlı kurs öğrencisi olmayanlara, oturum başına bir kez). */}
+{ordersReady && !hasA1CourseOrder && !hasAnyLiveCourseOrder && (
   <A1CampaignPopup
     userEmail={String(currentUser?.username || "").trim().toLowerCase()}
-    enrolled={hasA1CourseOrder}
-    onInvite={() => {
-      setActiveDashboardTab(AO_PARTNER_MENU_KEY);
-      window.scrollTo({ top: 0 });
-    }}
   />
 )}
 <PaytrCheckoutModal

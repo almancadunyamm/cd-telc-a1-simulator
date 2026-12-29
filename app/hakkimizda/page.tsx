@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import CorporateShell from "@/app/components/CorporateShell";
 
 const stats = [
@@ -6,6 +7,8 @@ const stats = [
   { value: "%92", label: "TELC / Goethe / ÖSD Başarısı" },
   { value: "3.500+ Saat", label: "Canlı Ders" },
 ];
+
+export const metadata = pageMeta({ path: "/hakkimizda", title: "Hakkımızda | Almanca Okulum", description: "Almanca Okulum kimdir? Canlı ders ve dijital çalışma sistemini birleştiren online Almanca kursu." });
 
 export default function HakkimizdaPage() {
   return (
@@ -40,9 +43,7 @@ export default function HakkimizdaPage() {
           </p>
 
           <p>
-            Platformumuzda dijital paketler, canlı akademi dersleri, konuşma
-            kulübü, kelime pratiği oyunları ve TELC formatına uygun deneme
-            sınavları bir arada yer alır. Her öğrencinin seviyesine ve hedefine
+            Platformumuzda dijital paketler, canlı dersler, Cümle Çalışması, kelime oyunları ve sınav düzenine uygun denemeler bir arada yer alır. Her öğrencinin seviyesine ve hedefine
             uygun bir hazırlık yolu sunmaya devam ediyoruz.
           </p>
         </div>

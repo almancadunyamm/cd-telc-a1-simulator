@@ -1,3 +1,6 @@
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ path: "/kvkk", title: "KVKK Aydınlatma Metni | Almanca Okulum", description: "Almanca Okulum KVKK aydınlatma metni." });
+
 export default function PrivacyPolicyPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-16 text-white">

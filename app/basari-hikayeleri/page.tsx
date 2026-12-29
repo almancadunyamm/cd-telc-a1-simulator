@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import CorporateShell from "@/app/components/CorporateShell";
 
 const approachPoints = [
@@ -18,6 +19,8 @@ const approachPoints = [
     desc: "Takıldığın noktalarda eğitmen desteği ve WhatsApp üzerinden hızlı iletişim imkânı bulursun.",
   },
 ];
+
+export const metadata = pageMeta({ path: "/basari-hikayeleri", title: "Çalışma Yaklaşımımız | Almanca Okulum", description: "Almanca Okulum'da nasıl çalışılır: düzenli konuşma ve yazma, ölçülen ilerleme, sınav düzeninde denemeler." });
 
 export default function BasariHikayeleriPage() {
   return (

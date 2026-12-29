@@ -31,3 +31,10 @@ export const HOMEPAGE_CLASSIC_CARDS = false;
 // admin ekranları). false (29.12.2026'dan beri): Cümle Çalışması aynı amaca hizmet ettiği için
 // kaldırıldı; öğrencilerin eski kayıtları veritabanında duruyor. Geri açmak için true yapın.
 export const SPEAKING_CLUB_VISIBLE: boolean = false;
+
+// "Davet Et, Kazan" (arkadaşını getir 1.000 TL / arkadaşa 500 TL indirim). false (29.12.2026'dan beri):
+// yeni davet, indirim ve kazanç yok; menü, pencere ve kurs sayfasındaki tanıtımlar kalktı.
+// Daha önce hak edilmiş kazançlar silinmez: /ao-partner sayfasında görünür ve çekilebilir.
+export const REFERRAL_OPEN: boolean = false;
+/** Bu andan sonraki siparişler davet kazancı oluşturmaz. */
+export const REFERRAL_CLOSED_AT = "2026-12-29T21:00:00.000Z";

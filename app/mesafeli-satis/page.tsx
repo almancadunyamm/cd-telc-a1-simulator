@@ -1,3 +1,6 @@
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ path: "/mesafeli-satis", title: "Mesafeli Satış Sözleşmesi | Almanca Okulum", description: "Almanca Okulum mesafeli satış sözleşmesi." });
+
 export default function PrivacyPolicyPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-16 text-white">

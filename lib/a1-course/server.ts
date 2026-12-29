@@ -1,4 +1,5 @@
 import { getServiceSupabase } from "@/lib/documents/server";
+import { REFERRAL_OPEN } from "@/lib/site-flags";
 import { getOrCreateCode, syncCommissions } from "@/lib/ao-partner/server";
 import {
   A1_COURSE,
@@ -75,6 +76,7 @@ export async function friendRewards(referrerEmail: string) {
 
 /** Kişinin ilk kurs ödemesinde davet indirimi alıp alamayacağı. */
 export async function friendDiscountEligible(email: string): Promise<boolean> {
+  if (!REFERRAL_OPEN) return false;
   const db = getServiceSupabase();
   const me = norm(email);
   const [{ data: ref }, { data: prior }] = await Promise.all([

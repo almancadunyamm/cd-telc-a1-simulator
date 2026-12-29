@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Davet Et, Kazan – AO Partner | Almanca Okulum",
-  description: "Almanca Okulum'u arkadaşlarınıza tavsiye edin, davetinizle alınan ilk ücretli paketin %50'sini kazanın.",
+  description: "Davet Et, Kazan kazançların.",
   robots: AO_PARTNER_PUBLIC
     ? { index: false, follow: true }
     : { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false, noimageindex: true } },

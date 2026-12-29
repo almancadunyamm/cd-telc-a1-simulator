@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Footer from "@/app/components/Footer";
 
-export const SITE_URL = "https://almancaokulum.com";
+export { SITE_URL } from "@/lib/seo";
 
 export type Crumb = { label: string; href?: string };
 

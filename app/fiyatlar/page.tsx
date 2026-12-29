@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Fiyatlar – Dijital Başlangıç ücretsiz, Gelişim ve Zirve paketleri | Almanca Okulum",
   description:
     "Almanca Okulum dijital paketleri: Başlangıç ücretsiz (kredi kartı gerekmez), Gelişim ve Zirve paketlerinin fiyatları ve içerikleri. A1, A2 ve B1 seviyeleri.",
-  alternates: { canonical: "https://almancaokulum.com/fiyatlar" },
+  alternates: { canonical: "https://www.almancaokulum.com/fiyatlar" },
 };
 
 export default function FiyatlarPage() {

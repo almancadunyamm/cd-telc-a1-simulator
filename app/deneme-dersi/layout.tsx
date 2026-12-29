@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Ücretsiz Deneme Dersi | Almanca Okulum",
+  title: "Örnek Ders ve Öğrenci Paneli | Almanca Okulum",
   description:
     "Almanca Okulum canlı kursunu ücretsiz deneyin: örnek ders, Kelime Arenası ve çalışma sayfalarıyla öğrenci panelini keşfedin.",
 };

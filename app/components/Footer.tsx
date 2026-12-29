@@ -4,67 +4,44 @@ import {
   GraduationCap,
   BarChart3,
 } from "lucide-react";
-import { LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
 
-const footerColumns = [
+const footerColumns: { title: string; links: [string, string][] }[] = [
   {
-    title: "TELC Dijital Sistem",
+    title: "Almanca kursları",
     links: [
-      "TELC Dijital Sınav",
-      "Online TELC Denemeleri",
-      "Gerçek Sınav Simülasyonu",
-      "TELC Yazma Pratiği",
-      "TELC Konuşma Hazırlığı",
-      "TELC Seviye Analizi",
-      "Sınav Performans Takibi",
+      ["Online Almanca kursu", "/online-almanca-kursu"],
+      ["A1 canlı online kurs", "/a1-canli-kurs"],
+      ["Aile birleşimi A1 kursu", "/aile-birlesimi-a1-almanca-kursu"],
+      ["Dijital kurs", "/digital-simulation"],
+      ["Fiyatlar", "/fiyatlar"],
     ],
   },
   {
-    title: "TELC Hazırlık",
+    title: "Sınav hazırlığı",
     links: [
-      "TELC A1 Hazırlık",
-      "TELC A2 Hazırlık",
-      "TELC B1 Hazırlık",
-      "TELC Schreiben",
-      "TELC Sprechen",
-      "TELC Lesen",
-      "TELC Hören",
+      ["Ücretsiz sınav alıştırmaları", "/sinav-hazirlik"],
+      ["Goethe A1 sınavına hazırlık", "/goethe-a1-sinavi-hazirlik"],
+      ["telc sınavına hazırlık", "/telc-sinavi-hazirlik"],
+      ["Seviye tespit sınavı", "/almanca-seviye-tespit-sinavi"],
     ],
   },
   {
-    title: "Almanca Öğren",
+    title: "Öğrenci",
     links: [
-      "Online Almanca Kursu",
-      "Almanca Konuşma",
-      "Almanca Kelime Oyunu",
-      "Almanca PDF Kaynakları",
-      "A1 Almanca",
-      "A2 Almanca",
-      "B1 Almanca",
-    ],
-  },
-  {
-    title: "Öğrenci Merkezi",
-    links: [
-      "Sınav Hazırlık",
-      "Dijital Kurs",
-      ...(LIVE_ACADEMY_VISIBLE ? ["Canlı Akademi"] : []),
-      "Öğrenci Paneli",
-      "Sınav Takibi",
-      "Başarı Raporları",
-      "Ders Kayıtları",
+      ["Öğrenci girişi", "/login"],
+      ["Ücretsiz kayıt", "/register"],
+      ["Belge doğrulama", "/belge-dogrula"],
+      ["Kaynaklar", "/kaynaklar"],
     ],
   },
   {
     title: "Kurumsal",
     links: [
-      "Hakkımızda",
-      "Fiyatlar",
-      "Almanca Okulum",
-      "Başarı Hikayeleri",
-      "İletişim",
-      "Destek",
-      "Kaynaklar",
+      ["Hakkımızda", "/hakkimizda"],
+      ["Almanca Okulum nedir?", "/almanca-okulum"],
+      ["Çalışma yaklaşımımız", "/basari-hikayeleri"],
+      ["İletişim", "/iletisim"],
+      ["Destek", "/destek"],
     ],
   },
 ];
@@ -101,21 +78,16 @@ export default function Footer() {
           <div className="grid gap-8 lg:grid-cols-1 lg:items-center">
             <div>
               <div className="flex items-center gap-3">
-                <img
-  src="/images/icon.png"
-  className="h-28 w-auto object-contain"
-/>
+                <img src="/images/icon.png" alt="Almanca Okulum" className="h-28 w-auto object-contain" />
               </div>
 
               <h2 className="mt-6 max-w-2xl text-2xl font-bold tracking-tight sm:text-3xl">
-                TELC, Goethe ve ÖSD sınavlarına modern dijital sistemle
-                hazırlanın.
+                Almancayı dinleyerek değil, söyleyerek ve yazarak öğren.
               </h2>
 
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
-                {LIVE_ACADEMY_VISIBLE ? "Canlı ders, dijital deneme" : "Video dersler, dijital deneme, sınav formatı alıştırmaları"}, yazma-konuşma pratiği ve performans
-                takibiyle Almanca öğrenme sürecinizi daha düzenli, ölçülebilir
-                ve güven veren bir yapıya taşıyoruz.
+                Canlı dersler, video dersler ve seni konuşturan çalışma sistemi
+                bir arada. Goethe, ÖSD ve telc sınavlarına hazırlan.
               </p>
 
               <div className="mt-5 flex flex-wrap gap-3 text-sm text-slate-300">
@@ -125,7 +97,7 @@ export default function Footer() {
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-2">
                   <GraduationCap className="h-4 w-4 text-blue-400" />
-                  TELC odaklı eğitim
+                  Sınava uygun eğitim
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-2">
                   <BarChart3 className="h-4 w-4 text-blue-400" />
@@ -143,23 +115,9 @@ export default function Footer() {
 
             <div className="flex items-center gap-3">
               <a
-                href="#"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
-                aria-label="Instagram"
-              >
-                <span className="text-sm font-bold">IG</span>
-              </a>
-
-              <a
-                href="#"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
-                aria-label="YouTube"
-              >
-                <span className="text-sm font-bold">YT</span>
-              </a>
-
-              <a
-                href="#"
+                href="https://wa.me/905013434419"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white"
                 aria-label="WhatsApp"
               >
@@ -170,7 +128,7 @@ export default function Footer() {
         </div>
 
         {/* ALT SEO VE NAVİGASYON ALANI */}
-        <div className="grid gap-8 border-b border-white/10 py-10 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-8 border-b border-white/10 py-10 sm:grid-cols-2 lg:grid-cols-4">
           {footerColumns.map((column) => (
             <div key={column.title}>
               <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-slate-300">
@@ -178,27 +136,10 @@ export default function Footer() {
               </h3>
 
               <ul className="mt-4 space-y-3">
-                {column.links.map((link) => (
-  <li key={link}>
-    <a
-      href={
-        {
-          "İletişim": "/iletisim",
-          "Hakkımızda": "/hakkimizda",
-          "Almanca Okulum": "/almanca-okulum",
-          "Başarı Hikayeleri": "/basari-hikayeleri",
-          "Destek": "/destek",
-          "Kaynaklar": "/kaynaklar",
-          "Sınav Hazırlık": "/sinav-hazirlik",
-          "Fiyatlar": "/fiyatlar",
-          "Dijital Kurs": "/digital-simulation",
-          "Canlı Akademi": "/academy-live",
-          "Öğrenci Paneli": "/login",
-        }[link] || "#"
-      }
-                      className="text-sm text-slate-400 transition hover:text-white"
-                    >
-                      {link}
+                {column.links.map(([label, href]) => (
+                  <li key={href}>
+                    <a href={href} className="text-sm text-slate-300 transition hover:text-white">
+                      {label}
                     </a>
                   </li>
                 ))}

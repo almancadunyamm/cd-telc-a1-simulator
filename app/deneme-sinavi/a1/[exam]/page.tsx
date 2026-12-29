@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `${NAMES[exam]} Hören Teil 1 – ücretsiz online deneme | Almanca Okulum`,
     description: `${NAMES[exam]} sınavının Hören Teil 1 bölümünü gerçek sınav sesiyle kayıt olmadan çöz, sonucunu anında gör.`,
-    alternates: { canonical: `https://almancaokulum.com/deneme-sinavi/a1/${exam}` },
+    alternates: { canonical: `https://www.almancaokulum.com/deneme-sinavi/a1/${exam}` },
   };
 }
 

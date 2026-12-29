@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import "@fontsource/nunito/800.css";
+import { REFERRAL_OPEN } from "@/lib/site-flags";
 import { AO_PARTNER_PUBLIC } from "@/lib/ao-partner/config";
 import {
   AO_PACKAGES,
@@ -154,6 +155,18 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
       </header>
       )}
 
+      {!REFERRAL_OPEN && (
+        <section className={embedded ? "" : "mx-auto max-w-6xl px-4 pt-6"} data-role="referral-closed">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
+            <h1 className="text-xl font-black">Davet Et, Kazan programı sona erdi</h1>
+            <p className="mt-1 text-sm leading-6">
+              Yeni davetler artık kazanç oluşturmuyor. Daha önce hak ettiğin kazançlar duruyor; aşağıdan görebilir ve
+              IBAN&apos;ına çekebilirsin.
+            </p>
+          </div>
+        </section>
+      )}
+      {REFERRAL_OPEN && (<>
       {/* Tanıtım */}
       <section className={embedded ? "rounded-2xl border border-[#E3E9F5] bg-white shadow-sm" : "border-b border-[#E3E9F5] bg-white dark:border-slate-800 dark:bg-slate-900"}>
         <div className={`grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center ${embedded ? "p-5 sm:p-7" : "mx-auto max-w-6xl px-4 py-8 sm:py-12"}`}>
@@ -200,6 +213,8 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
         </div>
       </section>
 
+      </>)}
+
       {/* Bölüm menüsü */}
       <nav
         aria-label="Bölümler"
@@ -211,7 +226,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
       >
         <div className="mx-auto max-w-6xl px-2 sm:px-4">
           <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {SECTIONS.filter((x) => member || ["genel-bakis", "hesaplayici", "sss"].includes(x.id)).map((x) => (
+            {SECTIONS.filter((x) => REFERRAL_OPEN || (member && !["hesaplayici", "davet", "sss"].includes(x.id))).filter((x) => member || ["genel-bakis", "hesaplayici", "sss"].includes(x.id)).map((x) => (
               <li key={x.id} className="shrink-0">
                 <a
                   href={`#${x.id}`}
@@ -241,7 +256,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
           <h2 id="gb-title" className="text-lg font-black">Genel Bakış</h2>
           <p className={`mt-1 ${muted}`}>
             {s.totalReferred === 0
-              ? "Henüz davetinle kaydolan kimse yok. Davet linkini paylaştığında kayıtlar ve kazancın burada görünür."
+              ? !REFERRAL_OPEN ? "Davetinle kaydolan kimse yok." : "Henüz davetinle kaydolan kimse yok. Davet linkini paylaştığında kayıtlar ve kazancın burada görünür."
               : "Davetinle gelen kişilerin ve kazancının özeti."}
           </p>
 
@@ -265,8 +280,8 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
             <Stat label="Bugüne kadar alınan ödeme" value={tl(s.paidOut)} hint={payouts.length ? `${payouts.filter((p) => p.status === "paid").length} ödeme` : "Henüz ödeme yok"} role="sum-paidout" />
           </div>
 
-          <h3 className="mt-6 text-[15px] font-bold">Davet başına kazancın</h3>
-          <div className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
+          <h3 hidden={!REFERRAL_OPEN} className="mt-6 text-[15px] font-bold">Davet başına kazancın</h3>
+          <div hidden={!REFERRAL_OPEN} className="mt-2 overflow-hidden rounded-xl border border-[#E3E9F5] dark:border-slate-800">
             <table className="w-full text-left text-[13px] sm:text-sm" data-role="package-table">
               <thead className="bg-[#F5F8FD] text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                 <tr>
@@ -291,7 +306,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
               </tbody>
             </table>
           </div>
-          <FreeUpgradeNote className="mt-3" />
+          {REFERRAL_OPEN && <FreeUpgradeNote className="mt-3" />}
           <p className={`mt-2 text-xs ${muted}`}>
             Kazanç, arkadaşının A1 Canlı Online Kurs'a ilk ödemesinden doğar; aylık ya da peşin fark etmez. Ücretsiz kayıt tek
             başına kazanç oluşturmaz; iptal veya iade edilen ödemeler de sayılmaz. 17 Aralık 2026'dan önce Gelişim/Zirve
@@ -301,12 +316,12 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
         )}
 
         {/* HESAPLAYICI */}
-        <Calculator />
+        {REFERRAL_OPEN && <Calculator />}
 
         {member && (
         <>
         {/* DAVET BAĞLANTISI */}
-        <InviteLink link={member.link} code={member.code} onCopied={() => flash("Bağlantı kopyalandı")} />
+        {REFERRAL_OPEN && <InviteLink link={member.link} code={member.code} onCopied={() => flash("Bağlantı kopyalandı")} />}
 
         {/* KAZANDIRDIĞIM ÖĞRENCİLER */}
         <section id="ogrenciler" className={`${card} scroll-mt-16`} aria-labelledby="og-title">
@@ -408,7 +423,7 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
                 const firstDone = payouts.length > 0;
                 return (
                   <>
-                    {!firstDone && (
+                    {REFERRAL_OPEN && !firstDone && (
                       <div className="mt-3">
                         <div className="flex items-center justify-between text-sm">
                           <span className="font-semibold" data-role="progress-text">
@@ -493,10 +508,10 @@ export default function PartnerView({ member, authSlot, showGateLogout, onPayout
         )}
 
         {/* SSS */}
-        <Faq />
+        {REFERRAL_OPEN && <Faq />}
 
         {/* Koşullar */}
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-sm leading-relaxed text-slate-700 sm:p-5 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-slate-300" data-role="terms">
+        <section hidden={!REFERRAL_OPEN} className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-sm leading-relaxed text-slate-700 sm:p-5 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-slate-300" data-role="terms">
           <p className="font-bold text-[#121D34] dark:text-white">Kampanya koşulları</p>
           <p className="mt-1">{TERMS}</p>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">

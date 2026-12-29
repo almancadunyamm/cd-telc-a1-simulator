@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo";
 import CorporateShell from "@/app/components/CorporateShell";
 import { LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
 
@@ -36,6 +37,8 @@ const features = [
     desc: "Ders, ödev ve sınav performansını tek panelden takip et, gelişimini rozetlerle gör.",
   },
 ];
+
+export const metadata = pageMeta({ path: "/almanca-okulum", title: "Almanca Okulum Nedir? Sistem Nasıl Çalışır?", description: "Almanca Okulum'daki video dersler, Cümle Çalışması, Kelime Arenası, sınav denemeleri ve ilerleme takibi." });
 
 export default function AlmancaOkulumPage() {
   return (

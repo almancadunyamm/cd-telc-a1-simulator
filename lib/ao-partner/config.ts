@@ -1,3 +1,5 @@
+import { REFERRAL_OPEN } from "@/lib/site-flags";
+
 // "Davet Et, Kazan" (AO Partner) – ortak ayarlar (istemci ve sunucu).
 // Kararlar (7 Aralık 2026): yalnızca Gelişim ve Zirve %50, iade süresi 7 gün, davet çerezi 30 gün.
 
@@ -6,7 +8,7 @@
 export const AO_PARTNER_PUBLIC = true;
 
 /** Öğrenci panelindeki "Davet Et, Kazan" menüsü ve sekmesi (17 Aralık 2026: yeni A1 davet sistemiyle yeniden açık). */
-export const AO_PARTNER_MENU = true;
+export const AO_PARTNER_MENU: boolean = REFERRAL_OPEN; // kapanış: lib/site-flags.ts
 
 /** Öğrenci paneli menüsündeki öğenin anahtarı (sekme değil, /ao-partner sayfasını açar). */
 export const AO_PARTNER_MENU_KEY = "aopartner";

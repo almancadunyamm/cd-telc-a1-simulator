@@ -3,6 +3,8 @@
 // Herkese açık ana sayfa (2 Aralık 2026 tasarımı): kırık beyaz zemin, lacivert metin, marka mavisi.
 import Footer from "../Footer";
 import HomeHero from "./HomeHero";
+import SampleLesson from "@/components/marketing/SampleLesson";
+import SystemProof from "@/components/marketing/SystemProof";
 import FinoBand from "./FinoBand";
 import { MASKOT } from "@/lib/maskot";
 import { registerHref } from "./samples";
@@ -39,8 +41,8 @@ const FEATURES = [
     ),
   },
   {
-    title: "Konuşma pratiği",
-    desc: "Konuşma görevleri ve sesli alıştırmalarla konuşmaya alış.",
+    title: "Cümle Çalışması",
+    desc: "Cümleyi sesli söyle, sonra yaz; öğrenince ilerle.",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M4 5h16v10H9l-5 4V5Z" strokeLinejoin="round" />
@@ -117,16 +119,40 @@ export default function HomePage() {
               <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
               Canlı online kurs
             </span>
-            <span className="mt-1.5 block text-lg font-black leading-tight sm:text-xl">Sıfırdan Almanca A1 Kursu</span>
-            <span className="mt-0.5 block text-sm text-white/85">2 ayda A1 · toplam 56 ders · aylık 2.000 TL · arkadaşını getir, 1.000 TL kazan</span>
+            <span className="mt-1.5 block text-lg font-black leading-tight sm:text-xl">Rifat Hoca ile sıfırdan A1 kursu</span>
+            <span className="mt-0.5 block text-sm text-white/90">Ocak&apos;ın ilk haftası başlıyor · 56 ders · örnek dersi hemen izle</span>
           </span>
           <span className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-5 py-3 text-[15px] font-black text-[#224DE2] group-hover:bg-orange-50">
-            A1 canlı kursuna kayıt ol →
+            Kursu incele →
           </span>
         </a>
       </section>
 
       <HomeHero />
+
+      <SystemProof />
+
+      <section aria-labelledby="ders-baslik" className="mx-auto max-w-6xl px-4 pb-12">
+        <div className="grid gap-5 rounded-3xl border border-[#DCE4F5] bg-white p-4 sm:p-7 lg:grid-cols-2 lg:items-center lg:gap-10">
+          <div>
+            <h2 id="ders-baslik" className="text-2xl font-black sm:text-3xl">
+              Karar vermeden önce dersi izle
+            </h2>
+            <p className="mt-2 text-base leading-7 text-slate-600">
+              Rifat Hoca&apos;nın A1 kursundaki ilk dersi. Anlatımı beğenirsen ücretsiz hesap açıp aynı konuyu sistemde çalışabilirsin.
+            </p>
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+              <a href="/a1-canli-kurs" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#224DE2] px-5 font-black text-white hover:bg-[#1B3FBD]">
+                A1 canlı kursu incele
+              </a>
+              <a href={registerHref("A1")} className="inline-flex min-h-12 items-center justify-center rounded-2xl border-2 border-[#C9D6F3] px-5 font-black text-[#224DE2] hover:border-[#224DE2]">
+                Ücretsiz hesap aç
+              </a>
+            </div>
+          </div>
+          <SampleLesson />
+        </div>
+      </section>
 
       <FinoBand />
 
