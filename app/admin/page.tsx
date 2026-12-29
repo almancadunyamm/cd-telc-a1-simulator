@@ -15,6 +15,7 @@ type Overview = {
   sales7d: number | null;
   trialNew: number | null;
   examRequests: number | null;
+  reviews: number | null;
 };
 
 type OnlinePerson = { username: string; name: string | null; lastSeen: string; className: string | null; live: boolean };
@@ -193,7 +194,7 @@ export default function AdminHomePage() {
         }
       };
       const head = { count: "exact" as const, head: true };
-      const [students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests] = await Promise.all([
+      const [students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests, reviews] = await Promise.all([
         count(supabase.from("users").select("id", head).eq("role", "student")),
         count(supabase.from("users").select("id", head).eq("role", "student").gte("created_at", weekIso)),
         count(supabase.from("orders").select("id", head).eq("status", "paid_waiting_activation")),
@@ -202,8 +203,9 @@ export default function AdminHomePage() {
         count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", weekIso)),
         adminPost("/api/admin/content", { action: "leads-new-count" }).then((r) => (r.status === "success" ? Number(r.count) : null)),
         SPEAKING_CLUB_VISIBLE ? count(supabase.from("speaking_sinav_talepleri").select("id", head).eq("durum", "bekliyor")) : 0,
+        adminPost("/api/admin/yorumlar", { action: "pending-count" }).then((r) => (r.status === "success" ? Number(r.count) : null)),
       ]);
-      if (!cancelled) setOverview({ students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests });
+      if (!cancelled) setOverview({ students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests, reviews });
     }
     loadOverview();
     const t = setInterval(loadOverview, 60000);
@@ -224,6 +226,7 @@ export default function AdminHomePage() {
     ? [
         { count: overview.paidWaiting, label: "ödemesi alınmış, aktivasyon bekleyen sipariş", href: "/admin/activate-orders", tone: "emerald" },
         { count: overview.trialNew, label: "yeni deneme dersi başvurusu", href: "/admin/deneme-basvurulari", tone: "orange" },
+        { count: overview.reviews, label: "onay bekleyen öğrenci yorumu", href: "/admin/yorumlar", tone: "blue" },
         { count: overview.examRequests, label: "bekleyen konuşma sınavı talebi", href: "/admin/sinav-talepleri", tone: "blue" },
       ].filter((t) => (t.count || 0) > 0)
     : [];

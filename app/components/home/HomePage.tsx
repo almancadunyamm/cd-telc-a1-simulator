@@ -4,6 +4,7 @@
 import Footer from "../Footer";
 import HomeHero from "./HomeHero";
 import SampleLesson from "@/components/marketing/SampleLesson";
+import { ReviewTeaser } from "@/components/reviews/ReviewList";
 import SystemProof from "@/components/marketing/SystemProof";
 import FinoBand from "./FinoBand";
 import { MASKOT } from "@/lib/maskot";
@@ -153,6 +154,8 @@ export default function HomePage() {
           <SampleLesson />
         </div>
       </section>
+
+      <ReviewTeaser />
 
       <FinoBand />
 

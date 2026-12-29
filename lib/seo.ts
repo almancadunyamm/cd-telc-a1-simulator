@@ -31,6 +31,7 @@ export const ORGANIZATION_LD = {
   name: "Almanca Okulum",
   url: SITE_URL,
   logo: `${SITE_URL}/images/app-icon-512.png`,
+  sameAs: ["https://www.instagram.com/almancaokulum/", "https://www.youtube.com/@almancaokulum"],
   email: "almancaokulum.info@gmail.com",
   telephone: "+90 542 695 44 19",
   address: {

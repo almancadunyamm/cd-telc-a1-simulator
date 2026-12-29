@@ -4,6 +4,7 @@ import A1SeatCounter from "@/components/a1-campaign/A1SeatCounter";
 import Faq from "@/components/marketing/Faq";
 import JsonLd from "@/components/marketing/JsonLd";
 import SampleLesson from "@/components/marketing/SampleLesson";
+import { ReviewTeaser } from "@/components/reviews/ReviewList";
 import SystemProof from "@/components/marketing/SystemProof";
 import { A1_COURSE, formatTL, whatsappLink } from "@/lib/billing/a1-live-campaign";
 import { A1_SALE_ACCESS_MONTHS, A1_SALE_PRICE } from "@/lib/billing/a1-sale";
@@ -171,6 +172,8 @@ export default function A1CanliKursPage() {
           </a>
         </aside>
       </section>
+
+      <ReviewTeaser className="!max-w-5xl" />
 
       <Faq items={FAQ} />
 

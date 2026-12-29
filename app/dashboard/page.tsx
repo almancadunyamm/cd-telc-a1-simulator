@@ -5923,6 +5923,18 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
       </div>
     </section>
 
+    <a
+      href="/yorumlar"
+      data-role="write-review"
+      className="mb-6 flex items-center justify-between gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-slate-900 hover:bg-amber-100"
+    >
+      <span>
+        <b className="block">Almanca Okulum&apos;u nasıl buluyorsun?</b>
+        <span className="text-sm text-slate-600">Yıldız ver, deneyimini yaz.</span>
+      </span>
+      <span className="shrink-0 text-sm font-black text-blue-700">⭐ Yorum yaz</span>
+    </a>
+
     {/* Mobil: ana sayfanın en altında çıkış (masaüstünde sol menüde var) */}
     <div className="mb-6 lg:hidden">
       <button

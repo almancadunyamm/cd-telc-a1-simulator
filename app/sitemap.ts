@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/aile-birlesimi-a1-almanca-kursu", priority: 0.9 },
     { path: "/goethe-a1-sinavi-hazirlik", priority: 0.9 },
     { path: "/telc-sinavi-hazirlik", priority: 0.9 },
+    { path: "/yorumlar", priority: 0.6 },
     { path: "/kaynaklar", priority: 0.5 },
     { path: "/almanca-okulum", priority: 0.5 },
     { path: "/hakkimizda", priority: 0.4 },

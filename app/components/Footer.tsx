@@ -41,6 +41,7 @@ const footerColumns: { title: string; links: [string, string][] }[] = [
       ["Almanca Okulum nedir?", "/almanca-okulum"],
       ["Çalışma yaklaşımımız", "/basari-hikayeleri"],
       ["İletişim", "/iletisim"],
+      ["Öğrenci yorumları", "/yorumlar"],
       ["Destek", "/destek"],
     ],
   },
@@ -114,6 +115,12 @@ export default function Footer() {
             </p>
 
             <div className="flex items-center gap-3">
+              <a href="https://www.instagram.com/almancaokulum/" target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="Instagram">
+                <span className="text-sm font-bold">IG</span>
+              </a>
+              <a href="https://www.youtube.com/@almancaokulum" target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="YouTube">
+                <span className="text-sm font-bold">YT</span>
+              </a>
               <a
                 href="https://wa.me/905013434419"
                 target="_blank"

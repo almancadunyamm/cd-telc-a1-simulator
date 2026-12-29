@@ -40,6 +40,7 @@ export const ADMIN_MENU: AdminMenuGroup[] = [
   {
     label: "İçerik",
     items: [
+      { title: "Öğrenci Yorumları", href: "/admin/yorumlar", icon: "⭐", description: "Yorumları onayla veya reddet.", tag: "Yeni" },
       { title: "Duyurular", href: "/admin/announcements", icon: "📢", description: "Öğrenci paneli duyuruları." },
       { title: "SSS Yönetimi", href: "/admin/faqs", icon: "❓", description: "Sıkça sorulan sorular." },
       { title: "Footer SEO", href: "/admin/footer", icon: "🧠", description: "Alt bilgi ve SEO metinleri." },
