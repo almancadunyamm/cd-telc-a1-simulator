@@ -4,6 +4,7 @@ import A1SeatCounter from "@/components/a1-campaign/A1SeatCounter";
 import Faq from "@/components/marketing/Faq";
 import JsonLd from "@/components/marketing/JsonLd";
 import SampleLesson from "@/components/marketing/SampleLesson";
+import YoutubeComments from "@/components/reviews/YoutubeComments";
 import { ReviewTeaser } from "@/components/reviews/ReviewList";
 import SystemProof from "@/components/marketing/SystemProof";
 import { A1_COURSE, formatTL, whatsappLink } from "@/lib/billing/a1-live-campaign";
@@ -27,7 +28,7 @@ const INCLUDED = [
 const FAQ: QA[] = [
   {
     q: "Hiç Almanca bilmiyorum, katılabilir miyim?",
-    a: "Evet. Kurs alfabe ve telaffuzdan başlar, A1'in sonuna kadar adım adım ilerler. Sayfadaki örnek ders, kursun ilk dersidir; düzeyini oradan görebilirsin.",
+    a: "Evet. Kurs alfabe ve telaffuzdan başlar, A1'in sonuna kadar adım adım ilerler. Sayfadaki örnek ders A1'in ilk konusudur; düzeyini oradan görebilirsin.",
   },
   {
     q: "Derse katılamazsam ne olur?",
@@ -173,6 +174,7 @@ export default function A1CanliKursPage() {
         </aside>
       </section>
 
+      <YoutubeComments className="!max-w-5xl" />
       <ReviewTeaser className="!max-w-5xl" />
 
       <Faq items={FAQ} />

@@ -1,6 +1,7 @@
 import Footer from "@/app/components/Footer";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import ReviewList from "@/components/reviews/ReviewList";
+import YoutubeComments from "@/components/reviews/YoutubeComments";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -36,6 +37,7 @@ export default function YorumlarPage() {
           </div>
         </div>
       </div>
+      <YoutubeComments className="!max-w-5xl" />
       <Footer />
     </main>
   );

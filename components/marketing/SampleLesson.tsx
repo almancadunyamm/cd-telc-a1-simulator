@@ -26,7 +26,7 @@ export default function SampleLesson({ className = "" }: { className?: string })
                 ▶
               </span>
               <span className="text-xl font-black sm:text-2xl">Örnek dersi izle</span>
-              <span className="text-sm font-bold text-white/85">{teacher} · A1 kursunun ilk dersi</span>
+              <span className="text-sm font-bold text-white/85">{teacher} · A1&apos;in ilk konusu</span>
             </span>
           </button>
         )}

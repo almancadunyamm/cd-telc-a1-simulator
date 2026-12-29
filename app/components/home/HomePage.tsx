@@ -4,6 +4,7 @@
 import Footer from "../Footer";
 import HomeHero from "./HomeHero";
 import SampleLesson from "@/components/marketing/SampleLesson";
+import YoutubeComments from "@/components/reviews/YoutubeComments";
 import { ReviewTeaser } from "@/components/reviews/ReviewList";
 import SystemProof from "@/components/marketing/SystemProof";
 import FinoBand from "./FinoBand";
@@ -140,7 +141,7 @@ export default function HomePage() {
               Karar vermeden önce dersi izle
             </h2>
             <p className="mt-2 text-base leading-7 text-slate-600">
-              Rifat Hoca&apos;nın A1 kursundaki ilk dersi. Anlatımı beğenirsen ücretsiz hesap açıp aynı konuyu sistemde çalışabilirsin.
+              Rifat Hoca A1&apos;in ilk konusunu anlatıyor. Anlatımı beğenirsen ücretsiz hesap açıp aynı konuyu sistemde çalışabilirsin.
             </p>
             <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
               <a href="/a1-canli-kurs" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#224DE2] px-5 font-black text-white hover:bg-[#1B3FBD]">
@@ -155,6 +156,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <YoutubeComments />
       <ReviewTeaser />
 
       <FinoBand />
