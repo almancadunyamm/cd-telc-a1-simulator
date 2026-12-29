@@ -6,7 +6,7 @@ const STEPS = [
   ["🔓", "Geçince ilerle", "Cümlelerin en az %80'ini bilmeden sıradaki durak açılmaz. İlerlemeni yüzde olarak görürsün."],
 ] as const;
 
-export default function SystemProof({ title = "Dinleyip geçemezsin, söylemen gerekir" }: { title?: string }) {
+export default function SystemProof({ title = "Dinleyip geçmek yok, konuşmayı öğretiyoruz" }: { title?: string }) {
   return (
     <section aria-labelledby="sistem-baslik" className="mx-auto max-w-5xl px-4 pb-10">
       <div className="grid gap-5 lg:grid-cols-2 lg:items-center">
