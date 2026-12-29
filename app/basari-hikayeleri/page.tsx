@@ -7,7 +7,7 @@ const approachPoints = [
   },
   {
     title: "Düzenli konuşma pratiği",
-    desc: "Konuşma kulübü ve canlı derslerle sınavın en çok zorlandığın bölümü olan konuşmaya düzenli pratik yaparsın.",
+    desc: "Cümle Çalışması ve sesli alıştırmalarla sınavın en çok zorlandığın bölümü olan konuşmaya düzenli pratik yaparsın.",
   },
   {
     title: "Ölçülebilir ilerleme",

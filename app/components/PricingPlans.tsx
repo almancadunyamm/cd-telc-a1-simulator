@@ -1,5 +1,7 @@
 "use client";
 
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
+
 // Dijital paket kartları (Başlangıç ücretsiz, Gelişim, Zirve). /digital-simulation ve /fiyatlar kullanır.
 import { useEffect, useState } from "react";
 import { getPricedProduct } from "@/lib/billing/pricing";
@@ -228,6 +230,7 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
       </p>
     )}
 
+    {SPEAKING_CLUB_VISIBLE && (
     <div className="mt-12 text-center">
       <p className="text-sm text-slate-500">Sadece konuşma pratiği yapmak mı istiyorsun?</p>
       <a
@@ -237,6 +240,7 @@ export default function PricingPlans({ showPaid }: { showPaid: boolean }) {
         Sadece Konuşma Kulübü
       </a>
     </div>
+    )}
   </div>
 </section>
   );

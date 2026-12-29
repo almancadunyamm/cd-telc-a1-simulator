@@ -1,5 +1,6 @@
 "use client";
 
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabase";
@@ -35,7 +36,7 @@ const TABS: { key: TabKey; label: string; icon: string; access: Access }[] = [
   { key: "materials", label: "Çalışma Sayfaları", icon: "📄", access: "partial" },
   { key: "vocabulary", label: "Ustalık", icon: "📚", access: "locked" },
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮", access: "partial" },
-  { key: "speaking", label: "Konuşma Klübü", icon: "🎙️", access: "locked" },
+  ...(SPEAKING_CLUB_VISIBLE ? [{ key: "speaking" as const, label: "Konuşma Klübü", icon: "🎙️", access: "locked" as const }] : []),
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯", access: "locked" },
   { key: "exams", label: "Deneme Sınavları", icon: "📝", access: "locked" },
   { key: "progress", label: "İlerleme", icon: "📊", access: "locked" },
@@ -649,7 +650,7 @@ function HomeTab({
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { icon: "📚", title: "Ustalık Testleri", tab: "vocabulary" as TabKey },
-            { icon: "🎙️", title: "Konuşma Kulübü", tab: "speaking" as TabKey },
+            ...(SPEAKING_CLUB_VISIBLE ? [{ icon: "🎙️", title: "Konuşma Kulübü", tab: "speaking" as TabKey }] : []),
             { icon: "📝", title: "TELC Denemeleri", tab: "exams" as TabKey },
             { icon: "📊", title: "İlerleme Takibi", tab: "progress" as TabKey },
           ].map((item) => (
@@ -682,7 +683,7 @@ function SignupCard() {
         {[
           "✓ Canlı Zoom dersleri",
           "✓ Tüm ders kayıtları ve PDF'ler",
-          "✓ Konuşma Kulübü üyeliği",
+          "✓ Cümle Çalışması ile konuşma pratiği",
           "✓ Öğretmen takibi ve ödev sistemi",
         ].map((item) => (
           <p key={item} className="rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold">

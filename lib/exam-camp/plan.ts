@@ -2,7 +2,7 @@
 // Öğrenci seviye + sınav + gün sayısı (20/30/40/50) seçer; plan "kapılara" bölünür.
 // Her kapı: o günün görevleri + 10 soruluk kapı sınavı (7 doğru = geçti).
 // İçerik elle yazılmaz: mevcut modüllerden (Dersler, Fino, Cümle + konu anlatımı PDF, Kelime Arenası,
-// Ustalık, Sınav Hazırlık, Konuşma Kulübü, Deneme Sınavları) üretilir. Şu an A2 hazır.
+// Ustalık, Sınav Hazırlık, Deneme Sınavları) üretilir. Şu an A2 hazır.
 
 import { FINO_UNITS } from "@/lib/fino/units";
 import type { FinoExercise, FinoUnit } from "@/lib/fino/types";
@@ -252,12 +252,12 @@ const A1_EXAM_STEPS: { title: string; tasks: CampTask[] }[] = [
   { title: "Sprechen 3: rica et, teklif et", tasks: [] },
 ];
 function a1StepTasks(i: number, title: string, base: CampTask[]): CampTask[] {
-  const sp = (detail: string): CampTask => ({ id: `a1-speak-${i}`, icon: "🎙️", title: "Konuşma Kulübü: bir görev", detail, minutes: 15, target: { tab: "speaking" } });
+  const sp = (station: string, detail: string): CampTask => ({ id: `a1-speak-${i}`, icon: "🎙️", title: "Sesli konuşma alıştırması", detail, minutes: 15, target: { tab: "cumle", station } });
   if (title.startsWith("Schreiben: form")) return [...base, ...cumleTask("A1", "a1-cumle-t2-s1", "✍️", "Cümle Çalışması", "Form bilgilerini tam cümleyle söyle.")];
-  if (title.startsWith("Sprechen 1")) return [...cumleTask("A1", "a1-cumle-t1-s1", "✍️", "Cümle Çalışması", "Adın, yaşın, ülken, dillerin, mesleğin: sınavdaki gibi kendini tanıt."), sp("Kendini 6–8 cümleyle tanıt: Name, Alter, Land, Wohnort, Sprachen, Beruf, Hobby.")];
+  if (title.startsWith("Sprechen 1")) return [...cumleTask("A1", "a1-cumle-t1-s1", "✍️", "Cümle Çalışması", "Adın, yaşın, ülken, dillerin, mesleğin: sınavdaki gibi kendini tanıt."), sp("a1-cumle-t1-s1", "Kendini 6–8 cümleyle tanıt: Name, Alter, Land, Wohnort, Sprachen, Beruf, Hobby.")];
   if (title.startsWith("Schreiben: kısa")) return [...cumleTask("A1", "a1-cumle-t10-s3", "✍️", "Cümle Çalışması", "Randevu iptali, haber verme: kısa mesaj kalıplarını söyle."), { id: `a1-fino-12b-${i}`, icon: "🦊", title: "Fino ile Öğren: Ünite 12 (Mektup başı, sonu ve cümleleri)", detail: "Liebe … / Viele Grüße kalıplarıyla kısa bir mesaj yaz ve sesli oku.", minutes: 15, target: { tab: "fino", unit: 12 } }];
-  if (title.startsWith("Sprechen 2")) return [...cumleTask("A1", "a1-cumle-t2-s2", "✍️", "Cümle Çalışması", "W-soruları ve evet/hayır soruları kur; cevapla."), sp("Bir kelime kartı seç (ör. Wohnung, Geburtstag) ve onunla bir soru sor, cevabını söyle.")];
-  if (title.startsWith("Sprechen 3")) return [...cumleTask("A1", "a1-cumle-t6-s3", "✍️", "Cümle Çalışması", "Kibarca rica et ve teklif et: Können Sie …? Ich möchte …"), sp("Bir resim düşün (ör. pencere, kahve) ve ondan bir rica cümlesi kur: Machen Sie bitte das Fenster auf!")];
+  if (title.startsWith("Sprechen 2")) return [...cumleTask("A1", "a1-cumle-t2-s2", "✍️", "Cümle Çalışması", "W-soruları ve evet/hayır soruları kur; cevapla."), sp("a1-cumle-t2-s2", "Bir kelime kartı seç (ör. Wohnung, Geburtstag) ve onunla bir soru sor, cevabını söyle.")];
+  if (title.startsWith("Sprechen 3")) return [...cumleTask("A1", "a1-cumle-t6-s3", "✍️", "Cümle Çalışması", "Kibarca rica et ve teklif et: Können Sie …? Ich möchte …"), sp("a1-cumle-t6-s3", "Bir resim düşün (ör. pencere, kahve) ve ondan bir rica cümlesi kur: Machen Sie bitte das Fenster auf!")];
   return base;
 }
 
@@ -289,7 +289,7 @@ function examPracticeDoors(level: CampLevel, exam: CampExam, n: number, startDay
       { id: "schreiben", icon: "✉️", title: "Schreiben: kısa mesaj / e-posta", detail: "Cümle Çalışması Tema 12'deki yazma durağını yap; sonra kendi kısa e-postanı yaz.", minutes: 15, target: { tab: "cumle", station: writeSt } },
     ],
     [
-      { id: "sprechen", icon: "🎙️", title: "Sprechen: Konuşma Kulübü", detail: "Bir görev seç; partnerinle ya da kendi kendine yüksek sesle konuş (kendini tanıt, soru sor, plan yap).", minutes: 20, target: { tab: "speaking" } },
+      { id: "sprechen", icon: "🎙️", title: "Sprechen: sesli konuşma", detail: "Cümle Çalışması'ndan bir durak seç; cümleleri yüksek sesle söyle (kendini tanıt, soru sor, plan yap).", minutes: 20, target: { tab: "cumle", station: `${lv}-cumle-t1-s1` } },
     ],
   ];
   const doors: CampDoor[] = [];
@@ -368,10 +368,10 @@ function finalDoors(level: CampLevel, n: number, startDay: number): CampDoor[] {
           {
             id: `review-speak-${i}`,
             icon: "🎙️",
-            title: "Konuşma Kulübü: bir görev",
-            detail: "Sınavın konuşma bölümü için bir görevi yüksek sesle baştan sona yap.",
+            title: "Sesli konuşma alıştırması",
+            detail: "Sınavın konuşma bölümü için bir cümle durağını yüksek sesle baştan sona yap.",
             minutes: 15,
-            target: { tab: "speaking" },
+            target: { tab: "cumle", station: `${level.toLowerCase()}-cumle-t1-s1` },
           },
         ],
       });

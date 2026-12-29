@@ -30,7 +30,7 @@ function buildSteps(name: string, variant: FinoTourVariant): Step[] {
     {
       icon: "🏠",
       title: "Ana Sayfa: günlük görevler",
-      text: "Her gün seni üç küçük görev bekliyor: Ustalık, Kelime Arenası ve Konuşma. Görevleri bitirdikçe günlük serin büyür.",
+      text: "Her gün seni üç küçük görev bekliyor: ders izleme, Ustalık ve Kelime Arenası. Görevleri bitirdikçe günlük serin büyür.",
       tab: "home",
       tabLabel: "Ana Sayfa",
     },
@@ -56,14 +56,11 @@ function buildSteps(name: string, variant: FinoTourVariant): Step[] {
       tabLabel: "Ustalık",
     },
     {
-      icon: "🎙️",
-      title: "Konuşma Kulübü",
-      text:
-        variant === "live"
-          ? "Öğrendiğin kalıplarla bir partnerle konuşma pratiği yap. Canlı kurs öğrencisi olarak kulübe otomatik üyesin."
-          : "Öğrendiğin kalıplarla bir partnerle konuşma pratiği yapabilirsin. Kulübe katılınca temalar sırayla açılır.",
-      tab: "speaking",
-      tabLabel: "Konuşma Kulübü",
+      icon: "✍️",
+      title: "Cümle Çalışması",
+      text: "Öğrendiğin kelimelerle adım adım cümle kur ve sesli söyle. Konuşmaya en kolay böyle alışırsın.",
+      tab: "cumle",
+      tabLabel: "Cümle Çalışması",
     },
     {
       icon: "🎯",

@@ -1,5 +1,7 @@
 "use client";
 
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
+
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -109,7 +111,7 @@ export default function LiveAcademyPage() {
                   "20 ders öğretmen rehberliğinde sınav hazırlığı",
                   "Tüm ders kayıtlarına erişim",
                   "Dijital öğrenci paneli (Çalışma sayfaları, ustalık testleri, kelime oyunu)",
-                  "Konuşma klübü ve konuşma pratiği",
+                  "Cümle Çalışması ile konuşma pratiği",
                   "Ödev takibi ve öğretmen geri bildirimi",
                   "Orjinal sınavla birebir aynı dijital denemeler",
                 ],
@@ -241,6 +243,7 @@ export default function LiveAcademyPage() {
             ))}
           </div>
 
+          {SPEAKING_CLUB_VISIBLE && (
           <div className="mt-12 text-center">
             <p className="text-sm text-slate-500">Sadece konuşma pratiği yapmak mı istiyorsun?</p>
             <a
@@ -250,6 +253,7 @@ export default function LiveAcademyPage() {
               Sadece Konuşma Kulübü
             </a>
           </div>
+          )}
         </div>
       </section>
 
@@ -272,8 +276,7 @@ export default function LiveAcademyPage() {
               ["Dersler hangi gün ve saatlerde oluyor?", "Akşam grupları Pazartesi, Çarşamba ve Cuma günleri 20:00 - 22:00 arasında yapılır. Sabah grupları hafta içi her gün 14:00 - 16:00 arasında yapılır."],
               ["Dersler canlı mı?", "Evet. Dersler Zoom üzerinden canlı yapılır ve kayıtları daha sonra öğrenci paneline yüklenir."],
               ["Ders kaydını izleyebilir miyim?", "Evet. Canlı kurs öğrencileri ders kayıtlarına panelden erişebilir."],
-              ["Konuşma kulübü var mı?", "Evet. Eğitim başladıktan 10 gün sonra sistem size konuşma partneri tanımlar. Öğretmen eşliğinde konuşma kulüplerine katılırsınız."],
-              ["Dijital öğrenci paneli ne içeriyor?", "Panel üzerinden ders kayıtlarına, PDF materyallerine, ustalık testlerine, kelime oyununa ve konuşma kulübü görevlerine erişebilirsiniz."],
+              ["Dijital öğrenci paneli ne içeriyor?", "Panel üzerinden ders kayıtlarına, PDF materyallerine, ustalık testlerine, kelime oyununa ve cümle çalışmasına erişebilirsiniz."],
               ["Sınav hazırlık dersleri nedir?", "Öğretmen rehberliğinde yapılan GOETHE ve TELC sınavlarını geçmeye yönelik sınav çalışma dersleridir. İlgili kur bittiğinde öğretmen rehberliğinde +20 ders sınav hazırlık dersi tanımlanır."],
               ["Başlangıç dijital paket dahil mi?", "Evet. Canlı kurs öğrencilerine Başlangıç dijital paket hediye edilir."],
               ["Sertifika veriyor musunuz?", "Evet. Kursu başarıyla bitiren her öğrencimize QR kodlu doğrulanabilir sertifika veriyoruz."],

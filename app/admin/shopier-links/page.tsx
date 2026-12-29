@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 import {
   getShopierLinks,
   saveShopierLinks,
@@ -99,7 +100,7 @@ if (!allowed) {
         </p>
 
         <div className="mt-8 grid gap-4">
-          {products.map((product) => (
+          {products.filter((p) => SPEAKING_CLUB_VISIBLE || !p.slug.startsWith("konusma-")).map((product) => (
             <div
               key={product.slug}
               className="rounded-2xl border border-white/10 bg-white/5 p-5"

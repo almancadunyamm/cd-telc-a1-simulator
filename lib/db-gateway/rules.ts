@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 
 // Tarayıcıdan gelen veritabanı isteklerinde kim neyi görebilir / değiştirebilir?
 // Buradaki filtreler istemcinin kendi filtrelerine VE ile eklenir; istemci onları kaldıramaz.
@@ -172,6 +173,14 @@ export const MEMBER_RULES: Record<string, TableRule> = {
     },
   },
 };
+
+// Konuşma Kulübü kapalıyken tablolarına tarayıcıdan hiç erişilmez (kayıtlar durur).
+if (!SPEAKING_CLUB_VISIBLE) {
+  for (const table of Object.keys(MEMBER_RULES)) if (table.startsWith("speaking_")) delete MEMBER_RULES[table];
+  for (const set of [ADMIN_READ, ADMIN_WRITE]) {
+    for (const table of [...set]) if (table.startsWith("speaking_") || table.startsWith("v_partner_")) set.delete(table);
+  }
+}
 
 // Üye olmayan ziyaretçi: deneme sınıfı ve seviye tespit sınavı kaydı
 export const VISITOR_RULES: Record<string, TableRule> = {

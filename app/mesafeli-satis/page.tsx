@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
     <li>Canlı Zoom dersleri</li>
     <li>Dijital video eğitimleri</li>
     <li>TELC sınav simülasyonları</li>
-    <li>Konuşma kulübü çalışmaları</li>
+    <li>Cümle ve konuşma alıştırmaları</li>
     <li>PDF ve çalışma materyalleri</li>
     <li>Dijital ödev ve görev sistemi</li>
     <li>Öğrenci paneli hizmetleri</li>

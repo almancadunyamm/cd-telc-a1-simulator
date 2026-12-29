@@ -4,6 +4,7 @@
 //
 // amountKurus: TL * 100 (PayTR kuruş cinsinden tutar bekliyor)
 
+import { SPEAKING_CLUB_VISIBLE } from "../site-flags";
 import { applyCampaign, campaignFor } from "./campaign";
 
 export type PricedProduct = {
@@ -64,10 +65,12 @@ export const PRICING_CATALOG: Record<string, PricedProduct> = {
  * Ürünün verilen andaki gerçek fiyatı (süreli kampanyalar dahil, bkz. campaign.ts).
  * `at` verilmezse şu an. Komisyon gibi geçmiş hesaplarda sipariş tarihi verilir.
  */
-export function getPricedProduct(slug: string, at: Date = new Date()): PricedProduct | null {
+export function getPricedProduct(slug: string, at?: Date): PricedProduct | null {
   const base = PRICING_CATALOG[slug];
   if (!base) return null;
-  const c = campaignFor(slug, at);
+  // Konuşma Kulübü satışa kapalı; tarih verilen geçmiş hesaplar (komisyon) eski siparişler için sürer.
+  if (!SPEAKING_CLUB_VISIBLE && !at && slug.startsWith("konusma-")) return null;
+  const c = campaignFor(slug, at ?? new Date());
   if (!c) return base;
   return {
     ...base,

@@ -1,5 +1,5 @@
 import CorporateShell from "@/app/components/CorporateShell";
-import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
+import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE, SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 
 const resources = [
   {
@@ -29,11 +29,15 @@ const resources = [
         desc: "Kayıt olmadan örnek canlı dersi izle, öğrenci panelini keşfet.",
         href: "/deneme-dersi",
       },
-  {
-    title: "Konuşma Kulübü",
-    desc: "Sadece konuşma pratiği yapmak istiyorsan, ayrı paketleri incele.",
-    href: "/konusma-kulubu",
-  },
+  ...(SPEAKING_CLUB_VISIBLE
+    ? [
+        {
+          title: "Konuşma Kulübü",
+          desc: "Sadece konuşma pratiği yapmak istiyorsan, ayrı paketleri incele.",
+          href: "/konusma-kulubu",
+        },
+      ]
+    : []),
 ];
 
 export default function KaynaklarPage() {
@@ -78,7 +82,7 @@ export default function KaynaklarPage() {
           <div>
             <p className="font-bold text-slate-950">Canlı ders almak istiyorum</p>
             <p className="mt-1 text-slate-600">
-              Öğretmen eşliğinde canlı ders ve konuşma kulübü için{" "}
+              Öğretmen eşliğinde canlı ders için{" "}
               <a
                 href="/academy-live"
                 className="font-bold text-orange-600 hover:text-orange-600"

@@ -73,6 +73,7 @@ import {
   SPEAKING_FRIEND_ROLE,
   type FriendLookupResult,
 } from "@/lib/speaking/auto-match";
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 import { requestAutoMatch, requestFriendLookup, requestFriendMatch } from "@/lib/speaking/match-client";
 import {
   getSpeakingPatterns,
@@ -298,7 +299,7 @@ const SECTION_TIPS: Record<string, string> = {
   classleague: "Sınıfındaki yerini gör. Ustalık testlerini çözdükçe yukarı çıkarsın!",
   exams: "Deneme sınavını gerçek sınav gibi çöz: süreyi başlat ve ara verme.",
   document: "Almanca kursu gördüğünü gösteren belgeni buradan alabilirsin. Önce ne işe yaradığını oku, örnek belgeye bak.",
-  progress: "Ustalık, Kelime Arenası ve Konuşma Kulübü'nde ne kadar ilerlediğini burada görürsün. Eksik kalan bölüme dokunup devam et.",
+  progress: "Ustalık ve Kelime Arenası'nda ne kadar ilerlediğini burada görürsün. Eksik kalan bölüme dokunup devam et.",
   settings: "Profil bilgilerini ve şifreni buradan güncelleyebilirsin.",
 };
 
@@ -1160,7 +1161,8 @@ const getWeekIndex = () => {
     if (typeof window === "undefined") return;
     const onPopState = (event: PopStateEvent) => {
       const tab = event.state?.dashboardTab;
-      setActiveDashboardTab(typeof tab === "string" ? tab : "home");
+      // Kaldırılan bölüm eski tarayıcı geçmişinden açılmaya çalışılırsa Ana Sayfa gösterilir
+      setActiveDashboardTab(typeof tab === "string" && (SPEAKING_CLUB_VISIBLE || tab !== "speaking") ? tab : "home");
       window.scrollTo({ top: 0 });
     };
     window.addEventListener("popstate", onPopState);
@@ -2333,6 +2335,7 @@ if (allClassIds.length > 0) {
   // (Ustalık sekmesinde o an hangi seviye seçili olursa olsun).
   const [speakingMasteryCompletedCount, setSpeakingMasteryCompletedCount] = useState(0);
   useEffect(() => {
+    if (!SPEAKING_CLUB_VISIBLE) return;
     if (!SPEAKING_MASTERY_GATED_LEVELS.includes(speakingLevel)) {
       // Bu seviyede Ustalık şartı yok: tüm temalar Konuşma Kulübü ilerlemesine göre açılır.
       setSpeakingMasteryCompletedCount(12);
@@ -2690,7 +2693,8 @@ useEffect(() => {
   // Günlük görevler: Konuşma Kulübü yalnızca canlı kurs öğrencilerine açık olduğu için
   // dijital öğrencilerin günlük görevlerinde konuşma görevi yer almaz (kilitli görev gösterilmez).
   // Canlı kurs: Ustalık + Kelime Arenası + Konuşma; dijital: Ders izle + Ustalık + Kelime Arenası.
-  const visibleDailyTasks = hasAnyLiveCourseOrder
+  // Konuşma Kulübü kapalıyken herkes aynı üç görevi görür: Ders izle + Ustalık + Kelime Arenası.
+  const visibleDailyTasks = SPEAKING_CLUB_VISIBLE && hasAnyLiveCourseOrder
     ? dailyTasks.filter((t) => t.key !== "watch")
     : dailyTasks.filter((t) => t.key !== "speaking");
   const visibleDoneCount = visibleDailyTasks.filter((t) => completedTasks[t.key]).length;
@@ -2811,6 +2815,11 @@ useEffect(() => {
         setActiveDashboardTab("exams");
         return;
       case "speaking":
+        if (!SPEAKING_CLUB_VISIBLE) {
+          setCumleLevel(lv);
+          setActiveDashboardTab("cumle");
+          return;
+        }
         setSpeakingViewLevel(lv);
         setActiveDashboardTab("speaking");
         return;
@@ -3212,6 +3221,7 @@ setTodayLesson(firstLesson);
 localStorage.setItem(todayLessonKey, firstLesson.id);
 }, [visibleLessons, currentUsername, todayKey]);
 useEffect(() => {
+  if (!SPEAKING_CLUB_VISIBLE) return;
   if (!currentUser) return;
   supabase
     .from("speaking_sinav_talepleri")
@@ -3224,6 +3234,7 @@ useEffect(() => {
 }, [currentUser]);
 
 useEffect(() => {
+  if (!SPEAKING_CLUB_VISIBLE) return;
   if (!currentUser) return;
   async function loadEslesmeler() {
     const { data } = await supabase
@@ -3236,6 +3247,7 @@ useEffect(() => {
   loadEslesmeler();
 }, [currentUser]);
 useEffect(() => {
+  if (!SPEAKING_CLUB_VISIBLE) return;
   if (!currentUser) return;
   supabase
     .from("speaking_progress")
@@ -3246,6 +3258,7 @@ useEffect(() => {
     });
 }, [currentUser, speakingBildirimGonderildi, speakingReloadKey]);
 useEffect(() => {
+  if (!SPEAKING_CLUB_VISIBLE) return;
   if (!currentUser) return;
   async function loadSpeakingProgress() {
     setSpeakingProgressLoading(true);
@@ -3411,6 +3424,7 @@ useEffect(() => {
 ]);
 
 useEffect(() => {
+  if (!SPEAKING_CLUB_VISIBLE) return;
   const me = String(currentUser?.username || "");
   if (!me) return;
   let cancelled = false;
@@ -3434,6 +3448,7 @@ useEffect(() => {
 
 // ── Otomatik partner eşleştirme: panele girişte bekleyen talep varsa uygun partner aranır ──
 useEffect(() => {
+  if (!SPEAKING_CLUB_VISIBLE) return;
   const username = String(currentUser?.username || "").trim();
   if (!username) return;
   let cancelled = false;
@@ -4099,7 +4114,7 @@ const mobileMenuItems: { key: string; label: string; icon: React.ReactNode }[] =
   { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
-  { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
+  ...(SPEAKING_CLUB_VISIBLE ? [{ key: "speaking", label: "Konuşma Klübü", icon: "🎙️" }] : []),
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
   { key: "kamp", label: "Sınav Kampı", icon: "🏕️" },
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
@@ -4158,7 +4173,7 @@ function computeLevelProgress(level: Level) {
   const masteryDone = statsReady ? Math.min(progressStats.masteryDone, masteryTotal) : 0;
   const wordDone = statsReady ? Math.min(progressStats.wordDone, wordTotal) : 0;
 
-  const speakingCounted = SPEAKING_CLUB_PROGRESS_LEVELS.includes(level);
+  const speakingCounted = SPEAKING_CLUB_VISIBLE && SPEAKING_CLUB_PROGRESS_LEVELS.includes(level);
   const speakingMember = speakingEntitledLevels.includes(level);
   const speakingTotal = speakingCounted ? SPEAKING_CLUB_THEMES_PER_LEVEL : 0;
   const speakingRow = allSpeakingProgress.find((row: any) => row.level === level);
@@ -4310,7 +4325,7 @@ if (!currentUser) {
         </h1>
 
         <p className="mt-2 text-sm opacity-90">
-          Dersler, PDF materyalleri, konuşma görevleri ve ilerleme takibi bu panelde.
+          Dersler, PDF materyalleri, cümle çalışması ve ilerleme takibi bu panelde.
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -4327,7 +4342,7 @@ if (!currentUser) {
         {[
           ["Kaldığın Ders", "İlk dersini aç ve hazırlığa başla"],
           ["Günlük Görevler", "Her gün küçük adımlarla ilerle"],
-          ["Konuşma Pratiği", "WhatsApp ile konuşma görevi gönder"],
+          ["Cümle Çalışması", "Cümle kurarak konuşmaya alış"],
         ].map(([title, desc]) => (
           <div key={title} className="rounded-3xl bg-white p-5 shadow-lg">
             <p className="text-sm font-semibold text-blue-600">{title}</p>
@@ -4601,7 +4616,7 @@ if (!currentUser) {
   { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
-  { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
+  ...(SPEAKING_CLUB_VISIBLE ? [{ key: "speaking", label: "Konuşma Klübü", icon: "🎙️" }] : []),
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
   { key: "kamp", label: "Sınav Kampı", icon: "🏕️" },
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
@@ -4669,7 +4684,7 @@ if (!currentUser) {
    { key: "materials", label: "Çalışma Sayfaları", icon: "📄" },
   { key: "vocabulary", label: "Ustalık", icon: "📚" },
   { key: "wordgame", label: "Kelime Arenası", icon: "🎮" },
-  { key: "speaking", label: "Konuşma Klübü", icon: "🎙️" },
+  ...(SPEAKING_CLUB_VISIBLE ? [{ key: "speaking", label: "Konuşma Klübü", icon: "🎙️" }] : []),
   { key: "examprep", label: "Sınav Hazırlık", icon: "🎯" },
   { key: "kamp", label: "Sınav Kampı", icon: "🏕️" },
   ...(CLASS_LEAGUE_ENABLED && hasAnyLiveCourseOrder ? [{ key: "classleague", label: "Sınıf Ligi ⚡", icon: "🏆" }] : []),
@@ -5601,7 +5616,7 @@ const isOpen =
 
   <div className="mt-4 grid gap-2 md:grid-cols-3">
     {[
-      ...(hasAnyLiveCourseOrder
+      ...(SPEAKING_CLUB_VISIBLE && hasAnyLiveCourseOrder
         ? []
         : [
             {
@@ -5644,7 +5659,7 @@ const isOpen =
         badge: "bg-purple-100 text-purple-700",
         badgeText: "Oyna",
       },
-      ...(hasAnyLiveCourseOrder
+      ...(SPEAKING_CLUB_VISIBLE && hasAnyLiveCourseOrder
         ? [
             {
               icon: "🎙️",
@@ -5839,7 +5854,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
       {[
         "Canlı Zoom dersleri",
         "Öğretmen geri bildirimi",
-        "Konuşma kulübü ve partner pratiği",
+        "Cümle Çalışması ile konuşma pratiği",
         "Ödev takibi ve sınav hazırlığı",
       ].map((item) => (
         <div
@@ -6087,7 +6102,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
 )}
   </section>
 )}
-{activeDashboardTab === "speaking" && (
+{SPEAKING_CLUB_VISIBLE && activeDashboardTab === "speaking" && (
   <section className="mb-8" style={speakingTheme.vars as React.CSSProperties}>
   {bildirimUyariModal && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 backdrop-blur-sm">

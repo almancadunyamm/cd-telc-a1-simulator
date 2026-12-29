@@ -1,3 +1,5 @@
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
+
 // Admin paneli menüsü (soldan açılan çekmece). Yeni bir admin sayfası eklenince buraya da eklenir.
 export type AdminMenuItem = { title: string; href: string; icon: string; description?: string; tag?: string };
 export type AdminMenuGroup = { label: string; items: AdminMenuItem[] };
@@ -19,8 +21,12 @@ export const ADMIN_MENU: AdminMenuGroup[] = [
       { title: "Öğrenci Sınıf Atama", href: "/admin/students", icon: "👤", description: "Canlı kurs veya dijital sınıfa ata." },
       { title: "Öğrenci Belgeleri", href: "/admin/belgeler", icon: "📄", description: "Belge oluştur, indir veya iptal et." },
       { title: "Deneme Başvuruları", href: "/admin/deneme-basvurulari", icon: "📞", description: "Ücretsiz deneme dersi başvuruları." },
-      { title: "Sınav Talepleri", href: "/admin/sinav-talepleri", icon: "📋", description: "Konuşma sınavı talepleri." },
-      { title: "Konuşma Kulübü", href: "/admin/speaking-matches", icon: "🎙️", description: "Partner eşleştirmeleri." },
+      ...(SPEAKING_CLUB_VISIBLE
+        ? [
+            { title: "Sınav Talepleri", href: "/admin/sinav-talepleri", icon: "📋", description: "Konuşma sınavı talepleri." },
+            { title: "Konuşma Kulübü", href: "/admin/speaking-matches", icon: "🎙️", description: "Partner eşleştirmeleri." },
+          ]
+        : []),
     ],
   },
   {

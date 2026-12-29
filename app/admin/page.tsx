@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 import { adminPost } from "@/lib/admin/api";
 import { supabase } from "@/lib/supabase";
 
@@ -200,7 +201,7 @@ export default function AdminHomePage() {
         count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", todayIso)),
         count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", weekIso)),
         adminPost("/api/admin/content", { action: "leads-new-count" }).then((r) => (r.status === "success" ? Number(r.count) : null)),
-        count(supabase.from("speaking_sinav_talepleri").select("id", head).eq("durum", "bekliyor")),
+        SPEAKING_CLUB_VISIBLE ? count(supabase.from("speaking_sinav_talepleri").select("id", head).eq("durum", "bekliyor")) : 0,
       ]);
       if (!cancelled) setOverview({ students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests });
     }

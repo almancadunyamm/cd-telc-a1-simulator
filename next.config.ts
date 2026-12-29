@@ -1,3 +1,5 @@
+import { SPEAKING_CLUB_VISIBLE } from "./lib/site-flags"
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
@@ -7,6 +9,15 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/belge/*": ["./lib/documents/assets/**/*"],
     "/api/admin/belge": ["./lib/documents/assets/**/*"],
+  },
+  // Konuşma Kulübü kapalıyken eski bağlantılar boş sayfa açmasın (geçici yönlendirme).
+  async redirects() {
+    if (SPEAKING_CLUB_VISIBLE) return []
+    return [
+      { source: "/konusma-kulubu", destination: "/", permanent: false },
+      { source: "/admin/speaking-matches", destination: "/admin", permanent: false },
+      { source: "/admin/sinav-talepleri", destination: "/admin", permanent: false },
+    ]
   },
   // AO Partner demo sayfası (yalnızca yönetici, henüz aktif değil) arama motorlarında indekslenmesin.
   async headers() {

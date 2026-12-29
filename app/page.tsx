@@ -207,9 +207,9 @@ function ClassicHome() {
         Öğretmenle
         <span className="block text-orange-500">canlı hazırlan</span>
       </h2>
-      <p className="mt-2 text-sm leading-5 text-slate-600">Canlı Zoom derslerine katıl, öğretmen geri bildirimi al, speaking club ve ödev sistemiyle disiplinli ilerle.</p>
+      <p className="mt-2 text-sm leading-5 text-slate-600">Canlı Zoom derslerine katıl, öğretmen geri bildirimi al, cümle çalışması ve ödev sistemiyle disiplinli ilerle.</p>
       <div className="mt-5 grid grid-cols-2 gap-2">
-        {["✓ Canlı Zoom", "✓ Konuşma klübü", "✓ Mentor takip", "✓ Ödev sistemi"].map((item) => (
+        {["✓ Canlı Zoom", "✓ Cümle çalışması", "✓ Mentor takip", "✓ Ödev sistemi"].map((item) => (
           <div key={item} className="rounded-full bg-orange-50/90 px-4 py-2 text-xs font-black text-orange-700 ring-1 ring-orange-100">{item}</div>
         ))}
       </div>
@@ -286,7 +286,7 @@ function ClassicHome() {
       <div className="mt-5 grid grid-cols-2 gap-2">
         {[
   "✓ TELC dijital deneme",
-  "✓ Konuşma klübü",
+  "✓ Cümle çalışması",
   "✓ Video ders sistemi",
   "✓ Analiz ve yönlendirme",
 ].map((item) => (

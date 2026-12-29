@@ -26,3 +26,8 @@ export const PUBLIC_PAID_PRICES_VISIBLE = false;
 // Alıştırma, örnek soru, panel tanıtımı, ücretsiz paketler, destek). true: eski ana sayfa
 // (iki kart / LevelStart dahil, app/page.tsx içindeki ClassicHome).
 export const HOMEPAGE_CLASSIC_CARDS = false;
+
+// Konuşma Kulübü (panel sekmesi, partner eşleştirme, günlük görev, ilerleme, satış sayfası ve
+// admin ekranları). false (29.12.2026'dan beri): Cümle Çalışması aynı amaca hizmet ettiği için
+// kaldırıldı; öğrencilerin eski kayıtları veritabanında duruyor. Geri açmak için true yapın.
+export const SPEAKING_CLUB_VISIBLE: boolean = false;

@@ -20,8 +20,8 @@ const features = [
         },
       ]),
   {
-    title: "Konuşma Kulübü",
-    desc: "Seviyene uygun konuşma partnerleriyle düzenli pratik yaparak konuşma özgüvenini geliştir.",
+    title: "Cümle Çalışması",
+    desc: "Seviyene uygun cümleleri adım adım kurup sesli tekrar ederek konuşma özgüvenini geliştir.",
   },
   {
     title: "TELC Deneme Sistemi",

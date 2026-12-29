@@ -402,7 +402,7 @@ export default function PackagePickerModal({
                   "20 ders öğretmen rehberliğinde sınav hazırlığı",
                   "Tüm ders kayıtlarına erişim",
                   "Dijital öğrenci paneli (Çalışma sayfaları, ustalık testleri, kelime oyunu)",
-                  "Konuşma kulübü ve konuşma pratiği",
+                  "Cümle Çalışması ile konuşma pratiği",
                   "Ödev takibi ve öğretmen geri bildirimi",
                   "Orijinal sınavla birebir aynı dijital denemeler",
                 ]}
@@ -428,7 +428,7 @@ export default function PackagePickerModal({
                   "Toplam 112 ders kapsamlı eğitim",
                   "Tüm ders kayıtlarına sınırsız erişim",
                   "Dijital öğrenci paneli (PDF, ustalık testleri, kelime oyunu)",
-                  "Konuşma kulübü ve konuşma pratiği",
+                  "Cümle Çalışması ile konuşma pratiği",
                   "Ödev takibi ve öğretmen geri bildirimi",
                 ]}
                 cta="Paketi Seç"
@@ -444,7 +444,7 @@ export default function PackagePickerModal({
                   "Toplam 168 ders kapsamlı eğitim",
                   "Tüm ders kayıtlarına sınırsız erişim",
                   "Dijital öğrenci paneli (PDF, ustalık testleri, kelime oyunu)",
-                  "Konuşma kulübü ve konuşma pratiği",
+                  "Cümle Çalışması ile konuşma pratiği",
                   "Ödev takibi ve öğretmen geri bildirimi",
                 ]}
                 cta="Paketi Seç"

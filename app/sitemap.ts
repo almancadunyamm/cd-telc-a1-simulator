@@ -1,3 +1,4 @@
+import { SPEAKING_CLUB_VISIBLE } from "@/lib/site-flags";
 import type { MetadataRoute } from "next";
 import { EXAMS_BY_LEVEL, teilSlug, type Level } from "@/components/exam-prep/exams-config";
 import { SITE_URL } from "@/components/exam-prep/PublicShell";
@@ -10,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/fiyatlar", priority: 0.8 },
     { path: "/digital-simulation", priority: 0.8 },
     { path: "/almanca-seviye-tespit-sinavi", priority: 0.8 },
-    { path: "/konusma-kulubu", priority: 0.6 },
+    ...(SPEAKING_CLUB_VISIBLE ? [{ path: "/konusma-kulubu", priority: 0.6 }] : []),
     { path: "/a1-canli-kurs", priority: 0.8 },
     { path: "/kaynaklar", priority: 0.5 },
     { path: "/almanca-okulum", priority: 0.5 },

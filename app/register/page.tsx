@@ -334,7 +334,7 @@ router.push("/payment/pending");
               className="rounded-3xl border-2 border-orange-200 bg-white p-6 text-left shadow-sm hover:border-orange-400 hover:shadow-md transition">
               <div className="text-3xl mb-3">🎓</div>
               <h2 className="text-xl font-black text-slate-900">Canlı Akademi</h2>
-              <p className="mt-2 text-sm text-slate-500">Öğretmenle canlı Zoom dersleri, konuşma kulübü ve mentor takip sistemi.</p>
+              <p className="mt-2 text-sm text-slate-500">Öğretmenle canlı Zoom dersleri, cümle çalışması ve mentor takip sistemi.</p>
             </button>
             {DIGITAL_SIMULATOR_VISIBLE ? (
             <button type="button" onClick={() => window.location.href = "/digital-simulation#paketler"}
