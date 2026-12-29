@@ -80,11 +80,11 @@ if (!allowed) {
   }
 
   async function handleSave() {
-    const success = await saveShopierLinks(links);
-    if (success) {
+    const failed = await saveShopierLinks(links);
+    if (!failed) {
       alert("Shopier linkleri kaydedildi.");
     } else {
-      alert("Kaydedilirken hata oluştu. Konsolu kontrol edin.");
+      alert("Kaydedilemedi: " + failed);
     }
   }
 

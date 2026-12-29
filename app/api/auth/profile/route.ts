@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       .from("users")
       .update({ name, email, ...(password ? { password: hashPassword(password) } : {}) })
       .eq("email", sessionEmail)
+      .eq("role", "student") // öğretmen hesapları yönetici panelinden düzenlenir
       .select("id");
     if (upErr) throw upErr;
     if (!updated || updated.length === 0) return bad("Hesap bulunamadı.", 404);

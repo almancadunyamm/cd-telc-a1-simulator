@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { NAME_REJECT_MESSAGE, looksLikeBotName } from "@/lib/auth/signup-text";
 import { TRIAL_LEAD_STORAGE_KEY } from "@/lib/trial";
 
@@ -35,6 +34,7 @@ function detectSource() {
 export default function TrialLeadForm({ onDone }: { onDone: (lead: TrialLead) => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [website, setWebsite] = useState(""); // gizli alan: yalnızca botlar doldurur
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -55,13 +55,14 @@ export default function TrialLeadForm({ onDone }: { onDone: (lead: TrialLead) =>
 
     let leadId: string | null = null;
     try {
-      const { data, error: insertError } = await supabase
-        .from("trial_leads")
-        .insert({ name: cleanName, phone: cleanPhone, source: detectSource() })
-        .select("id")
-        .single();
-      if (insertError) throw insertError;
-      leadId = data?.id ?? null;
+      const res = await fetch("/api/deneme-basvuru", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, phone: cleanPhone, source: detectSource(), website }),
+      });
+      const data = await res.json();
+      if (data?.status !== "success") throw new Error(data?.reason);
+      leadId = data.id ?? null;
     } catch (err) {
       // Kayıt düşmese bile ziyaretçiyi bekletmeyelim; deneme paneli açılır.
       console.warn("[deneme-dersi] başvuru kaydedilemedi", err);
@@ -131,6 +132,9 @@ export default function TrialLeadForm({ onDone }: { onDone: (lead: TrialLead) =>
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+              <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+              </div>
               <div>
                 <label htmlFor="trial-name" className="mb-2 block text-sm font-bold text-slate-700">
                   Ad Soyad

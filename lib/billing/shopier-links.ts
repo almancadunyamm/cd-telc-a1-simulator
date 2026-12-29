@@ -1,3 +1,4 @@
+import { adminPost } from "@/lib/admin/api";
 import { supabase } from "@/lib/supabase";
 
 export type ShopierLinkMap = Record<string, string>;
@@ -50,22 +51,12 @@ export async function getShopierLinks(): Promise<ShopierLinkMap> {
   return refreshShopierLinks();
 }
 
-export async function saveShopierLinks(links: ShopierLinkMap): Promise<boolean> {
-  const rows = Object.entries(links)
-    .filter(([, url]) => url && url.trim() !== "")
-    .map(([slug, url]) => ({ slug, url: url.trim() }));
-
-  const { error } = await supabase
-    .from("shopier_links")
-    .upsert(rows, { onConflict: "slug" });
-
-  if (error) {
-    console.error("Shopier linkleri kaydedilemedi:", error);
-    return false;
-  }
-
+/** Başarılıysa null, değilse hata mesajı döner. */
+export async function saveShopierLinks(links: ShopierLinkMap): Promise<string | null> {
+  const result = await adminPost("/api/admin/content", { action: "shopier-save", links });
+  if (result.status !== "success") return result.reason || "İşlem yapılamadı.";
   await refreshShopierLinks();
-  return true;
+  return null;
 }
 
 // Dashboard gibi senkron kullanım gereken yerler için: önbellekten okur

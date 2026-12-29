@@ -214,7 +214,6 @@ async function loadTeacherClasses() {
   }
 }
 
-loadTeacherClasses();
 
 async function loadTeacherLessons() {
   const { data, error } = await supabase
@@ -259,7 +258,8 @@ async function loadTeacherLessons() {
   );
 }
 
-loadTeacherLessons();
+// Dersler, öğretmenin sınıfları bilindikten sonra süzülür.
+loadTeacherClasses().then(loadTeacherLessons);
   }, [router]);
 
   const filteredLessons =
@@ -290,6 +290,17 @@ setWorksheets([]);
     setEditingLessonId(null);
   }
 
+  // Ders kaydı sunucuda, öğretmen oturumu ve sınıfın sahibi doğrulanarak yapılır.
+  async function postLesson(payload: Record<string, unknown>): Promise<{ status: string; reason?: string } | null> {
+    return fetch("/api/teacher/lessons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .catch(() => null);
+  }
+
   async function handleSaveLesson() {
     if (!currentTeacherId) {
       alert("Öğretmen girişi bulunamadı. Lütfen tekrar giriş yapın.");
@@ -316,88 +327,24 @@ setWorksheets([]);
       return;
     }
 
-    let allLessons: LessonItem[] = [];
-
-const { data: existingLessons } = await supabase
-  .from("teacher_lessons")
-  .select("*");
-
-allLessons =
-  existingLessons?.map((lesson: any) => ({
-    id: lesson.id,
-    level: lesson.level,
-    classId: lesson.class_id,
-    className: lesson.class_name,
-    teacherId: lesson.teacher_id,
-    teacherName: lesson.teacher_name,
-    title: lesson.title,
-    videoUrl: lesson.video_url,
-    packageType: lesson.package_type,
-    contentType: lesson.content_type,
-    pdfTitle: lesson.pdf_title,
-    pdfUrl: lesson.pdf_url,
-    pdfVisibility: lesson.pdf_visibility,
-    homework: lesson.homework,
-    worksheets: lesson.worksheets || [],
-  })) || [];
-
-    const lessonData: LessonItem = {
-      id: editingLessonId || crypto.randomUUID(),
-      level: selectedClass.level,
+    const result = await postLesson({
+      action: "save",
+      id: editingLessonId || undefined,
       classId: selectedClass.id,
-      className: selectedClass.name,
-      teacherId: selectedClass.teacherId || currentTeacherId,
-      teacherName: selectedClass.teacherName || currentTeacherName,
-      title: title.trim(),
-      videoUrl: videoUrl.trim(),
-      packageType:
-  contentType === "liveClass" && !isExpertTeacher
-    ? "practice"
-    : packageType,
-      pdfVisibility: isExpertTeacher ? pdfVisibility : "classOnly",
+      title,
+      videoUrl,
+      packageType,
       contentType,
-      pdfTitle: pdfTitle.trim(),
-      pdfUrl: pdfUrl.trim(),
-      homework: homework.trim(),
+      pdfTitle,
+      pdfUrl,
+      pdfVisibility,
+      homework,
       worksheets,
-worksheetTitle: worksheetTitle.trim(),
-worksheetUrl: worksheetUrl.trim(),
-worksheetPackageType: isExpertTeacher ? worksheetPackageType : "starter",
-    };
-
-    const updatedAllLessons = editingLessonId
-      ? allLessons.map((lesson) =>
-          lesson.id === editingLessonId ? lessonData : lesson
-        )
-      : [...allLessons, lessonData];
-
-    const lessonToSave = {
-  id: lessonData.id,
-  level: lessonData.level,
-  class_id: lessonData.classId || null,
-  class_name: lessonData.className,
-  teacher_id: lessonData.teacherId,
-  teacher_name: lessonData.teacherName,
-  title: lessonData.title,
-  video_url: lessonData.videoUrl,
-  package_type: lessonData.packageType,
-  content_type: lessonData.contentType,
-  pdf_title: lessonData.pdfTitle,
-  pdf_url: lessonData.pdfUrl,
-  pdf_visibility: lessonData.pdfVisibility,
-  homework: lessonData.homework,
-  worksheets: lessonData.worksheets || [],
-};
-
-const { error } = await supabase
-  .from("teacher_lessons")
-  .upsert([lessonToSave]);
-
-if (error) {
-  alert("Supabase kayıt hatası.");
-  console.log(error);
-  return;
-}
+    });
+    if (result?.status !== "success") {
+      alert("Ders kaydedilemedi: " + (result?.reason || "Bağlantı hatası."));
+      return;
+    }
 
     const { data: refreshedLessons } = await supabase
   .from("teacher_lessons")
@@ -472,13 +419,10 @@ setWorksheets(
 
   if (!confirmed) return;
 
-  const { error } = await supabase
-    .from("teacher_lessons")
-    .delete()
-    .eq("id", lessonId);
+  const result = await postLesson({ action: "delete", id: lessonId });
 
-  if (error) {
-    alert("Ders silinemedi: " + error.message);
+  if (result?.status !== "success") {
+    alert("Ders silinemedi: " + (result?.reason || "Bağlantı hatası."));
     return;
   }
 

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { adminPost } from "@/lib/admin/api";
 import { supabase } from "@/lib/supabase";
 
 type Overview = {
@@ -198,7 +199,7 @@ export default function AdminHomePage() {
         count(supabase.from("orders").select("id", head).eq("status", "pending_payment").is("trash_at", null).gte("created_at", weekIso)),
         count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", todayIso)),
         count(supabase.from("orders").select("id", head).eq("status", "completed").gt("amount", 0).gte("created_at", weekIso)),
-        count(supabase.from("trial_leads").select("id", head).eq("status", "yeni")),
+        adminPost("/api/admin/content", { action: "leads-new-count" }).then((r) => (r.status === "success" ? Number(r.count) : null)),
         count(supabase.from("speaking_sinav_talepleri").select("id", head).eq("durum", "bekliyor")),
       ]);
       if (!cancelled) setOverview({ students, newStudents7d, paidWaiting, pendingPayment, salesToday, sales7d, trialNew, examRequests });

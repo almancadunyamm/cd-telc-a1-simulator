@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { adminPost } from "@/lib/admin/api";
 import { supabase } from "@/lib/supabase";
 
 type ClassItem = {
@@ -92,73 +93,20 @@ const trialClasses = classes.filter(
       return;
     }
 
-    let updatedClasses = [...classes];
-
-    if (isDefaultSalesClass) {
-      updatedClasses = updatedClasses.map((classItem) => {
-        if (
-  classItem.level === level &&
-  classItem.classType === classType
-) {
-          return {
-            ...classItem,
-            isDefaultSalesClass: false,
-          };
-        }
-
-        return classItem;
-      });
-    }
-
-    const newClass: ClassItem = {
-      id: editingClassId || `${level.toLowerCase()}-${Date.now()}`,
+    const result = await adminPost("/api/admin/content", {
+      action: "class-save",
+      id: editingClassId ?? undefined,
       name,
       level,
-      teacherName,
       teacherId,
+      teacherName,
       isDefaultSalesClass,
       classType,
-    };
-
-    updatedClasses = editingClassId
-  ? updatedClasses.map((classItem) =>
-      classItem.id === editingClassId ? newClass : classItem
-    )
-  : [...updatedClasses, newClass];
-
-    setClasses(updatedClasses);
-    if (editingClassId) {
-  const { error } = await supabase
-    .from("classes")
-    .update({
-      name,
-      level,
-      teacher_id: teacherId,
-      teacher_name: teacherName,
-      is_default_sales_class: isDefaultSalesClass,
-      class_type: classType,
-    })
-    .eq("id", editingClassId);
-
-  if (error) {
-    alert("Sınıf güncellenemedi.");
-    return;
-  }
-} else {
-  const { error } = await supabase.from("classes").insert({
-    name,
-    level,
-    teacher_id: teacherId,
-    teacher_name: teacherName,
-    is_default_sales_class: isDefaultSalesClass,
-    class_type: classType,
-  });
-
-  if (error) {
-    alert("Sınıf oluşturulamadı.");
-    return;
-  }
-}
+    });
+    if (result.status !== "success") {
+      alert("Sınıf kaydedilemedi: " + result.reason);
+      return;
+    }
 
 const { data } = await supabase
   .from("classes")
@@ -185,7 +133,7 @@ setClasses(
     setClassType("live");
 setEditingClassId(null);
 
-    alert("Sınıf oluşturuldu.");
+    alert(editingClassId ? "Sınıf güncellendi." : "Sınıf oluşturuldu.");
   }
 
   function handleEditClass(classItem: ClassItem) {
@@ -203,19 +151,9 @@ setEditingClassId(null);
   const confirmed = confirm("Bu sınıfı silmek istediğinizden emin misiniz?");
   if (!confirmed) return;
 
-  const { data, error } = await supabase
-    .from("classes")
-    .delete()
-    .eq("id", id)
-    .select();
-
-  if (error) {
-    alert("Sınıf silinemedi: " + error.message);
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    alert("Silinecek sınıf bulunamadı. ID eşleşmedi.");
+  const result = await adminPost("/api/admin/content", { action: "class-delete", id });
+  if (result.status !== "success") {
+    alert("Sınıf silinemedi: " + result.reason);
     return;
   }
 
@@ -229,7 +167,17 @@ setEditingClassId(null);
     return;
   }
 
-  setClasses(freshClasses || []);
+  setClasses(
+    (freshClasses || []).map((item: any) => ({
+      id: item.id,
+      name: item.name,
+      level: item.level,
+      teacherId: item.teacher_id,
+      teacherName: item.teacher_name,
+      isDefaultSalesClass: item.is_default_sales_class,
+      classType: item.class_type || "live",
+    }))
+  );
   alert("Sınıf veritabanından silindi.");
 }
 
@@ -243,24 +191,9 @@ setEditingClassId(null);
     return;
   }
 
-  const { error: resetError } = await supabase
-    .from("classes")
-    .update({ is_default_sales_class: false })
-    .eq("level", targetClass.level)
-    .eq("class_type", targetClass.classType || "live");
-
-  if (resetError) {
-    alert("Varsayılan sınıflar sıfırlanamadı.");
-    return;
-  }
-
-  const { error: updateError } = await supabase
-    .from("classes")
-    .update({ is_default_sales_class: true })
-    .eq("id", id);
-
-  if (updateError) {
-    alert("Varsayılan sınıf güncellenemedi.");
+  const result = await adminPost("/api/admin/content", { action: "class-default", id });
+  if (result.status !== "success") {
+    alert("Varsayılan sınıf güncellenemedi: " + result.reason);
     return;
   }
 

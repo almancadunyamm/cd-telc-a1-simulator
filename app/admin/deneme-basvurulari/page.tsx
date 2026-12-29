@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { adminPost } from "@/lib/admin/api";
 
 type Lead = {
   id: string;
@@ -62,19 +62,9 @@ export default function AdminTrialLeadsPage() {
   useEffect(() => {
     if (!allowed) return;
     async function load() {
-      const { data, error: loadError } = await supabase
-        .from("trial_leads")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(1000);
-      if (loadError) {
-        setError(
-          "Başvurular okunamadı. trial_leads tablosu henüz oluşturulmamış olabilir (docs/sql/2026-10-11-deneme-dersi.sql). Hata: " +
-            loadError.message
-        );
-      } else {
-        setLeads((data || []) as Lead[]);
-      }
+      const result = await adminPost("/api/admin/content", { action: "leads-list" });
+      if (result.status !== "success") setError("Başvurular okunamadı: " + result.reason);
+      else setLeads((result.leads || []) as Lead[]);
       setLoading(false);
     }
     load();
@@ -95,10 +85,16 @@ export default function AdminTrialLeadsPage() {
   async function updateLead(id: string, patch: Partial<Pick<Lead, "status" | "admin_note">>) {
     const previous = leads;
     setLeads((list) => list.map((lead) => (lead.id === id ? { ...lead, ...patch } : lead)));
-    const { error: updateError } = await supabase.from("trial_leads").update(patch).eq("id", id);
-    if (updateError) {
+    const { status, ...rest } = patch;
+    const result = await adminPost("/api/admin/content", {
+      action: "lead-update",
+      id,
+      ...rest,
+      ...(status !== undefined ? { lead_status: status } : {}),
+    });
+    if (result.status !== "success") {
       setLeads(previous);
-      alert("Güncellenemedi: " + updateError.message);
+      alert("Güncellenemedi: " + result.reason);
     }
   }
 

@@ -37,11 +37,11 @@ export function checkSignupToken(token: unknown, now = Date.now()): "ok" | "inva
 const MAX_PER_HOUR = 10;
 const signups = new Map<string, number[]>();
 
-export function tooManySignups(ip: string, now = Date.now()): boolean {
+export function tooManySignups(ip: string, max = MAX_PER_HOUR, now = Date.now()): boolean {
   const recent = (signups.get(ip) || []).filter((t) => now - t < 3_600_000);
   if (recent.length) signups.set(ip, recent);
   else signups.delete(ip);
-  return recent.length >= MAX_PER_HOUR;
+  return recent.length >= max;
 }
 
 export function recordSignup(ip: string, now = Date.now()) {

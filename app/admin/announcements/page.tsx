@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { adminPost } from "@/lib/admin/api";
 import { supabase } from "@/lib/supabase";
 
 type Announcement = {
@@ -80,12 +81,10 @@ export default function AnnouncementsAdminPage() {
       starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : new Date().toISOString(),
       ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
     };
-    const { error } = editingId
-      ? await supabase.from("announcements").update(payload).eq("id", editingId)
-      : await supabase.from("announcements").insert(payload);
+    const result = await adminPost("/api/admin/content", { action: "announcement-save", id: editingId ?? undefined, ...payload });
     setSaving(false);
-    if (error) {
-      alert(`Duyuru kaydedilemedi: ${error.message}`);
+    if (result.status !== "success") {
+      alert(`Duyuru kaydedilemedi: ${result.reason}`);
       return;
     }
     setForm(emptyForm);
@@ -96,14 +95,14 @@ export default function AnnouncementsAdminPage() {
 
   async function handleDelete(id: number) {
     if (!confirm("Bu duyuruyu silmek istiyor musunuz?")) return;
-    const { error } = await supabase.from("announcements").delete().eq("id", id);
-    if (error) alert(`Duyuru silinemedi: ${error.message}`);
+    const result = await adminPost("/api/admin/content", { action: "announcement-delete", id });
+    if (result.status !== "success") alert(`Duyuru silinemedi: ${result.reason}`);
     loadAnnouncements();
   }
 
   async function toggleActive(ann: Announcement) {
-    const { error } = await supabase.from("announcements").update({ is_active: !ann.is_active }).eq("id", ann.id!);
-    if (error) alert(`Durum değiştirilemedi: ${error.message}`);
+    const result = await adminPost("/api/admin/content", { action: "announcement-active", id: ann.id, is_active: !ann.is_active });
+    if (result.status !== "success") alert(`Durum değiştirilemedi: ${result.reason}`);
     loadAnnouncements();
   }
 
