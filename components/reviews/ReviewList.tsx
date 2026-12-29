@@ -52,8 +52,8 @@ export default function ReviewList() {
   if (!data.count)
     return (
       <div className="rounded-3xl border-2 border-dashed border-[#C9D6F3] bg-white p-6">
-        <p className="text-xl font-black">İlk yorumu sen yaz</p>
-        <p className="mt-1 text-[15px] leading-6 text-slate-600">Kursa katıldıysan veya sistemi denediysen deneyimini paylaş; yeni başlayacaklara yol göster.</p>
+        <p className="text-xl font-black">Deneyimini paylaş</p>
+        <p className="mt-1 text-[15px] leading-6 text-slate-600">Derslere katıldıysan veya sistemi kullandıysan birkaç cümleyle anlat; yeni başlayacaklara yol göster.</p>
       </div>
     );
   return (
@@ -70,24 +70,10 @@ export default function ReviewList() {
   );
 }
 
-/** Ana sayfa ve kurs sayfası: son üç yorum. Yayında yorum yoksa yalnızca kısa bir davet görünür. */
+/** Ana sayfa ve kurs sayfası: son üç yorum. Yayında yorum yoksa bölüm hiç görünmez. */
 export function ReviewTeaser({ className = "" }: { className?: string }) {
   const data = useReviews();
-  if (!data) return null;
-  if (!data.count)
-    return (
-      <section className={`mx-auto max-w-6xl px-4 pb-12 ${className}`}>
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#DCE4F5] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-black">Almanca Okulum&apos;u kullandın mı?</h2>
-            <p className="mt-0.5 text-sm text-slate-600">Deneyimini yıldızla ve yorumla paylaş.</p>
-          </div>
-          <a href="/yorumlar" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#C9D6F3] px-5 text-sm font-black text-[#224DE2] hover:border-[#224DE2]">
-            Yorum yaz
-          </a>
-        </div>
-      </section>
-    );
+  if (!data?.count) return null;
   return (
     <section aria-labelledby="yorum-baslik" className={`mx-auto max-w-6xl px-4 pb-12 ${className}`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
