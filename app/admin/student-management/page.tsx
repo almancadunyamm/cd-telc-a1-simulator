@@ -67,6 +67,11 @@ const [newStudentLevels, setNewStudentLevels] = useState<("A1" | "A2" | "B1")[]>
 const [lessons, setLessons] = useState<any[]>([]);
 const [classAccess, setClassAccess] = useState<any[]>([]);
 const [deletingId, setDeletingId] = useState<string | null>(null);
+const [cashEmail, setCashEmail] = useState("");
+const [cashPkg, setCashPkg] = useState<"practice" | "master">("master");
+const [cashLevels, setCashLevels] = useState<Level[]>([]);
+const [cashAmount, setCashAmount] = useState("");
+const [cashSaving, setCashSaving] = useState(false);
 
   useEffect(() => {
   async function loadData() {
@@ -442,6 +447,105 @@ async function deleteStudent(student: User) {
   }
 }
 
+// Elden alınan ödeme: hesabı olan öğrenciye dijital paket (Gelişim / Zirve) tanımlar.
+// Her seviye için tamamlanmış ayrı bir sipariş açılır; "ELDEN-" kayıt numarası ödemenin elden alındığını gösterir.
+async function handleCashPackage() {
+  if (cashSaving) return;
+  const email = cashEmail.trim().toLowerCase();
+  if (!email) {
+    alert("Öğrencinin e-posta adresini yaz.");
+    return;
+  }
+  const levels = (["A1", "A2", "B1"] as Level[]).filter((l) => cashLevels.includes(l));
+  if (levels.length === 0) {
+    alert("En az bir seviye seçmelisin.");
+    return;
+  }
+  // Yalnızca tam TL kabul edilir: "7.470" ile "7470" aynı, belirsiz yazımlar reddedilir.
+  const rawAmount = cashAmount.trim();
+  if (rawAmount && !/^(\d+|\d{1,3}(\.\d{3})+)$/.test(rawAmount)) {
+    alert("Tutarı tam TL olarak yaz (örn. 7470) ya da boş bırak.");
+    return;
+  }
+  const totalKurus = rawAmount ? Number(rawAmount.replace(/\./g, "")) * 100 : null;
+
+  const student = students.find((s) => String(s.email || "").trim().toLowerCase() === email);
+  if (!student) {
+    alert(`${email} adresiyle kayıtlı öğrenci yok. Öğrenci önce siteye ücretsiz kaydolmalı.`);
+    return;
+  }
+
+  const already = levels.filter((l) =>
+    getStudentOrders(student).some((o) => {
+      const slug = String(o.product_slug || "").toLowerCase();
+      const pkg = pkgFromSlug(slug);
+      return (
+        o.status === "completed" &&
+        !slug.startsWith("live-") &&
+        !!pkg &&
+        PKG_VALUE[pkg] >= PKG_VALUE[cashPkg] &&
+        levelsFromSlug(slug).includes(l)
+      );
+    })
+  );
+  const confirmed = window.confirm(
+    `Öğrenci: ${student.name || student.full_name || "-"} (${email})\n` +
+      `Paket: ${PKG_LABEL[cashPkg]} · ${levels.join(", ")}\n` +
+      `Süre: bugünden itibaren ${cashPkg === "master" ? 12 : 6} ay\n` +
+      `Alınan toplam tutar: ${totalKurus === null ? "belirtilmedi" : `${(totalKurus / 100).toLocaleString("tr-TR")} TL`}\n` +
+      (already.length > 0 ? `\n⚠️ Bu öğrenciye ${already.join(", ")} için aynı ya da daha üst paket daha önce tanımlanmış.\n` : "") +
+      "\nPaket tanımlansın mı?"
+  );
+  if (!confirmed) return;
+
+  setCashSaving(true);
+  try {
+    const stamp = Date.now();
+    const share = totalKurus === null ? 0 : Math.floor(totalKurus / levels.length);
+    // Tek insert: seviyelerin ya hepsi kaydedilir ya hiçbiri.
+    const { data, error } = await supabase
+      .from("orders")
+      .insert(
+        levels.map((level, i) => ({
+          username: email,
+          product_slug: `${level.toLowerCase()}-${cashPkg}`,
+          level,
+          status: "completed",
+          is_activated: true,
+          merchant_oid: `ELDEN-${stamp}-${level}`,
+          amount: totalKurus === null ? null : i === 0 ? totalKurus - share * (levels.length - 1) : share,
+          currency: "TL",
+        }))
+      )
+      .select("*");
+    if (error) {
+      alert("Paket tanımlanamadı: " + error.message);
+      return;
+    }
+    setOrders((prev) => [...prev, ...(data || [])]);
+
+    let activationError = "";
+    if (!student.is_active && student.id) {
+      const { error: userError } = await supabase.from("users").update({ is_active: true }).eq("id", student.id);
+      if (userError) activationError = userError.message;
+      else setStudents((prev) => prev.map((s) => (s.id === student.id ? { ...s, is_active: true } : s)));
+    }
+
+    setCashEmail("");
+    setCashLevels([]);
+    setCashAmount("");
+    alert(
+      activationError
+        ? "Paket tanımlandı ama hesap aktif edilemedi: " + activationError
+        : "Paket tanımlandı. Öğrenci çıkış yapıp yeniden girince görür."
+    );
+  } catch {
+    alert("Bağlantı hatası. Tekrar denemeden önce sayfayı yenileyip paketin tanımlanıp tanımlanmadığını kontrol et.");
+  } finally {
+    setCashSaving(false);
+  }
+}
+
 async function handleAddLiveStudent() {
   const email = newStudentEmail.trim().toLowerCase();
   const name = newStudentName.trim();
@@ -684,6 +788,70 @@ return (
     Geçici şifre: <span className="font-black">123456</span>
   </p>
 </div>
+        <div className="mb-6 rounded-3xl border border-blue-200 bg-blue-50 p-5">
+          <h2 className="text-xl font-black text-slate-900">💵 Elden Ödeme: Dijital Paket Tanımla</h2>
+          <p className="mt-1 text-sm text-slate-600">Ödemeyi elden aldığın, sitede hesabı olan öğrenciye paket aç.</p>
+          <div className="mt-4 grid gap-3 md:grid-cols-4">
+            <input
+              value={cashEmail}
+              onChange={(e) => setCashEmail(e.target.value)}
+              type="email"
+              list="cash-student-emails"
+              aria-label="Öğrencinin e-postası"
+              placeholder="Öğrencinin e-postası"
+              className="min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
+            />
+            <datalist id="cash-student-emails">
+              {students.filter((s) => s.email).map((s) => (
+                <option key={s.id || s.email} value={s.email}>{s.name || s.full_name || ""}</option>
+              ))}
+            </datalist>
+            <select
+              value={cashPkg}
+              onChange={(e) => setCashPkg(e.target.value as "practice" | "master")}
+              aria-label="Paket"
+              className="min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
+            >
+              <option value="master">Zirve (12 ay)</option>
+              <option value="practice">Gelişim (6 ay)</option>
+            </select>
+            <input
+              value={cashAmount}
+              onChange={(e) => setCashAmount(e.target.value)}
+              inputMode="numeric"
+              aria-label="Alınan toplam tutar"
+              placeholder="Toplam tutar, TL (isteğe bağlı)"
+              className="min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900"
+            />
+            <button
+              type="button"
+              onClick={handleCashPackage}
+              disabled={cashSaving}
+              className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {cashSaving ? "Kaydediliyor…" : "Paketi Tanımla"}
+            </button>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {(["A1", "A2", "B1"] as const).map((level) => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={cashLevels.includes(level)}
+                onClick={() =>
+                  setCashLevels((prev) => (prev.includes(level) ? prev.filter((l) => l !== level) : [...prev, level]))
+                }
+                className={`rounded-full px-5 py-2 text-sm font-black transition ${
+                  cashLevels.includes(level)
+                    ? "bg-yellow-400 text-slate-900"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {cashLevels.includes(level) ? "✓" : "＋"} {level}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="mb-5 flex flex-wrap gap-2 sm:gap-3">
   {[
     { key: "all", label: "Tüm Öğrenciler" },
