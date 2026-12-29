@@ -95,7 +95,7 @@ import FinoTab, { finoNextStep } from "@/components/fino/FinoTab";
 import CumleTab from "@/components/cumle/CumleTab";
 import GrammarWorksheets from "@/components/materials/GrammarWorksheets";
 import { createPortal } from "react-dom";
-import type { CumleLevel } from "@/lib/cumle";
+import { cumleStations, type CumleLevel } from "@/lib/cumle";
 import { useFinoProgress } from "@/lib/fino/progress";
 import { WhatsAppLink } from "@/app/components/WhatsAppButton";
 
@@ -299,7 +299,7 @@ const SECTION_TIPS: Record<string, string> = {
   classleague: "Sınıfındaki yerini gör. Ustalık testlerini çözdükçe yukarı çıkarsın!",
   exams: "Deneme sınavını gerçek sınav gibi çöz: süreyi başlat ve ara verme.",
   document: "Almanca kursu gördüğünü gösteren belgeni buradan alabilirsin. Önce ne işe yaradığını oku, örnek belgeye bak.",
-  progress: "Ustalık ve Kelime Arenası'nda ne kadar ilerlediğini burada görürsün. Eksik kalan bölüme dokunup devam et.",
+  progress: "Cümle Çalışması, Ustalık ve Kelime Arenası'nda ne kadar ilerlediğini burada görürsün. Eksik kalan bölüme dokunup devam et.",
   settings: "Profil bilgilerini ve şifreni buradan güncelleyebilirsin.",
 };
 
@@ -778,7 +778,7 @@ const pwaYukle = async () => {
   const [streak, setStreak] = useState(0);
   const [inactiveDays, setInactiveDays] = useState(0);
 const [lastActiveDate, setLastActiveDate] = useState<string | null>(null);
-  type DailyTaskKey = "watch" | "lesson" | "pdf" | "speaking";
+  type DailyTaskKey = "watch" | "cumle" | "lesson" | "pdf" | "speaking";
 
 const dailyTasks: {
   key: DailyTaskKey;
@@ -789,6 +789,11 @@ const dailyTasks: {
     key: "watch",
     title: "Bir ders izle",
     desc: "Bugün en az bir video dersi aç.",
+  },
+  {
+    key: "cumle",
+    title: "Cümle Çalışması yap",
+    desc: "Bugün en az bir durağı geç.",
   },
   {
     key: "lesson",
@@ -953,6 +958,7 @@ const taskStorageKey = `dashboard_daily_tasks_${currentUsername}_${todayKey}`;
 
 const [completedTasks, setCompletedTasks] = useState<Record<DailyTaskKey, boolean>>({
   watch: false,
+  cumle: false,
   lesson: false,
   pdf: false,
   speaking: false,
@@ -2690,13 +2696,11 @@ useEffect(() => {
       isLiveCourseSlug(order.product_slug || order.productSlug)
   ));
 
-  // Günlük görevler: Konuşma Kulübü yalnızca canlı kurs öğrencilerine açık olduğu için
-  // dijital öğrencilerin günlük görevlerinde konuşma görevi yer almaz (kilitli görev gösterilmez).
-  // Canlı kurs: Ustalık + Kelime Arenası + Konuşma; dijital: Ders izle + Ustalık + Kelime Arenası.
-  // Konuşma Kulübü kapalıyken herkes aynı üç görevi görür: Ders izle + Ustalık + Kelime Arenası.
-  const visibleDailyTasks = SPEAKING_CLUB_VISIBLE && hasAnyLiveCourseOrder
-    ? dailyTasks.filter((t) => t.key !== "watch")
-    : dailyTasks.filter((t) => t.key !== "speaking");
+  // Günlük görevler: Cümle Çalışması + Ustalık + Kelime Arenası (herkes için aynı).
+  // Ders izleme görev sayılmaz; Konuşma yalnızca kulüp açıkken canlı kurs öğrencilerine görünür.
+  const visibleDailyTasks = dailyTasks.filter(
+    (t) => t.key !== "watch" && (t.key !== "speaking" || (SPEAKING_CLUB_VISIBLE && hasAnyLiveCourseOrder))
+  );
   const visibleDoneCount = visibleDailyTasks.filter((t) => completedTasks[t.key]).length;
   const dailyProgressPercent = Math.round((visibleDoneCount / visibleDailyTasks.length) * 100);
 
@@ -2748,7 +2752,7 @@ useEffect(() => {
   const finoUsername = String(currentUser?.username || (currentUsername !== "guest" ? currentUsername : "") || "")
     .trim()
     .toLowerCase();
-  const { progress: finoProgress, complete: completeFino } = useFinoProgress(finoUsername);
+  const { progress: finoProgress, complete: completeFino, loaded: finoLoaded } = useFinoProgress(finoUsername);
   // Fino seviyesi: panelde seçili seviye A2 ise A2 yolu, değilse A1 yolu (sekmede değiştirilebilir)
   const [finoLevel, setFinoLevel] = useState<"A1" | "A2" | "B1">("A1");
   useEffect(() => {
@@ -4164,9 +4168,10 @@ async function handleFreeStarterStart(level: Level) {
 }
 
 // ── Seviye genel ilerlemesi (İlerleme sekmesi ve Kalan Süre kartı ortak) ──
-// Ustalık testleri + Kelime Arenası + (içeriği açık seviyelerde) Konuşma Kulübü.
+// Cümle Çalışması + Ustalık + Kelime Arenası (+ açıksa Konuşma Kulübü). Her bölümün payı eşittir;
+// video izlemek sayılmaz. %100 yalnızca hepsi tamamen bitince görünür (belge sınavının şartı).
 function computeLevelProgress(level: Level) {
-  const statsReady = progressStats.loaded && progressStats.level === level;
+  const statsReady = progressStats.loaded && progressStats.level === level && finoLoaded;
   const masteryTotal =
     level === "A1" ? masteryThemes.length : level === "A2" ? a2MasteryThemes.length : 0;
   const wordTotal = WORD_ARENA_THEMES_PER_LEVEL;
@@ -4187,11 +4192,19 @@ function computeLevelProgress(level: Level) {
           getSpeakingStepCount(level)
       );
 
-  const overallTotal = masteryTotal + wordTotal + speakingTotal;
-  const overallPercent =
-    overallTotal > 0
-      ? Math.round(((masteryDone + wordDone + speakingDone) / overallTotal) * 100)
-      : 0;
+  const cumleSeq = cumleStations(level);
+  const cumleTotal = cumleSeq.length;
+  const cumleDone = cumleSeq.filter((st) => finoProgress[st.id]).length;
+
+  const parts = [
+    [masteryDone, masteryTotal],
+    [wordDone, wordTotal],
+    [cumleDone, cumleTotal],
+    [speakingDone, speakingTotal],
+  ].filter(([, total]) => total > 0);
+  const overallPercent = parts.every(([done, total]) => done >= total)
+    ? 100
+    : Math.min(99, Math.round((parts.reduce((sum, [done, total]) => sum + done / total, 0) / parts.length) * 100));
 
   return {
     statsReady,
@@ -4199,6 +4212,8 @@ function computeLevelProgress(level: Level) {
     masteryDone,
     wordTotal,
     wordDone,
+    cumleTotal,
+    cumleDone,
     speakingCounted,
     speakingMember,
     speakingTotal,
@@ -5616,27 +5631,19 @@ const isOpen =
 
   <div className="mt-4 grid gap-2 md:grid-cols-3">
     {[
-      ...(SPEAKING_CLUB_VISIBLE && hasAnyLiveCourseOrder
-        ? []
-        : [
-            {
-              icon: "🎬",
-              title: "Ders İzle",
-              desc: todayLesson?.title || "Bugünkü dersine devam et",
-              color: "bg-blue-50 border-blue-200",
-              iconBg: "bg-blue-100",
-              action: () => {
-                if (todayLesson) {
-                  setSelectedLesson(todayLesson);
-                  setShowUpsell(false);
-                  localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
-                }
-                setActiveDashboardTab("lessons");
-              },
-              badge: completedTasks.watch ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700",
-              badgeText: completedTasks.watch ? "✓ İzlendi" : "İzle",
-            },
-          ]),
+      {
+        icon: "✍️",
+        title: "Cümle Çalışması",
+        desc: "Cümle kur, sesli söyle",
+        color: "bg-blue-50 border-blue-200",
+        iconBg: "bg-blue-100",
+        action: () => {
+          setCumleLevel(selectedLevel);
+          setActiveDashboardTab("cumle");
+        },
+        badge: completedTasks.cumle ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700",
+        badgeText: completedTasks.cumle ? "✓ Yapıldı" : "Başla",
+      },
       {
         icon: "🏆",
         title: "Ustalık Testi Çöz",
@@ -6082,6 +6089,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
 
             setCompletedTasks({
               watch: false,
+              cumle: false,
               lesson: false,
               pdf: false,
               speaking: false,
@@ -7392,7 +7400,10 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
 {activeDashboardTab === "cumle" && (
   <CumleTab
     progress={finoProgress}
-    onComplete={(id, stars, score) => completeFino(id, stars, score)}
+    onComplete={(id, stars, score) => {
+      completeFino(id, stars, score);
+      completeDailyTask("cumle");
+    }}
     level={cumleLevel}
     onLevelChange={setCumleLevel}
     premium={cumlePremium}
@@ -8604,6 +8615,8 @@ if (!isPreviousThemeCompleted) {
     masteryDone,
     wordTotal,
     wordDone,
+    cumleTotal,
+    cumleDone,
     speakingCounted,
     speakingMember,
     speakingTotal,
@@ -8611,7 +8624,7 @@ if (!isPreviousThemeCompleted) {
     overallPercent,
   } = computeLevelProgress(shownLevel);
   const otherStepsDone =
-    statsReady && masteryDone === masteryTotal && wordDone === wordTotal;
+    statsReady && masteryDone === masteryTotal && wordDone === wordTotal && cumleDone === cumleTotal;
   const showSpeakingNudge =
     speakingCounted && !speakingMember && otherStepsDone;
   const maxMinutes = Math.max(30, ...progressStats.activityDays.map((day) => day.minutes));
@@ -8674,7 +8687,7 @@ if (!isPreviousThemeCompleted) {
       <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-black text-amber-900">
-            🎙️ Harika! Ustalık testlerini ve Kelime Arenası'nı tamamladın.
+            🎙️ Harika! Cümle Çalışması'nı, Ustalık testlerini ve Kelime Arenası'nı tamamladın.
           </p>
           <p className="mt-1 text-sm text-amber-800">
             %100'e ulaşmak ve belge sınavına girebilmek için son adım konuşma.
@@ -8707,7 +8720,15 @@ if (!isPreviousThemeCompleted) {
   </section>
 
   {/* AYRINTILAR */}
-  <section className={`mb-8 grid gap-4 sm:grid-cols-2 ${speakingCounted ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+  <section className={`mb-8 grid gap-4 sm:grid-cols-2 ${speakingCounted ? "lg:grid-cols-3" : "lg:grid-cols-5"}`}>
+    <div className="rounded-3xl bg-white p-6 shadow-lg">
+      <p className="text-sm text-slate-500">Cümle Çalışması</p>
+      <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
+        {cumleTotal > 0 ? `${cumleDone}/${cumleTotal}` : "—"}
+      </h2>
+      <p className="mt-1 text-xs text-slate-400">{shownLevel} geçilen durak</p>
+    </div>
+
     <div className="rounded-3xl bg-white p-6 shadow-lg">
       <p className="text-sm text-slate-500">Geçilen Ustalık Testi</p>
       <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
@@ -9051,6 +9072,7 @@ if (!isPreviousThemeCompleted) {
   setSelectedLesson(null);
   setCompletedTasks({
     watch: false,
+    cumle: false,
     lesson: false,
     pdf: false,
     speaking: false,

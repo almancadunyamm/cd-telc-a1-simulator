@@ -30,7 +30,7 @@ function buildSteps(name: string, variant: FinoTourVariant): Step[] {
     {
       icon: "🏠",
       title: "Ana Sayfa: günlük görevler",
-      text: "Her gün seni üç küçük görev bekliyor: ders izleme, Ustalık ve Kelime Arenası. Görevleri bitirdikçe günlük serin büyür.",
+      text: "Her gün seni üç küçük görev bekliyor: Cümle Çalışması, Ustalık ve Kelime Arenası. Görevleri bitirdikçe günlük serin büyür.",
       tab: "home",
       tabLabel: "Ana Sayfa",
     },
