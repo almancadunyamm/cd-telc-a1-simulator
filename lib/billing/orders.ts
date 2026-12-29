@@ -1,5 +1,3 @@
-import { supabase } from "@/lib/supabase";
-
 export type OrderStatus =
   | "pending_payment"
   | "paid_waiting_activation"
@@ -79,19 +77,18 @@ export function createPendingOrder(params: {
   const orders = getBillingOrders();
   saveBillingOrders([order, ...orders]);
 
-  supabase
-    .from("orders")
-    .insert({
-      username: params.username,
-      product_slug: params.productSlug,
-      level: params.level,
-      status: "pending_payment",
+  // Veritabanı kaydı sunucuda, oturum doğrulanarak açılır.
+  fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ slug: params.productSlug }),
+    keepalive: true,
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      if (data?.status !== "success") console.error("Sipariş kaydı hatası:", data?.reason);
     })
-    .then(({ error }) => {
-      if (error) {
-        console.error("Supabase sipariş kaydı hatası:", error.message);
-      }
-    });
+    .catch((error) => console.error("Sipariş kaydı hatası:", error));
 
   return order;
 }

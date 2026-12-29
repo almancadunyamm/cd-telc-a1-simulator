@@ -39,7 +39,10 @@ export function verifyPassword(password: string, stored: unknown): boolean {
       p: Number(p),
       maxmem: 64 * 1024 * 1024,
     });
-    return safeEqual(actual, expected);
+    if (safeEqual(actual, expected)) return true;
+    // Kayıtta şifre kırpılarak saklanır; başında/sonunda boşlukla yazan eskisi gibi girebilsin.
+    const trimmed = password.trim();
+    return trimmed !== password && verifyPassword(trimmed, stored);
   }
   // Eski açık metin kayıt (kayıt sırasında trim ediliyordu)
   const a = Buffer.from(stored.trim());

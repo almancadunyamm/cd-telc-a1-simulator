@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { supabase } from "@/lib/supabase";
 import { buildCallbackHash, getPaytrCredentials } from "@/lib/billing/paytr";
 import { grantOrderAccess } from "@/lib/billing/grant-access";
 import { DOCUMENT_MERCHANT_OID_PREFIX } from "@/lib/documents/config";
@@ -50,6 +49,7 @@ export async function POST(req: NextRequest) {
     return handleDocumentPayment({ merchantOid, status, totalAmount });
   }
 
+  const supabase = getServiceSupabase();
   const { data: order, error: findError } = await supabase
     .from("orders")
     .select("*")

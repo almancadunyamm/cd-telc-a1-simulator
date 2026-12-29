@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { adminPost } from "@/lib/admin/api";
 import { ACCESS_LEVELS, B1_PROTECTED_CLASS_NAME, computeLevelAccessEnds, daysLeft, levelsOfSlug } from "@/lib/access/level-access";
 
 type Level = "A1" | "A2" | "B1";
@@ -447,21 +448,6 @@ async function deleteStudent(student: User) {
   }
 }
 
-// users tablosuna yazma sunucuda, yönetici oturumu doğrulanarak yapılır. Hata varsa mesajını döner.
-async function saveUser(payload: Record<string, unknown>): Promise<string | null> {
-  try {
-    const res = await fetch("/api/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => null);
-    return data?.status === "success" ? null : data?.reason || "İşlem yapılamadı.";
-  } catch {
-    return "Bağlantı hatası.";
-  }
-}
-
 // Elden alınan ödeme: hesabı olan öğrenciye dijital paket (Gelişim / Zirve) tanımlar.
 // Her seviye için tamamlanmış ayrı bir sipariş açılır; "ELDEN-" kayıt numarası ödemenin elden alındığını gösterir.
 async function handleCashPackage() {
@@ -515,47 +501,27 @@ async function handleCashPackage() {
 
   setCashSaving(true);
   try {
-    const stamp = Date.now();
-    const share = totalKurus === null ? 0 : Math.floor(totalKurus / levels.length);
-    // Tek insert: seviyelerin ya hepsi kaydedilir ya hiçbiri.
-    const { data, error } = await supabase
-      .from("orders")
-      .insert(
-        levels.map((level, i) => ({
-          username: email,
-          product_slug: `${level.toLowerCase()}-${cashPkg}`,
-          level,
-          status: "completed",
-          is_activated: true,
-          merchant_oid: `ELDEN-${stamp}-${level}`,
-          amount: totalKurus === null ? null : i === 0 ? totalKurus - share * (levels.length - 1) : share,
-          currency: "TL",
-        }))
-      )
-      .select("*");
-    if (error) {
-      alert("Paket tanımlanamadı: " + error.message);
+    const result = await adminPost("/api/admin/orders", {
+      action: "cash-package",
+      email,
+      pkg: cashPkg,
+      levels,
+      amountKurus: totalKurus,
+    });
+    if (result.status !== "success") {
+      alert(
+        "Paket tanımlanamadı: " + result.reason +
+          (result.reason === "Bağlantı hatası." ? " Tekrar denemeden önce sayfayı yenileyip kontrol et." : "")
+      );
       return;
     }
-    setOrders((prev) => [...prev, ...(data || [])]);
-
-    let activationError = "";
-    if (!student.is_active && student.id) {
-      const failed = await saveUser({ action: "activate", email });
-      if (failed) activationError = failed;
-      else setStudents((prev) => prev.map((s) => (s.id === student.id ? { ...s, is_active: true } : s)));
-    }
+    setOrders((prev) => [...prev, ...(result.orders || [])]);
+    setStudents((prev) => prev.map((s) => (s.id === student.id ? { ...s, is_active: true } : s)));
 
     setCashEmail("");
     setCashLevels([]);
     setCashAmount("");
-    alert(
-      activationError
-        ? "Paket tanımlandı ama hesap aktif edilemedi: " + activationError
-        : "Paket tanımlandı. Öğrenci çıkış yapıp yeniden girince görür."
-    );
-  } catch {
-    alert("Bağlantı hatası. Tekrar denemeden önce sayfayı yenileyip paketin tanımlanıp tanımlanmadığını kontrol et.");
+    alert("Paket tanımlandı. Öğrenci çıkış yapıp yeniden girince görür.");
   } finally {
     setCashSaving(false);
   }
@@ -592,74 +558,15 @@ if (!selectedClassId) {
     return;
   }
 
-  const saveError = await saveUser({ action: "save-student", email, name });
-  if (saveError) {
-    alert("Öğrenci oluşturulamadı: " + saveError);
-    return;
-  }
-
-  for (const level of newStudentLevels) {
-    const slug = `live-${level.toLowerCase()}`;
-
-    const { data: existingOrders } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("username", email)
-      .eq("product_slug", slug)
-      .limit(1);
-
-    if (!existingOrders || existingOrders.length === 0) {
-      const { error: orderError } = await supabase.from("orders").insert({
-        username: email,
-        product_slug: slug,
-        level,
-        status: "completed",
-        is_activated: true,
-      });
-
-      if (orderError) {
-        alert(`${level} siparişi oluşturulamadı.`);
-        console.log(orderError);
-        return;
-      }
-    }
-  }
-  // Öğrenci paneli sınıf erişimini "student_class_access" tablosundan okur.
-  // Aynı seviyedeki eski sınıf ataması (varsa) yenisiyle değiştirilir;
-  // diğer seviyelerin atamaları korunur.
-  const { data: existingAccess } = await supabase
-    .from("student_class_access")
-    .select("*")
-    .eq("username", email);
-
-  const sameLevelAccessIds = (existingAccess || [])
-    .filter((item: any) => {
-      const relatedClass = classes.find((cls: any) => cls.id === item.main_class_id);
-      return relatedClass?.level === selectedClass.level;
-    })
-    .map((item: any) => item.id);
-
-  if (sameLevelAccessIds.length > 0) {
-    await supabase
-      .from("student_class_access")
-      .delete()
-      .in("id", sameLevelAccessIds);
-  }
-
-  const { error: accessError } = await supabase
-    .from("student_class_access")
-    .insert({
-      username: email,
-      main_class_id: selectedClassId,
-      extra_class_access: [],
-    });
-
-  if (accessError) {
-    alert(
-      "Öğrenci ve sipariş oluşturuldu ancak sınıfa atanamadı: " +
-        accessError.message +
-        " — Öğrenciler sayfasından sınıfa atayabilirsin."
-    );
+  const result = await adminPost("/api/admin/orders", {
+    action: "enroll-live",
+    email,
+    name,
+    levels: newStudentLevels,
+    classId: selectedClassId,
+  });
+  if (result.status !== "success") {
+    alert("Öğrenci eklenemedi: " + result.reason);
     return;
   }
 

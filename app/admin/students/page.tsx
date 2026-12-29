@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { adminPost } from "@/lib/admin/api";
 import { supabase } from "@/lib/supabase";
 
 type ClassItem = {
@@ -123,61 +124,15 @@ if (startLevelPeriod) {
   if (!confirmed) return;
 }
 
-const { data: existingAccess } = await supabase
-  .from("student_class_access")
-  .select("*")
-  .eq("username", normalizedUsername);
-
-const sameLevelAccess =
-  existingAccess?.find((item: any) => {
-    const relatedClass = classes.find(
-      (c) => c.id === item.main_class_id
-    );
-
-    return relatedClass?.level === selectedLevel;
-  });
-
-if (sameLevelAccess) {
-  await supabase
-    .from("student_class_access")
-    .delete()
-    .eq("id", sameLevelAccess.id);
-}
-
-const { error } = await supabase
-  .from("student_class_access")
-  .insert({
-    username: normalizedUsername,
-    main_class_id: mainClassId,
-    extra_class_access: [],
-  });
-
-if (error) {
-  alert("Öğrenci sınıfa atanamadı: " + error.message);
+const result = await adminPost("/api/admin/orders", {
+  action: "assign-class",
+  email: normalizedUsername,
+  classId: mainClassId,
+  startPeriod: startLevelPeriod,
+});
+if (result.status !== "success") {
+  alert("Öğrenci sınıfa atanamadı: " + result.reason);
   return;
-}
-
-if (startLevelPeriod) {
-  // Seviyenin 6 aylık canlı kurs süresi, bu 0 TL'lik tamamlanmış sipariş
-  // kaydının tarihinden başlar (panel en geç biten siparişi esas alır;
-  // böylece paketle önceden alınmış seviyelerde süre bugünden başlar).
-  const { error: orderError } = await supabase.from("orders").insert({
-    username: normalizedUsername,
-    product_slug: `live-${selectedLevel.toLowerCase()}`,
-    level: selectedLevel,
-    status: "completed",
-    is_activated: true,
-    amount: 0,
-    currency: "TL",
-  });
-
-  if (orderError) {
-    alert(
-      "Öğrenci sınıfa atandı ancak seviye süresi başlatılamadı: " +
-        orderError.message
-    );
-    return;
-  }
 }
 
 const { data: refreshedAccess } = await supabase

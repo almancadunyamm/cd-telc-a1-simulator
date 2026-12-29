@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ActivateOrderButton from "./activate-order-button";
 import { supabase } from "@/lib/supabase";
+import { adminPost } from "@/lib/admin/api";
 import type { BillingOrder } from "@/lib/billing/orders";
 
 type EnrichedOrder = BillingOrder & {
@@ -85,8 +86,7 @@ export default function ActivateOrdersPage() {
   }, []);
 
   async function autoTrashOldOrders() {
-    await supabase.rpc("auto_trash_old_orders");
-    await supabase.rpc("auto_delete_trashed_orders");
+    await adminPost("/api/admin/orders", { action: "cleanup" });
   }
 
   async function loadOrders() {
@@ -176,13 +176,9 @@ export default function ActivateOrdersPage() {
     const confirmed = window.confirm("Bu siparişi iptal etmek istediğinizden emin misiniz?");
     if (!confirmed) return;
 
-    const { error } = await supabase
-      .from("orders")
-      .update({ cancelled_at: new Date().toISOString() })
-      .eq("id", orderId);
-
-    if (error) {
-      alert("İptal edilemedi: " + error.message);
+    const result = await adminPost("/api/admin/orders", { action: "cancel", id: orderId });
+    if (result.status !== "success") {
+      alert("İptal edilemedi: " + result.reason);
       return;
     }
 
@@ -190,13 +186,9 @@ export default function ActivateOrdersPage() {
   }
 
   async function handleRestore(orderId: string) {
-    const { error } = await supabase
-      .from("orders")
-      .update({ trash_at: null, cancelled_at: null })
-      .eq("id", orderId);
-
-    if (error) {
-      alert("Geri alınamadı: " + error.message);
+    const result = await adminPost("/api/admin/orders", { action: "restore", id: orderId });
+    if (result.status !== "success") {
+      alert("Geri alınamadı: " + result.reason);
       return;
     }
 
@@ -207,13 +199,9 @@ export default function ActivateOrdersPage() {
     const confirmed = window.confirm("Bu sipariş kalıcı olarak silinecek. Emin misiniz?");
     if (!confirmed) return;
 
-    const { error } = await supabase
-      .from("orders")
-      .delete()
-      .eq("id", orderId);
-
-    if (error) {
-      alert("Silinemedi: " + error.message);
+    const result = await adminPost("/api/admin/orders", { action: "delete", id: orderId });
+    if (result.status !== "success") {
+      alert("Silinemedi: " + result.reason);
       return;
     }
 

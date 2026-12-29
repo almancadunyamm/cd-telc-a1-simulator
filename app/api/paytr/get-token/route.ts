@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
 import { getPricedProduct, isFreeProduct } from "@/lib/billing/pricing";
 import { getLevelsFromProductSlug } from "@/lib/billing/levels";
 import { A1_COURSE, A1_COURSE_SLUGS, A1_PESIN_SLUG, computeA1Plan, isA1CourseSlug } from "@/lib/billing/a1-live-campaign";
@@ -51,6 +50,8 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const supabase = getServiceSupabase();
 
     // Kullanıcıyı doğrula — var olmayan/emin olunmayan bir kullanıcı adına
     // sipariş açılmasın.

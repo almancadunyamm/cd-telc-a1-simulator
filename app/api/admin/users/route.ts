@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_LOGIN_REQUIRED, isAdminEmail, requireAdmin } from "@/lib/auth/admin";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPassword, isHashed, verifyPassword } from "@/lib/auth/password";
 import { getServiceSupabase, isDocumentSystemConfigured, normalizeUsername } from "@/lib/documents/server";
 
 export const runtime = "nodejs";
@@ -27,19 +27,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: "success" });
     }
 
+    // Düz yazı şifreleri özete çevirir (küçük gruplar hâlinde). Kimsenin şifresi değişmez;
+    // özet kaydedilmeden önce eski şifreyle doğrulanır. Yanıtta yalnızca sayı döner.
+    if (body?.action === "hash-passwords") {
+      const { data: rows, error } = await db.from("users").select("id, password").not("password", "like", "scrypt$%").limit(40);
+      if (error) throw error;
+      let converted = 0;
+      for (const row of rows || []) {
+        const plain = String(row.password || "").trim();
+        if (!plain || isHashed(row.password)) continue;
+        const hash = hashPassword(plain);
+        if (!verifyPassword(plain, hash)) continue;
+        const { data: done, error: upErr } = await db
+          .from("users")
+          .update({ password: hash })
+          .eq("id", row.id)
+          .not("password", "like", "scrypt$%")
+          .select("id");
+        if (upErr) throw upErr;
+        converted += done?.length || 0;
+      }
+      const { count, error: countError } = await db
+        .from("users")
+        .select("id", { count: "exact", head: true })
+        .not("password", "like", "scrypt$%");
+      if (countError) throw countError;
+      return NextResponse.json({ status: "success", converted, remaining: count });
+    }
+
     if (!name || !EMAIL.test(email) || email.length > 200) return bad("Ad soyad ve geçerli bir e-posta zorunlu.");
     if (await isAdminEmail(email)) return bad("Bu e-posta yönetici hesabına ait.", 409);
     const { data: existing, error: findError } = await db.from("users").select("id, role").eq("email", email).limit(1).maybeSingle();
     if (findError) throw findError;
-
-    if (body?.action === "save-student") {
-      if (existing && existing.role && existing.role !== "student") return bad("Bu e-posta bir öğretmen hesabına ait.", 409);
-      const { error } = existing
-        ? await db.from("users").update({ name, role: "student", is_active: true }).eq("id", existing.id)
-        : await db.from("users").insert({ name, email, password: hashPassword("123456"), role: "student", is_active: true });
-      if (error) throw error;
-      return NextResponse.json({ status: "success" });
-    }
 
     if (body?.action === "save-teacher") {
       const id = String(body?.id || "");

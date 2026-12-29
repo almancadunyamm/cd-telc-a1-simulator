@@ -4137,29 +4137,18 @@ async function handleFreeStarterStart(level: Level) {
 
   const slug = `${level.toLowerCase()}-starter`;
 
-  const { data: existing } = await supabase
-    .from("orders")
-    .select("id")
-    .eq("username", username)
-    .eq("product_slug", slug)
-    .in("status", ["completed", "active"])
-    .limit(1);
+  // Sunucu, süren bir Başlangıç varsa yenisini açmaz; süresi dolmuşsa yeni 3 aylık dönem başlatır.
+  const result = await fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ slug }),
+  })
+    .then((res) => res.json())
+    .catch(() => null);
 
-  // İlk açılışta aynı Başlangıç siparişi varsa tekrar açılmaz; süresi dolan seviyede
-  // eski sipariş olsa bile yeni bir sipariş (yeni 3 aylık dönem) açılır.
-  if (isRenewal || !existing || existing.length === 0) {
-    const { error } = await supabase.from("orders").insert({
-      username,
-      product_slug: slug,
-      level,
-      status: "completed",
-      is_activated: true,
-    });
-
-    if (error) {
-      alert("Başlangıç paketi açılamadı. Lütfen tekrar dene.");
-      return;
-    }
+  if (result?.status !== "success") {
+    alert("Başlangıç paketi açılamadı. " + (result?.reason || "Lütfen tekrar dene."));
+    return;
   }
 
   setPackagePicker(null);

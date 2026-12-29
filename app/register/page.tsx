@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
 import { DIGITAL_SIMULATOR_VISIBLE, LIVE_ACADEMY_VISIBLE } from "@/lib/site-flags";
 import { NAME_REJECT_MESSAGE, looksLikeBotName } from "@/lib/auth/signup-text";
 import GoogleContinue from "../components/GoogleContinue";
@@ -248,19 +247,12 @@ if (selectedSlug) {
     })
   );
 
-  const level =
-    selectedSlug.toLowerCase().includes("b1")
-      ? "B1"
-      : selectedSlug.toLowerCase().includes("a2")
-      ? "A2"
-      : "A1";
-await supabase.from("orders").insert({
-  username: normalizedEmail,
-  product_slug: selectedSlug,
-  level,
-  status: isFreeStarter ? "completed" : "pending_payment",
-  is_activated: isFreeStarter ? true : false,
-});
+  // Sipariş sunucuda açılır: ücretsiz Başlangıç hemen tamamlanır, diğerleri ödeme bekler.
+  await fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ slug: selectedSlug }),
+  }).catch(() => null);
 }
 
     if (isFreeStarter) {
