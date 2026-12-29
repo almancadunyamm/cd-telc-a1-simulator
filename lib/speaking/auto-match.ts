@@ -1,8 +1,9 @@
-import { supabase } from "@/lib/supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSpeakingStepCount, SPEAKING_TASKS_PER_STEP } from "@/app/data/speaking_patterns";
 
 // ── Konuşma Kulübü otomatik partner eşleştirme ──────────────────────────
-// Sunucu tarafı zamanlayıcı olmadığı için eşleştirme öğrencinin tarayıcısında yapılır:
+// Yalnızca sunucuda çalışır (/api/speaking/match). Zamanlayıcı olmadığı için eşleştirme
+// öğrencinin isteğiyle tetiklenir (bkz. match-client.ts):
 //  • öğrenci partner talebi gönderdiğinde,
 //  • partner talebi bekleyen öğrenci panele her girdiğinde.
 // Bekleyen taleplerden aynı seviyede, aynı temada ve cinsiyet tercihleri uyan
@@ -75,7 +76,7 @@ function isFinished(p: SpeakingProgressRow) {
   return p.current_tema > max || (p.current_tema >= max && p.current_gorev > SPEAKING_TASKS_PER_STEP);
 }
 
-async function claimRequest(id: string): Promise<boolean> {
+async function claimRequest(supabase: SupabaseClient, id: string): Promise<boolean> {
   const { data, error } = await supabase
     .from("speaking_requests")
     .update({ durum: "eslesti" })
@@ -85,7 +86,7 @@ async function claimRequest(id: string): Promise<boolean> {
   return !error && Array.isArray(data) && data.length > 0;
 }
 
-async function releaseRequest(id: string) {
+async function releaseRequest(supabase: SupabaseClient, id: string) {
   await supabase.from("speaking_requests").update({ durum: "bekliyor" }).eq("id", id);
 }
 
@@ -94,6 +95,7 @@ async function releaseRequest(id: string) {
  * Talebi yoksa, zaten partneri varsa ya da uygun aday yoksa { matched: false } döner.
  */
 export async function tryAutoMatchSpeakingPartner(
+  supabase: SupabaseClient,
   usernameRaw: string,
   level: string
 ): Promise<AutoMatchResult> {
@@ -148,10 +150,10 @@ export async function tryAutoMatchSpeakingPartner(
       });
 
     for (const cand of candidates) {
-      if (!(await claimRequest(cand.id))) continue; // başka biri aldı
-      if (!(await claimRequest(mine.id))) {
+      if (!(await claimRequest(supabase, cand.id))) continue; // başka biri aldı
+      if (!(await claimRequest(supabase, mine.id))) {
         // benim talebim bu arada başka biri tarafından eşleştirildi
-        await releaseRequest(cand.id);
+        await releaseRequest(supabase, cand.id);
         return { matched: false };
       }
 
@@ -256,6 +258,7 @@ export function normalizePersonName(raw: string): string {
  * Hiçbir şey yazmaz.
  */
 export async function lookupSpeakingFriend(
+  supabase: SupabaseClient,
   usernameRaw: string,
   level: string,
   friend: SpeakingFriendInput,
@@ -335,13 +338,14 @@ export async function lookupSpeakingFriend(
  * hâlâ partnersizse güncellenir (aynı anda başka biriyle eşleştiyse geri alınır).
  */
 export async function matchSpeakingFriend(
+  supabase: SupabaseClient,
   usernameRaw: string,
   level: string,
   friend: SpeakingFriendInput,
   myPhoneRaw: string
 ): Promise<FriendLookupResult> {
   try {
-    const check = await lookupSpeakingFriend(usernameRaw, level, friend, myPhoneRaw);
+    const check = await lookupSpeakingFriend(supabase, usernameRaw, level, friend, myPhoneRaw);
     if (!check.ok) return check;
 
     const username = norm(usernameRaw);

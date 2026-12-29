@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DIGITAL_SIMULATOR_VISIBLE } from "@/lib/site-flags";
 import GoogleContinue from "../components/GoogleContinue";
@@ -17,6 +17,11 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Oturumu dolan öğrenci panelden buraya yönlendirilir (lib/supabase.ts)
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => {
+    setSessionEnded(new URLSearchParams(window.location.search).get("oturum") === "doldu");
+  }, []);
 
   async function handleLogin() {
     if (!email || !password) {
@@ -317,6 +322,11 @@ return (
                 Hesabına giriş yaparak derslerine, sınavlarına ve çalışma
                 planına ulaşabilirsin.
               </p>
+{sessionEnded && (
+  <p role="status" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+    Güvenlik için yeniden giriş yapman gerekiyor. İlerlemen ve paketin olduğu gibi duruyor.
+  </p>
+)}
             </div>
 
             <div className="mt-8">

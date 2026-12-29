@@ -69,13 +69,11 @@ import { a2Tema11Questions } from "@/app/data/mastery-a2/tema11";
 import { a2Tema12Questions } from "@/app/data/mastery-a2/tema12";
 import { getSpeakingExplanation } from "@/app/data/speaking_explanations_b1";
 import {
-  tryAutoMatchSpeakingPartner,
-  lookupSpeakingFriend,
-  matchSpeakingFriend,
   normalizeWhatsappNumber,
   SPEAKING_FRIEND_ROLE,
   type FriendLookupResult,
 } from "@/lib/speaking/auto-match";
+import { requestAutoMatch, requestFriendLookup, requestFriendMatch } from "@/lib/speaking/match-client";
 import {
   getSpeakingPatterns,
   getSpeakingStepCount,
@@ -829,7 +827,9 @@ const studentKey = String(currentUsername || "")
   .trim()
   .toLowerCase();
 useEffect(() => {
-  const interval = setInterval(async () => {
+  // İlk kontrol 2. saniyede, sonra dakikada bir ve yalnızca sekme açıkken (her istek sunucudan geçer).
+  const refresh = async () => {
+    if (document.hidden) return;
     const rawLoggedUser = localStorage.getItem("mock_logged_user");
 
 if (!rawLoggedUser) return;
@@ -938,9 +938,14 @@ setStudentAccess(
       }
     : null
 );
-  }, 2000);
+  };
+  const first = setTimeout(refresh, 2000);
+  const interval = setInterval(refresh, 60_000);
 
-  return () => clearInterval(interval);
+  return () => {
+    clearTimeout(first);
+    clearInterval(interval);
+  };
 }, []);
 
 const taskStorageKey = `dashboard_daily_tasks_${currentUsername}_${todayKey}`;
@@ -3435,7 +3440,7 @@ useEffect(() => {
   (async () => {
     let eslesti = false;
     for (const lvl of SPEAKING_CLUB_CONTENT_LEVELS) {
-      const sonuc = await tryAutoMatchSpeakingPartner(username, lvl);
+      const sonuc = await requestAutoMatch(lvl);
       if (sonuc.matched) eslesti = true;
     }
     if (!cancelled && eslesti) setSpeakingReloadKey((k) => k + 1);
@@ -3540,24 +3545,7 @@ const newDisplayName = String(profileName || "").trim();
     return;
   }
 
-  // Siparişler ve sınıf erişimi sunucuda yeni e-postaya taşındı.
-  if (oldEmail !== newEmail) {
-  await supabase
-    .from("mastery_progress")
-    .update({
-      student_key: newEmail,
-      username: newName,
-    })
-    .or(`student_key.eq.${oldEmail},username.eq.${oldEmail}`);
-} else {
-  await supabase
-    .from("mastery_progress")
-    .update({
-      username: newName,
-    })
-    .eq("student_key", oldEmail);
-}
-
+  // Siparişler, sınıf erişimi ve ilerleme kayıtları sunucuda yeni e-postaya taşındı.
   const updatedUser = {
     ...currentUser,
     username: newEmail,
@@ -3771,7 +3759,7 @@ async function handleArkadasEslesme(kaydetBekle = false) {
       return;
     }
     const arkadas = { phone: speakingArkadasTelefon, email: speakingArkadasEmail, name: speakingArkadasAd };
-    const kontrol = await lookupSpeakingFriend(currentUser.username, speakingLevel, arkadas, benimTelefon);
+    const kontrol = await requestFriendLookup(speakingLevel, arkadas, benimTelefon);
     if (!kontrol.ok) {
       setSpeakingArkadasSonuc({ tip: "uyari", ...arkadasSonucMesaji(kontrol) });
       return;
@@ -3781,7 +3769,7 @@ async function handleArkadasEslesme(kaydetBekle = false) {
       setSpeakingArkadasSonuc({ tip: "uyari", mesaj: "Talep kaydedilemedi: " + error.message });
       return;
     }
-    const sonuc = await matchSpeakingFriend(currentUser.username, speakingLevel, arkadas, benimTelefon);
+    const sonuc = await requestFriendMatch(speakingLevel, arkadas, benimTelefon);
     if (sonuc.ok) {
       setSpeakingArkadasSonuc({ tip: "basari", mesaj: `🎉 ${sonuc.friendName} ile eşleştiniz! Artık birlikte görev yapabilirsiniz.` });
       setSpeakingReloadKey((k) => k + 1);
@@ -3804,7 +3792,7 @@ async function arkadasTalebiniSistemeCevir() {
     .eq("durum", "bekliyor");
   setSpeakingTalepRol("konusan");
   setSpeakingEslesmeModu("sistem");
-  const sonuc = await tryAutoMatchSpeakingPartner(currentUser.username, speakingLevel);
+  const sonuc = await requestAutoMatch(speakingLevel);
   setSpeakingReloadKey((k) => k + 1);
   if (!sonuc.matched) setSpeakingGonderildi((v) => !v);
 }
@@ -7175,7 +7163,7 @@ localStorage.setItem("last_selected_lesson", JSON.stringify(todayLesson));
                                 alert("Talep gönderilemedi: " + talepHata.message);
                                 return;
                               }
-                              const sonuc = await tryAutoMatchSpeakingPartner(currentUser.username, speakingLevel);
+                              const sonuc = await requestAutoMatch(speakingLevel);
                               setSpeakingYukleniyor(false);
                               setSpeakingGonderildi(true);
                               if (sonuc.matched) setSpeakingReloadKey((k) => k + 1);

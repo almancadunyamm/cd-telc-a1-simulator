@@ -34,7 +34,14 @@ export function verifyAdminSessionToken(token: string | undefined | null): strin
   return session?.admin ? session.email : null;
 }
 
-function readSessionToken(token: string | undefined | null): { email: string; admin: boolean } | null {
+/** Bir günden eski geçerli oturum için aynı kişiye yeni çerez değeri; yenileme gerekmiyorsa null. */
+export function renewSessionToken(token: string | undefined | null): string | null {
+  const session = readSessionToken(token);
+  if (!session || session.exp - Date.now() / 1000 > SESSION_MAX_AGE - 86_400) return null;
+  return createSessionToken(session.email, session.admin);
+}
+
+export function readSessionToken(token: string | undefined | null): { email: string; admin: boolean; exp: number } | null {
   const k = key();
   if (!k || !token) return null;
   const [payload, sig] = token.split(".");
@@ -46,7 +53,7 @@ function readSessionToken(token: string | undefined | null): { email: string; ad
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (!data?.e || typeof data.exp !== "number" || data.exp * 1000 < Date.now()) return null;
-    return { email: String(data.e), admin: data.a === 1 };
+    return { email: String(data.e), admin: data.a === 1, exp: data.exp };
   } catch {
     return null;
   }

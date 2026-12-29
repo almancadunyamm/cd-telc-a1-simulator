@@ -43,11 +43,26 @@ export async function POST(req: NextRequest) {
     if (!updated || updated.length === 0) return bad("Hesap bulunamadı.", 404);
 
     if (email !== sessionEmail) {
-      for (const table of ["orders", "student_class_access"]) {
-        const { error } = await db.from(table).update({ username: email }).eq("username", sessionEmail);
-        if (error) console.error(`[auth/profile] ${table}`, error.message);
+      const moves: [table: string, column: string][] = [
+        ["orders", "username"],
+        ["student_class_access", "username"],
+        ["mastery_progress", "student_key"],
+        ["word_progress", "user_email"],
+        ["word_leaderboard", "user_email"],
+        ["fino_progress", "username"],
+        ["speaking_progress", "username"],
+        ["speaking_progress", "partner_email"],
+        ["speaking_requests", "user_email"],
+      ];
+      for (const [table, column] of moves) {
+        const { error } = await db.from(table).update({ [column]: email }).eq(column, sessionEmail);
+        if (error) console.error(`[auth/profile] ${table}.${column}`, error.message);
       }
     }
+
+    // Ustalık tablosundaki görünen ad
+    const { error: nameError } = await db.from("mastery_progress").update({ username: name }).eq("student_key", email);
+    if (nameError) console.error("[auth/profile] mastery_progress.username", nameError.message);
 
     const res = NextResponse.json({ status: "success" });
     const token = createSessionToken(email);
