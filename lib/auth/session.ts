@@ -16,15 +16,25 @@ function key(): Buffer | null {
 
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
 
-export function createSessionToken(email: string): string | null {
+export function createSessionToken(email: string, admin = false): string | null {
   const k = key();
   if (!k) return null;
-  const payload = b64(JSON.stringify({ e: email.trim().toLowerCase(), exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE }));
+  const payload = b64(JSON.stringify({ e: email.trim().toLowerCase(), exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE, ...(admin ? { a: 1 } : {}) }));
   const sig = crypto.createHmac("sha256", k).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
 
 export function verifySessionToken(token: string | undefined | null): string | null {
+  return readSessionToken(token)?.email ?? null;
+}
+
+/** Yalnızca yönetici girişinde verilen oturumlar için e-posta döner. */
+export function verifyAdminSessionToken(token: string | undefined | null): string | null {
+  const session = readSessionToken(token);
+  return session?.admin ? session.email : null;
+}
+
+function readSessionToken(token: string | undefined | null): { email: string; admin: boolean } | null {
   const k = key();
   if (!k || !token) return null;
   const [payload, sig] = token.split(".");
@@ -36,7 +46,7 @@ export function verifySessionToken(token: string | undefined | null): string | n
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (!data?.e || typeof data.exp !== "number" || data.exp * 1000 < Date.now()) return null;
-    return String(data.e);
+    return { email: String(data.e), admin: data.a === 1 };
   } catch {
     return null;
   }

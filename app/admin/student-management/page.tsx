@@ -77,7 +77,7 @@ const [cashSaving, setCashSaving] = useState(false);
   async function loadData() {
     const { data, error } = await supabase
       .from("users")
-      .select("*")
+      .select("id, name, email, role, is_active, created_at")
       .eq("role", "student")
       .order("created_at", { ascending: false });
 
@@ -447,6 +447,21 @@ async function deleteStudent(student: User) {
   }
 }
 
+// users tablosuna yazma sunucuda, yönetici oturumu doğrulanarak yapılır. Hata varsa mesajını döner.
+async function saveUser(payload: Record<string, unknown>): Promise<string | null> {
+  try {
+    const res = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => null);
+    return data?.status === "success" ? null : data?.reason || "İşlem yapılamadı.";
+  } catch {
+    return "Bağlantı hatası.";
+  }
+}
+
 // Elden alınan ödeme: hesabı olan öğrenciye dijital paket (Gelişim / Zirve) tanımlar.
 // Her seviye için tamamlanmış ayrı bir sipariş açılır; "ELDEN-" kayıt numarası ödemenin elden alındığını gösterir.
 async function handleCashPackage() {
@@ -526,8 +541,8 @@ async function handleCashPackage() {
 
     let activationError = "";
     if (!student.is_active && student.id) {
-      const { error: userError } = await supabase.from("users").update({ is_active: true }).eq("id", student.id);
-      if (userError) activationError = userError.message;
+      const failed = await saveUser({ action: "activate", email });
+      if (failed) activationError = failed;
       else setStudents((prev) => prev.map((s) => (s.id === student.id ? { ...s, is_active: true } : s)));
     }
 
@@ -577,35 +592,10 @@ if (!selectedClassId) {
     return;
   }
 
-  const { data: existingUsers } = await supabase
-    .from("users")
-    .select("*")
-    .eq("email", email)
-    .limit(1);
-
-  if (existingUsers && existingUsers.length > 0) {
-    await supabase
-      .from("users")
-      .update({
-        name,
-        role: "student",
-        is_active: true,
-      })
-      .eq("email", email);
-  } else {
-    const { error: userError } = await supabase.from("users").insert({
-      name,
-      email,
-      password: "123456",
-      role: "student",
-      is_active: true,
-    });
-
-    if (userError) {
-      alert("Öğrenci oluşturulamadı.");
-      console.log(userError);
-      return;
-    }
+  const saveError = await saveUser({ action: "save-student", email, name });
+  if (saveError) {
+    alert("Öğrenci oluşturulamadı: " + saveError);
+    return;
   }
 
   for (const level of newStudentLevels) {

@@ -33,7 +33,7 @@ export default function AdminTeachersPage() {
   async function loadTeachers() {
     const { data, error } = await supabase
       .from("users")
-      .select("*")
+      .select("id, name, email, teacher_type, whatsapp, created_at")
       .eq("role", "teacher")
       .order("created_at", { ascending: false });
 
@@ -47,8 +47,8 @@ export default function AdminTeachersPage() {
         id: item.id,
         name: item.name,
         email: item.email,
-        teacherId: item.teacher_id || item.email,
-        password: item.password,
+        teacherId: item.email,
+        password: "",
         teacherType: item.teacher_type || "teacher",
         whatsapp: item.whatsapp || "",
       }))
@@ -76,13 +76,23 @@ export default function AdminTeachersPage() {
       </main>
     );
   }
+  async function saveTeacher(id?: string) {
+    return fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "save-teacher", id, name, email, password, teacherType, whatsapp }),
+    })
+      .then((res) => res.json())
+      .catch(() => null);
+  }
+
   async function handleAddTeacher() {
-    if (!name || !email || !teacherId || !password || !whatsapp) {
+    if (!name || !email || !teacherId || (!password && !editingTeacherId) || !whatsapp) {
   alert("Tüm alanları doldurun.");
   return;
 }
 
-    if (password.length < 6) {
+    if (password && password.trim().length < 6) {
       alert("Şifre en az 6 karakter olmalı.");
       return;
     }
@@ -104,19 +114,9 @@ export default function AdminTeachersPage() {
     }
 
     if (editingTeacherId) {
-  const { error } = await supabase
-    .from("users")
-    .update({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      password: password.trim(),
-      teacher_type: teacherType,
-      whatsapp: whatsapp.trim(),
-    })
-    .eq("id", editingTeacherId);
-
-  if (error) {
-    alert("Öğretmen güncellenemedi: " + error.message);
+  const result = await saveTeacher(editingTeacherId);
+  if (result?.status !== "success") {
+    alert("Öğretmen güncellenemedi: " + (result?.reason || "Bağlantı hatası."));
     return;
   }
 
@@ -129,7 +129,7 @@ export default function AdminTeachersPage() {
             email: email.trim().toLowerCase(),
             teacherType,
             teacherId: email.trim().toLowerCase(),
-            password: password.trim(),
+            password: "",
             whatsapp: whatsapp.trim(),
           }
         : teacher
@@ -153,24 +153,16 @@ export default function AdminTeachersPage() {
       email: email.trim().toLowerCase(),
       teacherType,
       teacherId: teacherId.trim().toLowerCase(),
-password: password.trim(),
+password: "",
 whatsapp: whatsapp.trim(),
     };
 
-    const { error } = await supabase.from("users").insert({
-  name: newTeacher.name,
-  email: newTeacher.email,
-  password: newTeacher.password,
-  role: "teacher",
-  is_active: true,
-  teacher_type: newTeacher.teacherType,
-  whatsapp: newTeacher.whatsapp,
-});
-
-if (error) {
-  alert("Öğretmen Supabase'e kaydedilemedi: " + error.message);
-  return;
-}
+    const result = await saveTeacher();
+    if (result?.status !== "success") {
+      alert("Öğretmen kaydedilemedi: " + (result?.reason || "Bağlantı hatası."));
+      return;
+    }
+    if (result.user?.id) newTeacher.id = result.user.id;
 
 setTeachers([newTeacher, ...teachers]);
 
@@ -190,7 +182,7 @@ setTeachers([newTeacher, ...teachers]);
   setEmail(teacher.email);
   setTeacherType(teacher.teacherType || "teacher");
   setTeacherId(teacher.teacherId);
-  setPassword(teacher.password);
+  setPassword("");
   setWhatsapp(teacher.whatsapp || "");
 }
   function handleDeleteTeacher(id: string) {
@@ -270,7 +262,7 @@ setTeachers([newTeacher, ...teachers]);
               <input
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Şifre en az 6 karakter"
+                placeholder={editingTeacherId ? "Yeni şifre (değişmeyecekse boş bırak)" : "Şifre en az 6 karakter"}
                 type="password"
                 className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-yellow-400"
               />
@@ -328,7 +320,7 @@ setTeachers([newTeacher, ...teachers]);
                         </p>
 
                         <p className="mt-1 text-sm text-slate-500">
-                          Şifre: {String(teacher.password || "").startsWith("scrypt$") ? "•••••• (güvenli saklanıyor)" : teacher.password}
+                          Şifre: •••••• (gizli; "Düzenle" ile yenisi verilebilir)
                         </p>
                         <p className="mt-1 text-sm text-slate-600">
   WhatsApp: {teacher.whatsapp || "Eklenmedi"}

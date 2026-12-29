@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { getServiceSupabase } from "@/lib/documents/server";
 import { getLevelsFromProductSlug, isLiveCourseSlug } from "@/lib/billing/levels";
 
 // Bir sipariş "completed" olduğunda öğrenciye gerçek erişimi veren ortak mantık.
@@ -10,6 +10,7 @@ export async function grantOrderAccess(params: {
 }) {
   const normalizedUsername = String(params.username || "").trim().toLowerCase();
   const slug = String(params.productSlug || "").toLowerCase();
+  const supabase = getServiceSupabase(); // yalnızca sunucuda (PayTR callback) çalışır
 
   // Kullanıcıyı aktif işaretle
   await supabase

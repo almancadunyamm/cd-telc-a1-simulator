@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
 import { DIGITAL_SIMULATOR_VISIBLE } from "@/lib/site-flags";
 import GoogleContinue from "../components/GoogleContinue";
 
@@ -95,23 +94,9 @@ let foundStudent: any = null;
 
 if (serverResult?.status === "success" && serverResult.user) {
   foundStudent = serverResult.user;
-} else if (serverResult && serverResult.status !== "fallback") {
-  alert(serverResult.reason || "Giriş kontrolü yapılamadı.");
-  return;
 } else {
-  // Yedek yol: sunucu girişi kullanılamıyorsa (eski açık metin kayıtlar için)
-  const { data: foundUsers, error } = await supabase
-    .from("users")
-    .select("email, name, role")
-    .eq("email", normalizedEmail)
-    .eq("password", password)
-    .limit(1);
-
-  if (error) {
-    alert("Giriş kontrolü yapılamadı.");
-    return;
-  }
-  foundStudent = foundUsers?.[0];
+  alert(serverResult?.reason || "Giriş kontrolü yapılamadı. Lütfen biraz sonra tekrar deneyin.");
+  return;
 }
 
 

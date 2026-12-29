@@ -211,11 +211,18 @@ const classes: AdminClass[] = (classesFromDb || []).map((item: any) => ({
       ? getLevelsFromProductSlug(productSlug)
       : [getLevelFromOrder(order)];
 
+    const activation = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "activate", email: username }),
+    })
+      .then((res) => res.json())
+      .catch(() => null);
+    if (activation?.status !== "success") {
+      alert(activation?.reason || "Hesap aktif edilemedi. Tekrar deneyin.");
+      return;
+    }
     activateStudentUser(username);
-    await supabase
-  .from("users")
-  .update({ is_active: true })
-  .eq("email", username.toLowerCase());
   const normalizedUsername = username.trim().toLowerCase();
 
 

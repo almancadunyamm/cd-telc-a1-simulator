@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         admin: { username: admin.username, label: admin.label, ...(admin.name ? { name: admin.name } : {}) },
         mustChangePassword: admin.must_change === true,
       });
-      const token = createSessionToken(admin.email);
+      const token = createSessionToken(admin.email, true);
       if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
       return res;
     }

@@ -2072,7 +2072,7 @@ const normalizedUsername = String(parsedUser.username || "")
 
 const { data: activeUsers } = await supabase
   .from("users")
-  .select("*")
+  .select("id, name, email, is_active, created_at")
   .eq("email", normalizedUsername)
   .limit(1);
 
@@ -2125,7 +2125,7 @@ if (!activeStudent || activeStudent.is_active !== true) {
   .select("*");
   const { data: teachersFromDb } = await supabase
   .from("users")
-  .select("*")
+  .select("id, name, email, whatsapp")
   .eq("role", "teacher");
 
 setTeachers(teachersFromDb || []);
@@ -3527,36 +3527,21 @@ const newDisplayName = String(profileName || "").trim();
     return;
   }
 
-  const updateData: any = {
-    email: newEmail,
-    name: newName,
-  };
+  const profileResult = await fetch("/api/auth/profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currentEmail: oldEmail, email: newEmail, name: newName, password: newPassword }),
+  })
+    .then((res) => res.json())
+    .catch(() => null);
 
-  if (newPassword) {
-    updateData.password = newPassword;
-  }
-
-  const { error } = await supabase
-    .from("users")
-    .update(updateData)
-    .eq("email", oldEmail);
-
-  if (error) {
-    alert("Profil güncellenemedi: " + error.message);
+  if (profileResult?.status !== "success") {
+    alert("Profil güncellenemedi: " + (profileResult?.reason || "Bağlantı hatası."));
     return;
   }
 
+  // Siparişler ve sınıf erişimi sunucuda yeni e-postaya taşındı.
   if (oldEmail !== newEmail) {
-  await supabase
-    .from("orders")
-    .update({ username: newEmail })
-    .eq("username", oldEmail);
-
-  await supabase
-    .from("student_class_access")
-    .update({ username: newEmail })
-    .eq("username", oldEmail);
-
   await supabase
     .from("mastery_progress")
     .update({

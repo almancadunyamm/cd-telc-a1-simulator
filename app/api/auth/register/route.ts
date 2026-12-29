@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp, getServiceSupabase, isDocumentSystemConfigured, normalizeUsername } from "@/lib/documents/server";
+import { isAdminEmail } from "@/lib/auth/admin";
 import { hashPassword } from "@/lib/auth/password";
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth/session";
 import { attachReferral } from "@/lib/ao-partner/server";
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
     const db = getServiceSupabase();
     const { data: existing, error: exErr } = await db.from("users").select("id").eq("email", email).limit(1);
     if (exErr) throw exErr;
-    if (existing && existing.length > 0) {
+    if ((existing && existing.length > 0) || (await isAdminEmail(email))) {
       return NextResponse.json({ status: "error", reason: "Bu email ile daha önce kayıt yapılmış." }, { status: 409 });
     }
 
