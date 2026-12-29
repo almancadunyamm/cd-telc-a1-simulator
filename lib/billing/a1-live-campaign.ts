@@ -1,6 +1,7 @@
 // ── A1 Canlı Online Kurs (kullanıcı kararları, 17 Aralık 2026 – son hâli) ──────
-// 2 ay, haftada 2 gün × 2 ders = haftada 4 ders; 32 canlı ders + 24 ders öğretmen rehberliğinde
-// sınav hazırlığı = toplam 56 ders. Ödeme yalnızca kredi kartıyla (PayTR):
+// 26 Ocak 2027 dönemi: Pazartesi-Salı-Çarşamba 20.00–22.00, günde 3, haftada 9 ders. 36 canlı konu dersi +
+// 20 ders offline, öğretmen rehberliğinde sınav hazırlığı = toplam 56 ders. Aşağıdaki aylık / peşin planlar
+// yalnızca eski kayıtlar içindir (güncel satış: a1-sale.ts). Ödeme yalnızca kredi kartıyla (PayTR):
 //   • Aylık: 2.000 TL (toplam 4.000 TL); her ödeme 1 ay erişim verir. Ay bitmeden panelde
 //     hatırlatma çıkar, öğrenci tek tuşla sonraki ayı öder. Ödenmezse 3 gün ek süre, sonra erişim durur.
 //   • Peşin: 3.500 TL (2 ayın tamamı).
@@ -25,16 +26,26 @@ export const A1_COURSE = {
   friendDiscount: 500,
   /** Davet edene, kursa katılan her arkadaş için */
   referralReward: 1000,
-  /** Dönem: Ocak 2027 (ilk hafta). Kayıt sayacı bu tarihten sonraki ödemeleri sayar. */
+  /** Dönem: 26 Ocak 2027 Salı (kullanıcı kararı, 30 Aralık 2026). Yeni dönemde yalnızca bu bloğu güncelle. */
   termLabel: "Ocak dönemi",
-  termStart: "Ocak 2027'nin ilk haftası",
+  /** Cümle içinde: "26 Ocak Salı başlıyor" */
+  termStart: "26 Ocak Salı",
+  termStartIso: "2027-01-26T20:00:00+03:00",
+  /** 36 canlı ders, 12 akşam: 26-27 Ocak, 1-3, 8-10, 15-17 ve 22 Şubat (ara verilmezse) */
+  liveEndIso: "2027-02-22T22:00:00+03:00",
+  weekdays: "Pazartesi, Salı, Çarşamba",
+  hours: "20.00–22.00",
+  daysPerWeek: 3,
+  lessonsPerDay: 3,
+  lessonsPerWeek: 9,
+  liveDuration: "yaklaşık 4 hafta",
   enrollFrom: "2026-12-17T00:00:00+03:00",
   /** Dönemin başlaması için hedef öğrenci sayısı (sayaç) */
   seatGoal: 50,
   /** Sayaç yalnızca kalan yer bu sayıya inince "Son N kişi" gösterir; hedef (50) hiçbir yerde yazmaz (kullanıcı kararı) */
   seatShowLeft: 12,
-  liveLessons: 32,
-  examLessons: 24,
+  liveLessons: 36,
+  examLessons: 20,
   totalLessons: 56,
   /** Aylık ödemede ay bitiminden sonraki ek süre */
   graceDays: 3,
@@ -58,29 +69,11 @@ export function whatsappLink(text: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }
 
-export const A1_CAMPAIGN_FACTS = [
-  { label: "Kurs süresi", value: "2 ay" },
-  { label: "Haftada", value: "2 gün" },
-  { label: "Her gün", value: "2 ders" },
-  { label: "Haftada toplam", value: "4 ders" },
-];
-
-export const A1_CAMPAIGN_FEATURES = [
-  "Toplam 56 ders: 32 canlı ders + 24 ders öğretmen rehberliğinde sınav hazırlığı",
-  "Haftada 2 gün, her gün 2 ders: haftada 4 ders, 2 ayda A1 tamam",
-  "A1 konularının tamamı, sıfırdan ve adım adım",
-  "A1 ders dokümanları, konu özetleri ve çalışma materyalleri",
-  "A1 sınavlarında çıkmış soru tipleri ve örnek deneme sınavları",
-  "Ders kayıtlarına dilediğin zaman tekrar erişim",
-  "Kelime çalışmaları, online testler ve pratik uygulamalar",
-  "Kurs sonunda QR kodlu, doğrulanabilir katılım sertifikası",
-];
-
 /** Arkadaşa gönderilecek hazır WhatsApp mesajı */
 export function inviteMessage(link: string): string {
   return (
     `Almanca öğrenmeye başlıyorum, sen de gel birlikte öğrenelim! 🇩🇪\n` +
-    `Almanca Okulum'da sıfırdan A1 canlı online kurs: 2 ayda 56 ders, QR kodlu sertifika.\n` +
+    `Almanca Okulum'da sıfırdan A1 canlı online kurs: 56 ders, QR kodlu sertifika.\n` +
     `Bu linkle kaydolursan ilk ödemende ${formatTL(A1_COURSE.friendDiscount)} indirim alırsın 👇\n${link}`
   );
 }
@@ -128,17 +121,20 @@ export function computeA1Plan(orders: any[], username: string, freeMonthsEarned 
     .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
   const empty: A1Plan = { plan: null, startedAt: null, paidMonths: 0, freeMonths: 0, coveredMonths: 0, coveredUntil: null, accessEnd: null, complete: false };
   if (!mine.length) return empty;
+  // Dönem sonradan 26 Ocak'a alındı: önceden ödeyen öğrencinin süresi ödeme gününden değil, dönem başından işler
+  const countFrom = (iso: string) =>
+    new Date(iso) >= new Date(A1_COURSE.enrollFrom) && new Date(iso) < new Date(A1_COURSE.termStartIso) ? A1_COURSE.termStartIso : iso;
   const pesin = mine.find((o) => slugOf(o) !== A1_MONTHLY_SLUG);
   if (pesin) {
     const start = dateOf(pesin);
-    const end = addMonthsIso(start, A1_COURSE.months);
+    const end = addMonthsIso(countFrom(start), A1_COURSE.months);
     return { plan: "pesin", startedAt: start, paidMonths: A1_COURSE.months, freeMonths: 0, coveredMonths: A1_COURSE.months, coveredUntil: end, accessEnd: end, complete: true };
   }
   const startedAt = dateOf(mine[0]);
   const paidMonths = Math.min(A1_COURSE.months, mine.length);
   const freeMonths = Math.max(0, Math.min(A1_COURSE.months - paidMonths, freeMonthsEarned));
   const coveredMonths = paidMonths + freeMonths;
-  const coveredUntil = addMonthsIso(startedAt, coveredMonths);
+  const coveredUntil = addMonthsIso(countFrom(startedAt), coveredMonths);
   const complete = coveredMonths >= A1_COURSE.months;
   const accessEnd = complete ? coveredUntil : new Date(new Date(coveredUntil).getTime() + A1_COURSE.graceDays * DAY).toISOString();
   return { plan: "monthly", startedAt, paidMonths, freeMonths, coveredMonths, coveredUntil, accessEnd, complete };

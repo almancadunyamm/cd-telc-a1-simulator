@@ -49,10 +49,11 @@ export default function Page() {
           head={["", "A1 canlı kurs", "Dijital paket"]}
           rows={[
             ["Kime uygun?", "Hocayla, planlı ilerlemek isteyene", "Kendi hızında çalışmak isteyene"],
-            ["Dersler", `${A1_COURSE.totalLessons} ders, Rifat Hoca ile canlı`, "Hazır video dersler"],
+            ["Dersler", `Rifat Hoca ile ${A1_COURSE.liveLessons} canlı ders + ${A1_COURSE.examLessons} ders sınav hazırlığı`, "Hazır video dersler"],
             ["Soru sorma", "Derste hocaya", "Panelden ve WhatsApp'tan"],
             ["Konuşma ve yazma çalışması", "Var", "Var"],
-            ["Seviyeler", "A1 (Ocak dönemi)", "A1, A2, B1"],
+            ["Başlangıç", `${A1_COURSE.termStart}, ${A1_COURSE.hours}`, "Hemen"],
+            ["Seviyeler", "A1", "A1, A2, B1"],
             ["Fiyat", formatTL(A1_SALE_PRICE), `Başlangıç ücretsiz, Gelişim ${price("a1-practice")}, Zirve ${price("a1-master")}`],
           ]}
         />
@@ -64,7 +65,7 @@ export default function Page() {
       <section>
         <h2>Bir haftan nasıl geçer?</h2>
         <ul>
-          <li>İki gün canlı derse katılırsın, her ders günü iki ders.</li>
+          <li>Pazartesi, Salı ve Çarşamba akşamı canlı derse katılırsın; her akşam üç ders.</li>
           <li>Aynı konunun cümlelerini Cümle Çalışması&apos;nda sesli söyler ve yazarsın.</li>
           <li>Kelimeleri Kelime Arenası&apos;nda oyunla tekrar edersin.</li>
           <li>Ustalık testini geçince sıradaki tema açılır.</li>

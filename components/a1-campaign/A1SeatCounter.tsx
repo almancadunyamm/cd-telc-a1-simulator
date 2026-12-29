@@ -26,7 +26,7 @@ export default function A1SeatCounter({ tone = "light", className = "" }: { tone
     >
       {left === null ? (
         <p className="text-sm font-black">
-          🔥 {A1_COURSE.termLabel} kayıtları devam ediyor · {A1_COURSE.termStart}nda başlıyor
+          🔥 {A1_COURSE.termLabel} kayıtları devam ediyor · {A1_COURSE.termStart} başlıyor
         </p>
       ) : left > 0 ? (
         <>

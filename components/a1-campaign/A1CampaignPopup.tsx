@@ -71,13 +71,13 @@ export default function A1CampaignPopup({ userEmail }: { userEmail: string }) {
           <h2 id="a1-popup-title" className="mt-2 text-2xl font-black leading-tight">
             Sıfırdan Almanca A1 Kursu
           </h2>
-          <p className="mt-1 text-sm text-white/90">Rifat Hoca ile canlı derslerde 2 ayda A1&apos;i tamamla.</p>
+          <p className="mt-1 text-sm text-white/90">Rifat Hoca ile A1 konularını canlı derslerde öğren.</p>
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/15 p-3">
             <span className="text-5xl font-black leading-none">{A1_COURSE.totalLessons}</span>
             <span className="text-sm font-bold leading-5">
               ders
               <span className="block text-xs font-semibold text-white/85">
-                {A1_COURSE.liveLessons} canlı ders + {A1_COURSE.examLessons} ders sınav hazırlığı
+                {A1_COURSE.liveLessons} canlı ders + {A1_COURSE.examLessons} ders offline sınav hazırlığı
               </span>
             </span>
           </div>
@@ -87,8 +87,8 @@ export default function A1CampaignPopup({ userEmail }: { userEmail: string }) {
         <div className="p-5">
           <ul className="grid grid-cols-3 gap-2 text-center">
             {[
-              ["2 ay", "kurs süresi"],
-              ["4 ders", "her hafta"],
+              ["3 akşam", "Pzt, Sal, Çar"],
+              ["20.00–22.00", "ders saati"],
               ["QR kodlu", "sertifika"],
             ].map(([v, l]) => (
               <li key={l} className="rounded-2xl bg-slate-50 p-2.5">

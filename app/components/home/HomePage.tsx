@@ -2,6 +2,7 @@
 
 // Herkese açık ana sayfa (2 Aralık 2026 tasarımı): kırık beyaz zemin, lacivert metin, marka mavisi.
 import Footer from "../Footer";
+import { A1_COURSE } from "@/lib/billing/a1-live-campaign";
 import HomeHero from "./HomeHero";
 import SampleLesson from "@/components/marketing/SampleLesson";
 import YoutubeComments from "@/components/reviews/YoutubeComments";
@@ -122,7 +123,7 @@ export default function HomePage() {
               Canlı online kurs
             </span>
             <span className="mt-1.5 block text-lg font-black leading-tight sm:text-xl">Rifat Hoca ile sıfırdan A1 kursu</span>
-            <span className="mt-0.5 block text-sm text-white/90">Ocak&apos;ın ilk haftası başlıyor · 56 ders · örnek dersi hemen izle</span>
+            <span className="mt-0.5 block text-sm text-white/90">{A1_COURSE.termStart} başlıyor · haftada {A1_COURSE.daysPerWeek} akşam, {A1_COURSE.hours} · örnek dersi hemen izle</span>
           </span>
           <span className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-5 py-3 text-[15px] font-black text-[#224DE2] group-hover:bg-orange-50">
             Kursu incele →

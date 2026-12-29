@@ -13,12 +13,12 @@ import { ORGANIZATION_LD, SITE_URL, breadcrumbLd, faqLd, pageMeta, type QA } fro
 
 const PATH = "/a1-canli-kurs";
 const DESCRIPTION =
-  "Rifat Hoca ile sıfırdan A1 canlı online Almanca kursu: 2 ay, 56 ders, ders kayıtları, konuşturan ve yazdıran çalışma sistemi. Goethe ve ÖSD A1'e hazırlık. Örnek dersi izle.";
+  "Rifat Hoca ile sıfırdan A1 canlı online Almanca kursu 26 Ocak'ta başlıyor: haftada 3 akşam, 56 ders, konuşturan ve yazdıran çalışma sistemi. Goethe ve ÖSD A1'e hazırlık. Örnek dersi izle.";
 export const metadata = pageMeta({ path: PATH, title: "A1 Almanca Kursu Online, Canlı – Rifat Hoca ile 56 Ders | Almanca Okulum", description: DESCRIPTION });
 
 const INCLUDED = [
   `${A1_COURSE.liveLessons} canlı ders: A1 konularının tamamı, sıfırdan`,
-  `${A1_COURSE.examLessons} ders sınav hazırlığı: Goethe, ÖSD ve telc A1 soru tipleri`,
+  `${A1_COURSE.examLessons} ders offline sınav hazırlığı, öğretmen rehberliğinde: Goethe, ÖSD ve telc A1 soru tipleri`,
   "Her dersin kaydı ve çalışma sayfaları",
   "Cümle Çalışması, Fino ile Öğren, Kelime Arenası ve Ustalık testleri",
   "Örnek deneme sınavları",
@@ -36,7 +36,11 @@ const FAQ: QA[] = [
   },
   {
     q: "Kurs ne zaman başlıyor?",
-    a: `Yeni dönem ${A1_COURSE.termStart}nda başlıyor. Haftada 2 gün, her ders günü 2 ders yapılır. Kesin gün ve saatleri WhatsApp'tan sorabilirsin.`,
+    a: `İlk ders 26 Ocak 2027 Salı, saat 20.00'de. Dersler Pazartesi, Salı ve Çarşamba akşamları ${A1_COURSE.hours} arasında (Türkiye saati), her akşam ${A1_COURSE.lessonsPerDay} ders olarak yapılır.`,
+  },
+  {
+    q: "Kurs ne kadar sürüyor?",
+    a: `Haftada ${A1_COURSE.lessonsPerWeek} dersle ${A1_COURSE.liveLessons} canlı konu dersi ${A1_COURSE.liveDuration} sürer. ${A1_COURSE.examLessons} derslik sınav hazırlığı offline'dır: öğretmenin yönlendirmesiyle kendi saatinde çalışırsın. Panelin ${A1_SALE_ACCESS_MONTHS} ay açık kalır.`,
   },
   {
     q: "Sınıflar kaç kişilik?",
@@ -65,6 +69,9 @@ const COURSE_LD = {
   hasCourseInstance: {
     "@type": "CourseInstance",
     courseMode: "Online",
+    startDate: "2027-01-26",
+    endDate: "2027-02-22",
+    courseSchedule: { "@type": "Schedule", repeatFrequency: "Weekly", repeatCount: 5, byDay: ["https://schema.org/Monday", "https://schema.org/Tuesday", "https://schema.org/Wednesday"], startTime: "20:00", endTime: "22:00", scheduleTimezone: "Europe/Istanbul" },
     instructor: { "@type": "Person", name: "Rifat Hoca" },
   },
 };
@@ -91,7 +98,7 @@ export default function A1CanliKursPage() {
             A1 Almanca kursu: <span className="text-[#224DE2]">canlı ders, bol konuşma</span>
           </h1>
           <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-            Rifat Hoca ile sıfırdan başla, 2 ayda A1 konularını bitir. Dersten sonra sistemde aynı konuyu sesli söyler ve yazarsın;
+            Rifat Hoca ile sıfırdan başla, haftada üç akşam canlı derste A1 konularını öğren. Dersten sonra sistemde aynı konuyu sesli söyler ve yazarsın;
             öğrenmeden sıradaki konuya geçmezsin.
           </p>
           <A1SeatCounter className="mt-4" />
@@ -150,9 +157,12 @@ export default function A1CanliKursPage() {
           <p className="mt-1 text-sm text-slate-600">Kursun tamamı · kartına göre taksit seçenekleri</p>
           <dl className="mt-4 divide-y divide-[#E3E9F5] border-y border-[#E3E9F5] text-[15px]">
             {[
-              ["Başlangıç", "Ocak'ın ilk haftası"],
-              ["Süre", `${A1_COURSE.months} ay`],
-              ["Program", "Haftada 2 gün, 4 ders"],
+              ["İlk ders", "26 Ocak 2027 Salı"],
+              ["Günler", "Pzt, Sal, Çar"],
+              ["Saat", `${A1_COURSE.hours} (Türkiye)`],
+              ["Haftada", `${A1_COURSE.lessonsPerWeek} ders`],
+              ["Canlı ders", `${A1_COURSE.liveLessons} ders`],
+              ["Sınav hazırlığı", `${A1_COURSE.examLessons} ders, offline`],
               ["Toplam", `${A1_COURSE.totalLessons} ders`],
               ["Panel erişimi", `${A1_SALE_ACCESS_MONTHS} ay`],
             ].map(([k, v]) => (
@@ -164,7 +174,7 @@ export default function A1CanliKursPage() {
           </dl>
           <CampaignCta />
           <a
-            href={whatsappLink("Merhaba, Ocak'ta başlayacak A1 canlı kursun gün ve saatlerini öğrenmek istiyorum.")}
+            href={whatsappLink("Merhaba, 26 Ocak'ta başlayan A1 canlı kurs hakkında bilgi almak istiyorum.")}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-2.5 flex min-h-12 items-center justify-center rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-5 text-center text-base font-black text-emerald-800 hover:bg-emerald-100"

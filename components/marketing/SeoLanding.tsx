@@ -89,7 +89,7 @@ export default function SeoLanding({
             <div>
               <h2 className="text-xl font-black sm:text-2xl">Rifat Hoca ile A1 canlı online kurs</h2>
               <p className="mt-1 text-white/90">
-                {A1_COURSE.termStart}nda başlıyor · {A1_COURSE.totalLessons} ders · {formatTL(A1_SALE_PRICE)}
+                {A1_COURSE.termStart} başlıyor · {A1_COURSE.hours} · {A1_COURSE.totalLessons} ders · {formatTL(A1_SALE_PRICE)}
               </p>
             </div>
             <a href="/a1-canli-kurs" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-white px-6 font-black text-[#224DE2] hover:bg-orange-50">
